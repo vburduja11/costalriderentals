@@ -16,6 +16,9 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property int $id
  * @property LocationType $type
  * @property string $name
+ * @property string|null $zip
+ * @property string|null $latitude
+ * @property string|null $longitude
  * @property LocationFeeType $fee_type
  * @property int|null $delivery_fee_cents
  * @property int|null $collection_fee_cents

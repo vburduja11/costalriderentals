@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Addons\Pages;
 
+use App\Domain\Booking\AvailabilityService;
+use App\Domain\Booking\TripWindow;
 use App\Domain\Settings\Actions\ApproveRule;
 use App\Domain\Settings\Policy;
 use App\Enums\StaffPermission;
@@ -83,9 +85,12 @@ class ListAddons extends Page
         $pricesApproved = $policy->isRuleApproved(25);
         $canEdit = AddonResource::canCreate();
 
-        $cards = Addon::active()->with('units')->orderBy('sort')->orderBy('name')->get()->map(function (Addon $a) use ($pricesApproved, $canEdit) {
+        $availability = app(AvailabilityService::class);
+        $today = TripWindow::fromLocal(now()->startOfDay(), now()->endOfDay());
+
+        $cards = Addon::active()->with('units')->orderBy('sort')->orderBy('name')->get()->map(function (Addon $a) use ($pricesApproved, $canEdit, $availability, $today) {
             $total = $a->countedUnits();
-            $free = $a->freeUnitsOn(now());
+            $free = $availability->freeUnits($a, $today) ?? 0;
 
             return [
                 'addon' => $a,

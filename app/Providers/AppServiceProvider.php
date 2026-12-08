@@ -10,7 +10,9 @@ use App\Models\Addon;
 use App\Models\BusinessHour;
 use App\Models\DeliveryZone;
 use App\Models\DeliveryZoneZip;
+use App\Models\Fee;
 use App\Models\Location;
+use App\Models\TaxRate;
 use App\Models\User;
 use App\Models\VehicleClass;
 use Illuminate\Database\Eloquent\Model;
@@ -54,6 +56,8 @@ class AppServiceProvider extends ServiceProvider
             DeliveryZone::class => ['booking.delivery_zones', ['min_miles', 'max_miles', 'delivery_fee_cents', 'collection_fee_cents', 'after_hours_fee_cents', 'quote_only', 'is_active']],
             DeliveryZoneZip::class => ['booking.delivery_zones', ['zip']],
             BusinessHour::class => ['trip.pickup_return_hours', ['opens_at', 'closes_at', 'is_closed']],
+            TaxRate::class => ['money.taxes_and_fees', ['name', 'rate_bps', 'applies_to', 'is_active']],
+            Fee::class => ['money.taxes_and_fees', ['label', 'amount_cents', 'per', 'taxable', 'is_active']],
         ];
 
         foreach ($watch as $model => [$key, $columns]) {

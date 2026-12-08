@@ -60,3 +60,11 @@ it('shows business hours', function () {
         ->assertNoJavaScriptErrors()
         ->screenshot(fullPage: true, filename: 'phase2-hours');
 });
+
+it('shows taxes and fees, empty until the owner decides', function () {
+    visit('/admin/settings/taxes')
+        ->resize(1600, 1000)
+        ->assertSee('No taxes yet')
+        ->assertNoJavaScriptErrors()
+        ->screenshot(fullPage: true, filename: 'phase3-taxes');
+});

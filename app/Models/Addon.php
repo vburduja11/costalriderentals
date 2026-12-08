@@ -70,10 +70,7 @@ class Addon extends Model
         return $this->units->where('status', '!==', AddonUnitStatus::Retired)->count();
     }
 
-    /**
-     * Units free on a day: available and not expired. Units booked on reservations
-     * are subtracted once bookings exist (phase 3, AvailabilityService).
-     */
+    /** Units in good shape on a day, ignoring bookings. For bookings use AvailabilityService::freeUnits(). */
     public function freeUnitsOn(CarbonInterface $day): int
     {
         return $this->units

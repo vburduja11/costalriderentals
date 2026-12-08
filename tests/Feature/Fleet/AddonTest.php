@@ -14,6 +14,7 @@ use App\Filament\Resources\Addons\Pages\ListAddons;
 use App\Filament\Resources\Addons\RelationManagers\UnitsRelationManager;
 use App\Models\Addon;
 use App\Models\AddonUnit;
+use App\Models\Reservation;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Database\Seeders\SettingsSeeder;
@@ -120,4 +121,13 @@ it('only approves extras prices when every active extra has one (Policy 25)', fu
 
     $priced->update(['price_cents' => 2000]);
     expect(app(Policy::class)->ruleStatus(25))->toBe(SettingStatus::PriceToBeConfirmed);
+});
+
+it('takes extras booked for today out of the free count', function () {
+    $seat = addonWithUnits(['name' => 'Infant car seat'], 4);
+    $booking = Reservation::factory()->create(['pickup_at' => now()->subDay(), 'return_at' => now()->addDay()]);
+    $booking->addons()->create(['addon_id' => $seat->id, 'quantity' => 1]);
+    $this->actingAs($this->manager);
+
+    Livewire::test(ListAddons::class)->assertSee('3 of 4 free today');
 });

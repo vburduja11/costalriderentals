@@ -63,6 +63,11 @@ final class PolicyCatalog
                 key: 'system.counter_staff_can_refund', group: G::System, type: T::Boolean,
                 label: 'Counter staff can capture deposits and send refunds',
             ),
+            // Spec I2 / Figma 01b: a car is kept for "about 15 minutes" during checkout.
+            new SettingDefinition(
+                key: 'system.checkout_hold_minutes', group: G::System, type: T::Duration, unit: 'minutes', max: 120,
+                label: 'How long a car is kept while a customer checks out', initialValue: 15,
+            ),
         ];
     }
 
@@ -187,7 +192,7 @@ final class PolicyCatalog
 
         $add(13, G::Money, 'Taxes and surcharges', 'Florida tax and fees',
             'Which taxes and surcharges apply?', 'every price, invoice and receipt',
-            [['key' => 'money.taxes_and_fees', 'label' => 'Taxes and fees', 'type' => T::ManagedElsewhere]],
+            [['key' => 'money.taxes_and_fees', 'label' => 'Taxes and fees', 'type' => T::ManagedElsewhere, 'managedBy' => Managed\TaxesAndFees::class]],
             paper: 'Paper: $2.00/day government surcharge; sales tax example about 7%. Confirm with the accountant.',
             managedOn: 'Settings › Taxes and fees');
 
