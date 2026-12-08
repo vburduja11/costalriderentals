@@ -5,7 +5,7 @@
             <p class="crr-progress-banner__title">{{ $approved }} of {{ $total }} rules set</p>
             <p class="crr-progress-banner__sub">Until the owner decides, the site shows “Needs client approval” wherever a rule is used.</p>
         </div>
-        <div class="crr-progress-banner__bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{ $total }}" aria-valuenow="{{ $approved }}">
+        <div class="crr-progress-banner__bar" role="progressbar" aria-label="{{ $approved }} of {{ $total }} rules set" aria-valuemin="0" aria-valuemax="{{ $total }}" aria-valuenow="{{ $approved }}">
             <span style="width: {{ $total ? round($approved / $total * 100, 1) : 0 }}%"></span>
         </div>
     </section>

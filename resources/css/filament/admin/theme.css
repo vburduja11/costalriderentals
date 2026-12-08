@@ -1153,7 +1153,7 @@
     color: #fff;
 }
 .crr-choice.is-selected .crr-choice__caption {
-    color: #e9e0ff;
+    color: #fff; /* #e9e0ff was 4.2:1 on the violet */
 }
 .crr-choices__other {
     display: flex;
@@ -1207,7 +1207,7 @@
 /* ═════════════════════════ Phase 2: fleet, extras, places ═════════════════════════ */
 
 /* Badges (Figma "Admin/Badge" tones) */
-.crr-badge--info { background: var(--color-blue-soft); color: var(--color-blue); }
+.crr-badge--info { background: var(--color-blue-soft); color: #1d54b8; } /* 6:1 on the soft blue (WCAG AA) */
 .crr-badge--warning { background: #fff3dc; color: #8a5300; }
 .crr-badge--danger { background: #fdecea; color: #b42318; }
 .crr-badge--neutral { background: #eef2f6; color: var(--color-neutral-500); }
