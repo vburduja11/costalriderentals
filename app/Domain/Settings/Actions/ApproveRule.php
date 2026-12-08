@@ -27,18 +27,25 @@ final class ApproveRule
 
         $rule = PolicyCatalog::rule($number);
 
-        if ($rule->managedOn !== null) {
-            // The values (e.g. deposit per vehicle type) live on another screen,
-            // which approves them once it exists.
-            throw ValidationException::withMessages([
-                $rule->keys()[0] => "Set and approve this on {$rule->managedOn}.",
-            ]);
-        }
-
         $missing = collect($rule->settings)
             ->filter(fn (SettingDefinition $d) => $this->isRequired($d) && $this->policy->value($d->key) === null)
             ->mapWithKeys(fn (SettingDefinition $d) => [$d->key => "Fill in \"{$d->label}\" before approving."])
             ->all();
+
+        // Values kept on their own screen (deposits, prices, fees, hours) must be complete.
+        $snapshots = [];
+        foreach ($rule->settings as $d) {
+            $managed = $d->managed();
+            if ($managed === null) {
+                continue;
+            }
+            $gaps = $managed->missing();
+            if ($gaps !== []) {
+                $missing[$d->key] = "Finish this on {$managed->screen()} first. ".implode(' ', array_slice($gaps, 0, 3));
+            } else {
+                $snapshots[$d->key] = $managed->snapshot();
+            }
+        }
 
         if ($missing !== []) {
             throw ValidationException::withMessages($missing);
@@ -46,6 +53,7 @@ final class ApproveRule
 
         DB::transaction(fn () => Setting::whereIn('key', $rule->keys())->lockForUpdate()->get()
             ->each(fn (Setting $s) => $s->forceFill([
+                ...(array_key_exists($s->key, $snapshots) ? ['value' => $snapshots[$s->key]] : []),
                 'status' => SettingStatus::Approved,
                 'approved_by' => $by->id,
                 'approved_at' => now(),

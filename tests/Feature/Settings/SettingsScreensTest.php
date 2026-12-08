@@ -9,6 +9,7 @@ use App\Filament\Pages\Settings\RuleSetup;
 use App\Mail\BusinessRulesList;
 use App\Models\Setting;
 use App\Models\User;
+use App\Models\VehicleClass;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Database\Seeders\SettingsSeeder;
 use Illuminate\Support\Facades\Mail;
@@ -131,3 +132,25 @@ it('renders the purple policy label component', function (SettingStatus $status,
     [SettingStatus::PriceToBeConfirmed, 'Price to be confirmed'],
     [SettingStatus::NotConfigured, 'Not configured'],
 ]);
+
+it('shows where a rule is set when it lives on another screen, and lets the owner approve it there', function () {
+    VehicleClass::factory()->create(['name' => 'Minivan', 'deposit_cents' => 25000]);
+    $this->actingAs($this->owner);
+
+    Livewire::withQueryParams(['rule' => 8])->test(RuleSetup::class)
+        ->assertSee(['Fleet › Vehicle types', '1 vehicle type, each with a deposit'])
+        ->callAction('approve')
+        ->assertHasNoFormErrors();
+
+    expect(app(Policy::class)->isRuleApproved(8))->toBeTrue();
+});
+
+it('lists what is missing before a managed rule can be approved', function () {
+    $this->actingAs($this->owner);
+
+    Livewire::withQueryParams(['rule' => 20])->test(RuleSetup::class)
+        ->assertSee(['Settings › Business hours', 'Set the hours for Monday'])
+        ->fillForm(['trip' => ['after_hours_returns' => false]])
+        ->callAction('approve')
+        ->assertHasFormErrors(['trip.pickup_return_hours']);
+});

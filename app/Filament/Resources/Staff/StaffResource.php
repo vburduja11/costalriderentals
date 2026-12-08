@@ -35,6 +35,8 @@ class StaffResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'Finance & system';
 
+    protected static ?string $navigationParentItem = 'Settings';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
 
     protected static ?int $navigationSort = 91;

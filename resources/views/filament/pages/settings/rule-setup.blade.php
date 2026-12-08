@@ -31,12 +31,18 @@
                 </p>
             @endif
 
-            @if ($definition->managedOn)
-                <p class="crr-setup-question__managed">
-                    This is set on <strong>{{ $definition->managedOn }}</strong>, which is built in a later phase.
-                    It is approved there, once the amounts exist.
-                </p>
-            @else
+            @foreach ($managed as $m)
+                <div class="crr-setup-question__managed">
+                    <p>Set on <a href="{{ $m['url'] }}" class="crr-link" wire:navigate>{{ $m['screen'] }}</a>: <strong>{{ $m['summary'] }}</strong>.</p>
+                    @if ($m['missing'])
+                        <ul>
+                            @foreach (array_slice($m['missing'], 0, 4) as $gap)<li>{{ $gap }}</li>@endforeach
+                        </ul>
+                    @endif
+                </div>
+            @endforeach
+
+            @if ($hasForm)
                 <form wire:submit.prevent="mountAction('saveAndNext')" class="crr-setup-question__form">
                     {{ $this->form }}
                 </form>

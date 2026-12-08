@@ -161,7 +161,7 @@ final class PolicyCatalog
         // ── Money & deposits ────────────────────────────────────────────
         $add(8, G::Money, 'Deposit amount per vehicle type', 'Hold amount for each type',
             'How much is the security deposit for each vehicle type?', 'the booking site, the agreement and the deposit hold',
-            [['key' => 'money.deposit_amounts', 'label' => 'Deposit per vehicle type', 'type' => T::ManagedElsewhere]],
+            [['key' => 'money.deposit_amounts', 'label' => 'Deposit per vehicle type', 'type' => T::ManagedElsewhere, 'managedBy' => Managed\DepositAmounts::class]],
             managedOn: 'Fleet › Vehicle types');
 
         $add(9, G::Money, 'When to place the deposit hold', 'At booking or at pickup',
@@ -240,9 +240,10 @@ final class PolicyCatalog
         $add(20, G::Trip, 'Pickup and return hours', 'Open hours and after-hours returns',
             'When can customers pick up and return cars?', 'the booking site search and the agreement',
             [
-                ['key' => 'trip.pickup_return_hours', 'label' => 'Hours', 'type' => T::Text],
+                ['key' => 'trip.pickup_return_hours', 'label' => 'Hours', 'type' => T::ManagedElsewhere, 'managedBy' => Managed\OpeningHours::class],
                 ['key' => 'trip.after_hours_returns', 'label' => 'Allow after-hours returns', 'type' => T::Boolean],
-            ]);
+            ],
+            managedOn: 'Settings › Business hours');
 
         $add(21, G::Trip, 'Minimum and maximum rental length', 'Paper form says 1 to 30 days',
             'What are the shortest and longest rentals?', 'the booking site search',
@@ -273,13 +274,22 @@ final class PolicyCatalog
 
         $add(25, G::Booking, 'Add-on prices and pricing model', 'Per day or per trip',
             'What do the extras cost?', 'the booking site extras step and the agreement',
-            [['key' => 'booking.addon_prices', 'label' => 'Add-on prices', 'type' => T::ManagedElsewhere]],
+            [['key' => 'booking.addon_prices', 'label' => 'Add-on prices', 'type' => T::ManagedElsewhere, 'managedBy' => Managed\AddonPrices::class]],
             status: S::PriceToBeConfirmed, managedOn: 'Extras & Equipment');
 
         $add(26, G::Booking, 'Delivery area and fees', 'Where we deliver and the price',
             'Where do you deliver and collect cars, and what does it cost?', 'the booking site places step and delivery jobs',
-            [['key' => 'booking.delivery_zones', 'label' => 'Delivery zones and fees', 'type' => T::ManagedElsewhere]],
-            status: S::PriceToBeConfirmed, managedOn: 'Settings › Delivery & collection zones');
+            [
+                ['key' => 'booking.delivery_zones', 'label' => 'Delivery zones and fees', 'type' => T::ManagedElsewhere, 'managedBy' => Managed\DeliveryPrices::class],
+                // Figma "Delivery rules" (237:9449). Every one is a placeholder until the owner decides.
+                ['key' => 'booking.delivery_notice_hours', 'label' => 'Booking notice needed', 'type' => T::Duration, 'unit' => 'hours', 'max' => 336],
+                ['key' => 'booking.delivery_window_minutes', 'label' => 'Delivery time window', 'type' => T::Duration, 'unit' => 'minutes', 'max' => 480],
+                ['key' => 'booking.delivery_hours', 'label' => 'Delivery hours', 'type' => T::Text],
+                ['key' => 'booking.delivery_after_hours_fee', 'label' => 'After-hours surcharge', 'type' => T::Money],
+                ['key' => 'booking.delivery_late_change_fee', 'label' => 'Collection fee if return place changes late', 'type' => T::Money],
+                ['key' => 'booking.delivery_wait_minutes', 'label' => 'Staff waiting time included', 'type' => T::Duration, 'unit' => 'minutes', 'max' => 240],
+            ],
+            status: S::PriceToBeConfirmed, managedOn: 'Settings › Delivery & collection');
 
         // ── Messages ────────────────────────────────────────────────────
         $add(27, G::Messages, 'Text messages (SMS / 10DLC)', 'Registration for sending texts',

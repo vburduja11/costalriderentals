@@ -2,10 +2,18 @@
 
 namespace App\Providers;
 
+use App\Domain\Settings\Actions\ReopenManagedSetting;
 use App\Domain\Settings\Policy;
 use App\Enums\StaffPermission;
 use App\Enums\StaffRole;
+use App\Models\Addon;
+use App\Models\BusinessHour;
+use App\Models\DeliveryZone;
+use App\Models\DeliveryZoneZip;
+use App\Models\Location;
 use App\Models\User;
+use App\Models\VehicleClass;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -29,5 +37,35 @@ class AppServiceProvider extends ServiceProvider
                 && $user->hasRole(StaffRole::CounterStaff->value)
                 && app(Policy::class)->approvedValue('system.counter_staff_can_refund') === true;
         });
+
+        $this->reopenApprovalsWhenManagedValuesChange();
+    }
+
+    /**
+     * An approved deposit, price, fee or opening hour that changes goes back to the
+     * owner. Only the columns that make up the approved value count.
+     */
+    private function reopenApprovalsWhenManagedValuesChange(): void
+    {
+        $watch = [
+            VehicleClass::class => ['money.deposit_amounts', ['deposit_cents', 'is_active']],
+            Addon::class => ['booking.addon_prices', ['price_cents', 'pricing_model', 'max_charge_cents', 'is_active']],
+            Location::class => ['booking.delivery_zones', ['fee_type', 'delivery_fee_cents', 'collection_fee_cents', 'is_active']],
+            DeliveryZone::class => ['booking.delivery_zones', ['min_miles', 'max_miles', 'delivery_fee_cents', 'collection_fee_cents', 'after_hours_fee_cents', 'quote_only', 'is_active']],
+            DeliveryZoneZip::class => ['booking.delivery_zones', ['zip']],
+            BusinessHour::class => ['trip.pickup_return_hours', ['opens_at', 'closes_at', 'is_closed']],
+        ];
+
+        foreach ($watch as $model => [$key, $columns]) {
+            $reopen = fn () => app(ReopenManagedSetting::class)->run($key);
+
+            $model::created($reopen);
+            $model::updated(function (Model $record) use ($columns, $reopen) {
+                if ($record->wasChanged($columns)) {
+                    $reopen();
+                }
+            });
+            $model::deleted($reopen);
+        }
     }
 }

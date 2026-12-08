@@ -13,6 +13,7 @@ final readonly class SettingDefinition
      * @param  array<int, string|null>  $suggestions  quick-pick number => caption, shown as big cards (Integer / Duration)
      * @param  array<string, mixed>  $requiredWhen  only needed for approval when another key has this value
      * @param  array<string, string>  $summaries  value => short text for the "Decided: …" label
+     * @param  class-string<Managed\ManagedSetting>|null  $managedBy  for ManagedElsewhere: the screen that holds the values
      */
     public function __construct(
         public string $key,
@@ -30,7 +31,13 @@ final readonly class SettingDefinition
         public bool $optional = false,
         public array $requiredWhen = [],
         public array $summaries = [],
+        public ?string $managedBy = null,
     ) {}
+
+    public function managed(): ?Managed\ManagedSetting
+    {
+        return $this->managedBy === null ? null : app($this->managedBy);
+    }
 
     public function optionLabel(mixed $value): ?string
     {

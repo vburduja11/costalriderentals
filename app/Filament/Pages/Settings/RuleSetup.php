@@ -85,14 +85,15 @@ class RuleSetup extends Page
     public function saveAndNextAction(): Action
     {
         return Action::make('saveAndNext')
-            ->label('Save and next')
+            ->label(fn () => $this->hasEditableSettings() ? 'Save and next' : 'Next')
             ->icon(Heroicon::OutlinedArrowRight)
             ->size(Size::Large)
             ->extraAttributes(['class' => 'crr-btn crr-btn--primary crr-btn--wide'])
-            ->hidden(fn () => $this->definition()->managedOn !== null)
             ->action(function () {
-                $this->save();
-                Notification::make()->title('Saved. The owner will be asked to approve it.')->success()->send();
+                if ($this->hasEditableSettings()) {
+                    $this->save();
+                    Notification::make()->title('Saved. The owner will be asked to approve it.')->success()->send();
+                }
                 $this->goToNext();
             });
     }
@@ -104,9 +105,11 @@ class RuleSetup extends Page
             ->icon(Heroicon::OutlinedCheck)
             ->size(Size::Large)
             ->extraAttributes(['class' => 'crr-btn crr-btn--approve'])
-            ->visible(fn () => $this->user()->can(StaffPermission::ApproveBusinessRules->value) && $this->definition()->managedOn === null)
+            ->visible(fn () => $this->user()->can(StaffPermission::ApproveBusinessRules->value))
             ->action(function () {
-                $this->save();
+                if ($this->hasEditableSettings()) {
+                    $this->save();
+                }
                 $this->withFormErrors(fn () => app(ApproveRule::class)->run($this->user(), $this->rule));
                 Notification::make()->title('Rule approved.')->success()->send();
                 $this->goToNext();
@@ -137,6 +140,9 @@ class RuleSetup extends Page
 
         return [
             'definition' => $rule,
+            'managed' => collect($rule->settings)->map(fn (SettingDefinition $d) => $d->managed())->filter()
+                ->map(fn ($m) => ['screen' => $m->screen(), 'url' => $m->url(), 'summary' => $m->summary(), 'missing' => $m->missing()])->values(),
+            'hasForm' => $this->hasEditableSettings(),
             'status' => $policy->ruleStatus($rule->number),
             'groups' => collect(RuleGroup::ruleGroups())->map(function (RuleGroup $group) use ($policy) {
                 $rules = collect(PolicyCatalog::rules())->filter(fn (RuleDefinition $r) => $r->group === $group);
@@ -149,6 +155,17 @@ class RuleSetup extends Page
                 ];
             }),
         ];
+    }
+
+    private function hasEditableSettings(): bool
+    {
+        foreach ($this->definition()->settings as $d) {
+            if ($d->type->isEditableHere()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function definition(): RuleDefinition
