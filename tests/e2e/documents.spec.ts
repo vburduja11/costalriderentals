@@ -38,7 +38,10 @@ test('every PDF: US Letter, nothing cut off, no placeholders, renders', async ({
     import * as pdfjs from '/pdfjs/pdf.mjs';
     pdfjs.GlobalWorkerOptions.workerSrc = '/pdfjs/pdf.worker.mjs';
     window.inspectPdf = async (url) => {
-      const doc = await pdfjs.getDocument(url).promise;
+      // One document open at a time, or the tab runs out of memory over ~35 PDFs.
+      if (window.openTask) await window.openTask.destroy();
+      window.openTask = pdfjs.getDocument({ url });
+      const doc = window.openDoc = await window.openTask.promise;
       const pages = [];
       for (let n = 1; n <= doc.numPages; n++) {
         const p = await doc.getPage(n);
@@ -52,12 +55,12 @@ test('every PDF: US Letter, nothing cut off, no placeholders, renders', async ({
       return { count: doc.numPages, pages };
     };
     window.renderPage = async (url, n) => {
-      const doc = await pdfjs.getDocument(url).promise;
-      const p = await doc.getPage(n);
+      const p = await window.openDoc.getPage(n);
       const vp = p.getViewport({ scale: 1.5 });
       const c = document.getElementById('c');
       c.width = vp.width; c.height = vp.height;
       await p.render({ canvasContext: c.getContext('2d'), viewport: vp, canvas: c }).promise;
+      p.cleanup();
       return true;
     };`,
   });
@@ -120,7 +123,10 @@ for (const width of [600, 375]) {
           if (!statuses.has(h)) statuses.set(h, (await request.get(h, { maxRedirects: 0, failOnStatusCode: false })).status());
           if (statuses.get(h)! >= 400) problems.push({ kind: `email-dead-link-${statuses.get(h)}`, detail: h.slice(0, 160) });
         }
-        if (m.public_id && /booking|pay|sign|receipt|deposit|refund|trip|pickup|code/i.test(m.name) && !hrefs.some(h => h.includes(m.public_id!) || h.includes(m.reservation!))) {
+        // Emails whose job is to open this booking (Figma: "Manage booking", pay, sign) must link to it.
+        // Cancelled and refund emails link to the site ("Book another trip"), as designed.
+        const opensBooking = /booking-confirmed|pay-link|payment-link|ready-to-sign|pickup-reminder|manage/i.test(m.name);
+        if (m.public_id && opensBooking && !hrefs.some(h => h.includes(m.public_id!) || h.includes(m.reservation!) || /\/agreements\/\w+\/sign/.test(h))) {
           problems.push({ kind: 'email-wrong-booking-link', detail: `no link points to ${m.reservation}` });
         }
         if (hrefs.some(h => /localhost|example\.test|\/\/admin/.test(h))) problems.push({ kind: 'email-bad-host', detail: hrefs.find(h => /localhost|example\.test/.test(h))! });

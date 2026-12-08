@@ -90,7 +90,7 @@ foreach (Refund::with('reservation')->get() as $f) {
 }
 
 // Emails: every mailable and the staff invitation, through the array mailer (nothing leaves the machine).
-$confirmed = Reservation::where('status', ReservationStatus::Confirmed)->whereHas('payments')->firstOrFail();
+$confirmed = Reservation::where('status', ReservationStatus::Confirmed)->whereHas('payments', fn ($q) => $q->where('method', PaymentMethod::Card)->where('status', PaymentStatus::Succeeded))->firstOrFail();
 $cancelled = Reservation::where('status', ReservationStatus::Cancelled)->firstOrFail();
 $pending = Reservation::where('status', ReservationStatus::PendingPayment)->firstOrFail();
 $signed = Agreement::whereNotNull('document_id')->orWhere('status', 'signed')->firstOrFail();
@@ -101,7 +101,7 @@ $settled = Deposit::whereNotNull('settled_at')->firstOrFail();
 $driver = Driver::whereHas('reservations')->firstOrFail();
 
 $mails = [
-    'booking-confirmed' => [new Mail\BookingConfirmed($confirmed->id, $cardPayment->id), $confirmed],
+    'booking-confirmed' => [new Mail\BookingConfirmed($confirmed->id, $confirmed->payments()->where('method', PaymentMethod::Card)->where('status', PaymentStatus::Succeeded)->value('id')), $confirmed],
     'booking-cancelled' => [new Mail\BookingCancelled($cancelled->id, 12500), $cancelled],
     'pay-link' => [new Mail\PayLink($pending->id), $pending],
     'payment-receipt-card' => [new Mail\PaymentReceipt($cardPayment->id), $cardPayment->reservation],

@@ -157,10 +157,12 @@ async function openEveryAction(page: Page, path: string, prefix: string): Promis
   const labels = (await page.locator(selector).allInnerTexts()).map(t => t.trim()).filter(Boolean);
   const seen = new Set<string>();
   for (const label of labels) {
-    if (seen.has(label) || /^(delete|log ?out|sign out|call)$/i.test(label)) continue;
+    // Opening is safe; saving, submitting or destroying is not (the flows spec covers those).
+    if (seen.has(label) || /^(delete|log ?out|sign out|call)$/i.test(label) || /^(save|create|submit|approve|confirm|send)\b/i.test(label)) continue;
     seen.add(label);
     const btn = page.locator(selector).filter({ hasText: label }).first();
     if (!await btn.isVisible().catch(() => false) || !await btn.isEnabled().catch(() => false)) continue;
+    if (await btn.getAttribute('type') === 'submit') continue;
     const before = page.url();
     const [popup] = await Promise.all([page.waitForEvent('popup', { timeout: 1500 }).catch(() => null), btn.click({ timeout: 5000 }).catch(() => {})]);
     await page.waitForTimeout(900);
