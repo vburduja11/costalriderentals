@@ -75,6 +75,7 @@
                     <div><dt>Extra drivers</dt><dd>{{ max(0, $r->drivers->count() - 1) ?: 'None' }}</dd></div>
                     <div><dt>Past rentals</dt><dd>{{ $past }}</dd></div>
                 </dl>
+                @if ($c)<a class="crr-ws-link crr-ws-card__more" href="{{ \App\Filament\Resources\Customers\CustomerResource::getUrl('view', ['record' => $c]) }}" data-test="customer-page">Customer page: bookings, licenses, payments →</a>@endif
             </section>
 
             <section class="crr-ws-card">
@@ -92,6 +93,7 @@
                     <div><dt>Extras</dt><dd>{{ $extras ?: 'None' }}</dd></div>
                     <div><dt>Miles included</dt><dd>@if ($r->miles_allowed !== null){{ number_format($r->miles_allowed) }}@else<x-policy-label :status="\App\Domain\Settings\SettingStatus::NeedsClientApproval" />@endif</dd></div>
                 </dl>
+                @if ($r->vehicle)<a class="crr-ws-link crr-ws-card__more" href="{{ \App\Filament\Resources\Vehicles\VehicleResource::getUrl('view', ['record' => $r->vehicle]) }}" data-test="vehicle-page">Car page: calendar, bookings, inspections, damage →</a>@endif
             </section>
 
             <section class="crr-ws-card">
@@ -179,32 +181,7 @@
             </section>
         @endif
 
-        @php
-            $moneyDocs = app(\App\Domain\Documents\MoneyDocuments::class)->forReservation($r);
-            $emails = \App\Models\EmailLog::where('reservation_id', $r->id)->latest('created_at')->latest('id')->limit(12)->get();
-        @endphp
-        <div class="crr-ws-grid crr-ws-grid--two">
-            <section class="crr-ws-card" data-test="documents">
-                <header class="crr-ws-card__head"><span class="crr-ws-card__icon"><x-filament::icon icon="heroicon-o-document-text" /></span><h3>Documents</h3></header>
-                @forelse ($moneyDocs as $doc)
-                    <div class="crr-ws-row"><span>{{ $doc->type->label() }}</span><a class="crr-ws-link" href="{{ \App\Http\Controllers\Admin\DocumentController::url($doc) }}" target="_blank">{{ $doc->filename() }}</a></div>
-                @empty
-                    <p class="crr-ws-muted">Confirmation, receipts and deposit papers appear here once they are emailed.</p>
-                @endforelse
-                <div class="crr-ws-actions">{{ $this->confirmationPdfAction }}</div>
-            </section>
-            <section class="crr-ws-card" data-test="emails">
-                <header class="crr-ws-card__head"><span class="crr-ws-card__icon"><x-filament::icon icon="heroicon-o-envelope" /></span><h3>Emails</h3></header>
-                @forelse ($emails as $mail)
-                    <div class="crr-ws-row">
-                        <span>{{ $mail->subject }}<small class="crr-ws-muted" style="display:block">{{ $mail->to }} · {{ $mail->created_at->tz(config('app.timezone'))->format('M j, g:i A') }}</small></span>
-                        <x-filament::badge :color="$mail->status === 'sent' ? 'success' : 'danger'" :tooltip="$mail->error">{{ $mail->status === 'sent' ? 'Sent' : 'Failed' }}</x-filament::badge>
-                    </div>
-                @empty
-                    <p class="crr-ws-muted">No emails sent yet.</p>
-                @endforelse
-            </section>
-        </div>
+        @include('filament.reservations.hub', ['r' => $r, 'hub' => \App\Domain\Reservations\BookingHub::for($r)])
 
         <p class="crr-ws-foot">Booked {{ $r->created_at->format('M j, Y g:i A') }} · {{ match ($r->source->value) { 'phone' => 'by phone', 'walk_in' => 'walk-in', default => 'online' } }}{{ $r->creator ? ' by '.$r->creator->name : '' }}</p>
     </div>

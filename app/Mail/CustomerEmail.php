@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Domain\Agreements\AgreementSnapshot;
+use App\Domain\Documents\DocumentStore;
 use App\Models\Document;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -65,7 +66,8 @@ abstract class CustomerEmail extends Mailable implements ShouldQueue
     /** @return list<Attachment> */
     public function attachments(): array
     {
-        return array_values(array_map(fn (Document $d) => Attachment::fromStorageDisk($d->disk, $d->path)->as($d->filename())->withMime('application/pdf'),
+        // Read through the store: a PDF whose file went missing is printed again rather than failing the send.
+        return array_values(array_map(fn (Document $d) => Attachment::fromData(fn () => app(DocumentStore::class)->read($d), $d->filename())->withMime('application/pdf'),
             array_filter($this->data()['documents'])));
     }
 }

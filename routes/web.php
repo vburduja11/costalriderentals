@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\DocumentController;
+use App\Http\Controllers\Admin\DocumentForController;
 use App\Http\Controllers\Admin\InspectionPhotoController;
 use App\Http\Controllers\Admin\LicenseImageController;
 use App\Http\Controllers\Site\BookingConfirmation;
@@ -60,6 +61,8 @@ Route::get('/admin/license-images/{image}', LicenseImageController::class)
 // Staff PDFs: signed for 10 minutes and permission-checked.
 Route::get('/admin/documents/{document:public_id}', DocumentController::class)
     ->middleware(['signed', 'throttle:60,1'])->name('admin.document');
+Route::get('/admin/document-for/{type}/{id}', DocumentForController::class)
+    ->whereNumber('id')->middleware(['signed', 'throttle:60,1'])->name('admin.document.for');
 Route::get('/admin/inspection-photos/{photo}', InspectionPhotoController::class)
     ->middleware(['signed', 'throttle:240,1'])->name('admin.inspection-photo');
 

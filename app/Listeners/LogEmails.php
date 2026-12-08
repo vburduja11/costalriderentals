@@ -22,7 +22,7 @@ final class LogEmails
         $name = $headers->get('X-CRR-Email')?->getBodyAsString() ?? class_basename((string) ($event->data['__laravel_mailable'] ?? 'Email'));
 
         $this->write($reservation, $name, implode(', ', array_map(fn (Address $a) => $a->getAddress(), $message->getTo())),
-            (string) $message->getSubject(), 'sent', null, $event->sent->getMessageId());
+            (string) $message->getSubject(), 'sent', null, $event->sent->getMessageId(), is_string($html = $message->getHtmlBody()) ? $html : null);
     }
 
     public function failed(JobFailed $event): void
@@ -54,9 +54,9 @@ final class LogEmails
         return $number ? Reservation::where('number', $number)->first() : null;
     }
 
-    private function write(?Reservation $r, string $name, string $to, string $subject, string $status, ?string $error, ?string $messageId): void
+    private function write(?Reservation $r, string $name, string $to, string $subject, string $status, ?string $error, ?string $messageId, ?string $html = null): void
     {
         EmailLog::create(['reservation_id' => $r?->id, 'mailable' => mb_substr($name, 0, 80), 'to' => mb_substr($to, 0, 191),
-            'subject' => mb_substr($subject, 0, 191), 'status' => $status, 'error' => $error, 'message_id' => $messageId ? mb_substr($messageId, 0, 191) : null]);
+            'subject' => mb_substr($subject, 0, 191), 'status' => $status, 'error' => $error, 'message_id' => $messageId ? mb_substr($messageId, 0, 191) : null, 'html' => $html]);
     }
 }

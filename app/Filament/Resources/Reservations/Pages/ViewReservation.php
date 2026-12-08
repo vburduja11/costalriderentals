@@ -8,6 +8,8 @@ use App\Domain\Booking\LineKind;
 use App\Domain\Customers\Actions\UpdateRenterInsurance;
 use App\Domain\Customers\RenterInsurance;
 use App\Domain\Delivery\Actions\UpdateDeliveryJob;
+use App\Domain\Documents\DocumentRebuilder;
+use App\Domain\Documents\DocumentStore;
 use App\Domain\Documents\MoneyDocuments;
 use App\Domain\Inspections\Actions\ConfirmCardNames;
 use App\Domain\Inspections\Actions\OverridePickupBalance;
@@ -42,8 +44,11 @@ use App\Filament\Resources\Payments\PaymentResource;
 use App\Filament\Resources\Reservations\ReservationResource;
 use App\Http\Controllers\Admin\DocumentController;
 use App\Mail\BookingConfirmed;
+use App\Mail\DocumentCopy;
 use App\Mail\PayLink;
 use App\Models\DeliveryJob;
+use App\Models\Document;
+use App\Models\EmailLog;
 use App\Models\Inspection;
 use App\Models\Reservation;
 use App\Models\User;
@@ -104,7 +109,8 @@ class ViewReservation extends Page
         $r = $this->record;
 
         return ($r->vehicle?->title() ?? $r->vehicleClass->name).' · '.$r->pickup_at->format('D, M j g:i A').' → '.$r->return_at->format('D, M j g:i A')
-            .' · '.trans_choice(':count day|:count days', $r->billable_days);
+            .' · '.trans_choice(':count day|:count days', $r->billable_days)
+            .' · '.($r->balance_cents > 0 ? Money::format($r->balance_cents).' due' : ($r->paid_cents > 0 ? 'Paid in full' : 'Nothing paid yet'));
     }
 
     /** @return array<string, string> */
@@ -130,17 +136,25 @@ class ViewReservation extends Page
             Action::make('message')->label('Message')->icon(Heroicon::OutlinedPaperAirplane)->size(Size::Large)
                 ->extraAttributes(['class' => 'crr-btn crr-btn--secondary'])
                 ->visible($c !== null)->url('mailto:'.$c?->email.'?subject='.rawurlencode('Your booking '.$this->record->number)),
+            // The quick actions staff reach for most; each shows only when this booking allows it.
+            ActionGroup::make([
+                $this->payHereAction(),
+                $this->payLinkAction(),
+                $this->recordCashAction(),
+                $this->checkOutAction()->label('Start pickup'),
+                $this->checkInAction()->label('Start return'),
+                $this->refundAction(),
+                $this->cancelAction(),
+            ])->label('Take action')->icon(Heroicon::OutlinedBolt)->button()->size(Size::Large)
+                ->extraAttributes(['class' => 'crr-btn crr-btn--secondary']),
             ActionGroup::make([
                 $this->changeDatesAction(),
                 $this->assignAction()->label('Assign or change car'),
                 $this->addChargeAction(),
-                $this->payLinkAction(),
-                $this->payHereAction(),
                 $this->depositCardAction(),
                 $this->insuranceAction(),
                 $this->resendConfirmationAction(),
                 $this->noShowAction(),
-                $this->cancelAction(),
             ])->label('Edit')->icon(Heroicon::OutlinedPencil)->button()->size(Size::Large)
                 ->extraAttributes(['class' => 'crr-btn crr-btn--secondary']),
         ];
@@ -601,6 +615,66 @@ class ViewReservation extends Page
                 }
                 Notification::make()->success()->title('Booking cancelled')->body($refund ? Money::format($refund).' is on the refunds list.' : null)->send();
             });
+    }
+
+    /** Refunds are made per payment on Payments & deposits; this opens it on this booking's payments. */
+    public function refundAction(): Action
+    {
+        return Action::make('refund')->label('Refund')->icon(Heroicon::OutlinedArrowUturnLeft)
+            ->visible(fn () => (bool) auth()->user()?->can(StaffPermission::ManageDepositsAndRefunds->value) && $this->record->paid_cents > $this->record->refunded_cents)
+            ->url(fn () => PaymentResource::getUrl('index', ['tab' => 'all', 'tableSearch' => $this->record->number]));
+    }
+
+    /** Documents › Email to renter: one PDF as an attachment. */
+    public function emailDocumentAction(): Action
+    {
+        return Action::make('emailDocument')->label('Email to renter')->icon(Heroicon::OutlinedEnvelope)->link()
+            ->visible(fn () => $this->record->customer?->email !== null)
+            ->requiresConfirmation()
+            ->modalHeading(fn (array $arguments) => 'Email '.mb_strtolower(Document::findOrFail((int) $arguments['document'])->type->label()).' to '.$this->record->customer?->email.'?')
+            ->modalSubmitActionLabel('Send')
+            ->action(function (array $arguments) {
+                $document = Document::where('reservation_id', $this->record->id)->findOrFail((int) $arguments['document']);
+                Mail::to((string) $this->record->customer?->email)->queue(new DocumentCopy($document->id));
+                activity()->performedOn($this->record)->causedBy($this->staff())->log('Emailed '.mb_strtolower($document->type->label()).' to the renter');
+                Notification::make()->success()->title('Sent to '.$this->record->customer?->email)->send();
+            });
+    }
+
+    /** Documents › Regenerate: prints the PDF again as a new version (older versions stay on file). */
+    public function regenerateDocumentAction(): Action
+    {
+        return Action::make('regenerateDocument')->label('Regenerate')->icon(Heroicon::OutlinedArrowPath)->link()
+            ->requiresConfirmation()
+            ->modalHeading('Make this PDF again?')
+            ->modalDescription('It is printed from the booking as it is now, as a new version. The old version stays on file.')
+            ->action(function (array $arguments) {
+                $document = Document::where('reservation_id', $this->record->id)->findOrFail((int) $arguments['document']);
+                $bytes = app(DocumentRebuilder::class)->bytes($document);
+                $owner = $document->documentable ?? abort(404);
+                $new = app(DocumentStore::class)->save($owner, $document->type, $bytes, $document->number, $this->staff()->id);
+                activity()->performedOn($this->record)->causedBy($this->staff())->log('Regenerated '.mb_strtolower($document->type->label()).' (version '.$new->version.')');
+                Notification::make()->success()->title($document->type->label().' made again · version '.$new->version)->send();
+            });
+    }
+
+    /** Emails › click one: the email as the renter got it. */
+    public function emailPreviewAction(): Action
+    {
+        return Action::make('emailPreview')->link()
+            ->label(fn (array $arguments) => EmailLog::query()->whereKey((int) ($arguments['email'] ?? 0))->value('subject') ?? 'Email')
+            ->modalHeading(fn (array $arguments) => EmailLog::findOrFail((int) $arguments['email'])->subject)
+            ->modalDescription(function (array $arguments) {
+                $email = EmailLog::query()->whereKey((int) $arguments['email'])->firstOrFail();
+
+                return $email->to.' · '.$email->created_at->tz((string) config('app.timezone'))->format('M j, Y g:i A');
+            })
+            ->modalContent(function (array $arguments) {
+                $email = EmailLog::where('reservation_id', $this->record->id)->findOrFail((int) $arguments['email']);
+
+                return view('filament.reservations.email-preview', ['email' => $email]);
+            })
+            ->modalWidth('3xl')->modalSubmitAction(false)->modalCancelActionLabel('Close');
     }
 
     public function assignJobAction(): Action

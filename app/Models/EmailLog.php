@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $status
  * @property string|null $error
  * @property string|null $message_id
+ * @property string|null $html
  * @property CarbonImmutable $created_at
  */
 class EmailLog extends Model
