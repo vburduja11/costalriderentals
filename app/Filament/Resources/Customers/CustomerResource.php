@@ -31,6 +31,18 @@ class CustomerResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'email';
 
+    /** @return list<string> */
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['first_name', 'last_name', 'email', 'phone'];
+    }
+
+    public static function getGlobalSearchResultTitle(Model $record): string
+    {
+        /** @var Customer $record */
+        return $record->fullName().' · '.$record->email;
+    }
+
     public static function canAccess(): bool
     {
         $user = auth()->user();

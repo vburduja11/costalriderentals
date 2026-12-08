@@ -13,6 +13,7 @@ use App\Models\Reservation;
 use App\Models\VehicleClass;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\GlobalSearch\GlobalSearchResult;
 use Filament\Navigation\NavigationItem;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -21,6 +22,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use UnitEnum;
 
 /** Figma "03 — Reservations & Calendar" (162:4095) and "04 — Reservation Workspace" (176:9614). */
@@ -110,7 +112,18 @@ class ReservationResource extends Resource
     /** @return list<string> */
     public static function getGloballySearchableAttributes(): array
     {
-        return ['number', 'customer.first_name', 'customer.last_name', 'customer.email', 'customer.phone', 'vehicle.unit_number', 'vehicle.plate'];
+        return ['number', 'customer.first_name', 'customer.last_name', 'customer.email', 'customer.phone', 'vehicle.unit_number', 'vehicle.plate',
+            'payments.stripe_payment_intent_id', 'payments.stripe_charge_id'];
+    }
+
+    /**
+     * Staff often type the number as printed, "#CRR-10458".
+     *
+     * @return Collection<int, GlobalSearchResult>
+     */
+    public static function getGlobalSearchResults(string $search): Collection
+    {
+        return parent::getGlobalSearchResults(ltrim(trim($search), '#'));
     }
 
     public static function getGlobalSearchResultTitle(Model $record): string
