@@ -5,10 +5,16 @@ namespace App\Domain\Payments\Actions;
 use App\Domain\Agreements\Actions\PrepareAgreement;
 use App\Domain\Booking\AvailabilityService;
 use App\Domain\Booking\TripWindow;
+use App\Domain\Deposits\Actions\PlaceDepositHold;
+use App\Domain\Deposits\Actions\SyncDeposit;
+use App\Domain\Deposits\DepositRules;
 use App\Domain\Inspections\Actions\ScheduleInspection;
 use App\Domain\Payments\Gateway\IntentData;
+use App\Domain\Refunds\Actions\RequestRefund;
 use App\Enums\InspectionType;
+use App\Enums\PaymentPurpose;
 use App\Enums\PaymentStatus;
+use App\Enums\RefundReason;
 use App\Enums\ReservationStatus;
 use App\Mail\BookingConfirmed;
 use App\Models\NumberSequence;
@@ -18,6 +24,7 @@ use App\Models\ReservationHold;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Copies Stripe's server-side PaymentIntent state onto our payment, and confirms
@@ -54,6 +61,13 @@ final class RecordPayment
                 'capture_before' => $intent->captureBefore,
             ]);
 
+            // Deposit holds settle through SettleDeposit (keep / release), never as a booking payment.
+            if ($payment->purpose === PaymentPurpose::DepositHold) {
+                $payment->save();
+
+                return $payment;
+            }
+
             if ($intent->status === PaymentStatus::Succeeded && $payment->paid_at === null) {
                 $payment->fill([
                     'paid_at' => now(),
@@ -70,6 +84,20 @@ final class RecordPayment
 
             return $payment;
         });
+
+        if ($payment?->purpose === PaymentPurpose::DepositHold) {
+            app(SyncDeposit::class)->fromPayment($payment);
+
+            return $payment;
+        }
+
+        if ($confirmed && $payment !== null && app(DepositRules::class)->placeAutomatically('at_booking')) {
+            try {
+                app(PlaceDepositHold::class)->run($payment->reservation->refresh());
+            } catch (ValidationException $e) {
+                Log::warning('Deposit hold not placed at booking', ['reservation' => $payment->reservation->number, 'why' => $e->getMessage()]);
+            }
+        }
 
         if ($confirmed && $payment !== null) {
             $reservation = $payment->reservation;
@@ -98,6 +126,8 @@ final class RecordPayment
                 $reservation->fill(['cancelled_at' => null, 'cancellation_reason' => null]);
             } else {
                 $reservation->internal_notes = trim(($reservation->internal_notes ?? '')."\nPaid {$payment->receipt_number} after the payment window closed and the car was no longer free. Refund needed.");
+                DB::afterCommit(fn () => app(RequestRefund::class)->run($reservation->refresh(), $payment->captured_cents, RefundReason::Cancellation,
+                    'Paid after the payment window closed; no car was free.'));
                 Log::warning('Booking paid after expiry with no car free', ['reservation' => $reservation->number]);
             }
         }

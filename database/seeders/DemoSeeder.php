@@ -14,13 +14,19 @@ use App\Domain\Settings\Policy;
 use App\Domain\Settings\SettingStatus;
 use App\Enums\AddonPricingModel;
 use App\Enums\AddonUnitStatus;
+use App\Enums\DepositStatus;
 use App\Enums\DriverApprovalStatus;
 use App\Enums\FeePer;
 use App\Enums\InspectionType;
 use App\Enums\LicenseSide;
 use App\Enums\LocationFeeType;
 use App\Enums\LocationType;
+use App\Enums\PaymentPurpose;
+use App\Enums\PaymentStatus;
 use App\Enums\PhotoAngle;
+use App\Enums\RefundReason;
+use App\Enums\RefundStatus;
+use App\Enums\ReservationStatus;
 use App\Enums\SignatureChannel;
 use App\Enums\StaffRole;
 use App\Enums\VehicleCostType;
@@ -30,11 +36,14 @@ use App\Models\Agreement;
 use App\Models\BusinessHour;
 use App\Models\Customer;
 use App\Models\DeliveryZone;
+use App\Models\Deposit;
 use App\Models\Driver;
 use App\Models\Fee;
 use App\Models\Inspection;
 use App\Models\Location;
 use App\Models\NumberSequence;
+use App\Models\Payment;
+use App\Models\Refund;
 use App\Models\Reservation;
 use App\Models\Setting;
 use App\Models\TaxRate;
@@ -44,6 +53,7 @@ use App\Models\VehicleClass;
 use App\Models\ZipCode;
 use App\Support\Images\WebpImage;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
@@ -73,6 +83,83 @@ class DemoSeeder extends Seeder
         $this->sampleCustomers();
         $this->sampleAgreements();
         $this->sampleInspections();
+        $this->samplePayments();
+    }
+
+    /**
+     * Payments & deposits in each state the list shows: rentals paid, a deposit on hold, Dana's
+     * returned trip waiting for "keep or release", a cancelled booking with a refund to send and a
+     * declined card. Sample rows have made-up Stripe ids (pi_sample_…): nothing exists in Stripe,
+     * so pressing a money button on them shows Stripe's "No such payment_intent" message.
+     */
+    private function samplePayments(): void
+    {
+        if (Deposit::query()->exists()) {
+            return;
+        }
+        $cards = ['priya.n@example.com' => ['visa', '4242'], 'marcus.lee@example.com' => ['mastercard', '5100'], 'dana.w@example.com' => ['amex', '1005']];
+        $n = 0;
+        $pay = function (Reservation $r, array $attrs) use (&$n) {
+            $n++;
+
+            return Payment::create([
+                'reservation_id' => $r->id, 'customer_id' => $r->customer_id, 'stripe_payment_intent_id' => 'pi_sample_'.Str::lower(Str::random(14)),
+                'stripe_payment_method_id' => 'pm_sample_card', 'card_exp_month' => 12, 'card_exp_year' => (int) now()->addYears(3)->format('Y'), 'card_funding' => 'credit',
+                'idempotency_key' => "sample-payment-{$n}", ...$attrs,
+            ]);
+        };
+        $paid = fn (Reservation $r, array $card, int $daysAgo) => $pay($r, [
+            'purpose' => PaymentPurpose::Booking, 'card_brand' => $card[0], 'card_last4' => $card[1],
+            'amount_cents' => $r->total_cents, 'captured_cents' => $r->total_cents, 'status' => PaymentStatus::Succeeded,
+            'paid_at' => $daysAgo === 0 ? now()->subMinutes(5) : now()->subDays($daysAgo)->setTime(10, 12),
+            'receipt_number' => sprintf('INV-%d-%04d', now()->year, NumberSequence::take('invoice', now()->year, 1)),
+        ]);
+        $hold = function (Reservation $r, array $card, CarbonInterface $at) use ($pay) {
+            $amount = $r->vehicleClass->deposit_cents ?? 25000;
+            $payment = $pay($r, ['purpose' => PaymentPurpose::DepositHold, 'card_brand' => $card[0], 'card_last4' => $card[1],
+                'amount_cents' => $amount, 'capture_method' => 'manual', 'status' => PaymentStatus::RequiresCapture, 'capture_before' => $at->copy()->addDays(7)]);
+            Deposit::create(['reservation_id' => $r->id, 'payment_id' => $payment->id, 'amount_cents' => $amount, 'status' => DepositStatus::Held,
+                'held_at' => $at, 'expires_at' => $at->copy()->addDays(7)]);
+        };
+
+        foreach (Customer::whereIn('email', array_keys($cards))->get() as $customer) {
+            foreach ($customer->reservations()->orderBy('pickup_at')->get() as $i => $reservation) {
+                $paid($reservation, $cards[$customer->email], match (true) {
+                    $customer->email === 'priya.n@example.com' => 0, // booked today: "Taken today"
+                    $reservation->pickup_at->isPast() => 8,
+                    default => 1,
+                });
+            }
+        }
+        // Dana's returned trip (sampleInspections): deposit still on hold, damage found → decide.
+        $dana = Customer::where('email', 'dana.w@example.com')->firstOrFail();
+        $returned = $dana->reservations()->where('status', ReservationStatus::Returned)->first();
+        if ($returned !== null) {
+            $hold($returned, $cards['dana.w@example.com'], $returned->pickup_at->copy());
+        }
+        // Marcus: a card that declined an extra-day payment.
+        $marcus = Customer::where('email', 'marcus.lee@example.com')->firstOrFail()->reservations()->firstOrFail();
+        $pay($marcus, ['purpose' => PaymentPurpose::Extension, 'card_brand' => 'visa', 'card_last4' => '0341', 'amount_cents' => 13900,
+            'status' => PaymentStatus::RequiresPaymentMethod, 'failure_code' => 'card_declined', 'failure_message' => 'Your card was declined.']);
+
+        // Lena: cancelled a week out, refund to send (amount typed by staff: rule 23 is not approved).
+        $lena = Customer::firstOrCreate(['email' => 'lena.gray@example.com'], ['first_name' => 'Lena', 'last_name' => 'Gray', 'phone' => '(850) 555-0144',
+            'city' => 'Destin', 'state' => 'FL', 'zip' => '32541']);
+        $class = VehicleClass::query()->where('slug', 'sedan')->first() ?? VehicleClass::query()->firstOrFail();
+        $pickup = now()->addDays(9)->setTime(10, 0);
+        $cancelled = Reservation::factory()->create([
+            'number' => 'CR-'.NumberSequence::take('reservation', null, 10001), 'customer_id' => $lena->id, 'vehicle_class_id' => $class->id,
+            'pickup_at' => $pickup, 'return_at' => $pickup->copy()->addDays(2), 'billable_days' => 2, 'daily_rate_cents' => $class->daily_rate_cents,
+            'subtotal_cents' => $class->daily_rate_cents * 2, 'total_cents' => $class->daily_rate_cents * 2, 'paid_cents' => $class->daily_rate_cents * 2,
+            'balance_cents' => 0, 'confirmed_at' => now()->subDays(4), 'status' => ReservationStatus::Cancelled, 'cancelled_at' => now()->subDay(),
+            'cancellation_reason' => 'Plans changed',
+        ]);
+        $payment = $paid($cancelled, ['visa', '4242'], 4);
+        Refund::create(['payment_id' => $payment->id, 'reservation_id' => $cancelled->id, 'amount_cents' => $payment->captured_cents,
+            'reason' => RefundReason::Cancellation, 'note' => 'Cancelled 9 days before pickup', 'status' => RefundStatus::Pending]);
+        // Priya's booking also has a hold placed ahead of pickup.
+        $priya = Customer::where('email', 'priya.n@example.com')->firstOrFail()->reservations()->firstOrFail();
+        $hold($priya, $cards['priya.n@example.com'], now()->subHours(2));
     }
 
     /**

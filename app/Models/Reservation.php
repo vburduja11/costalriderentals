@@ -62,6 +62,10 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property-read Collection<int, ReservationAddon> $addons
  * @property-read Collection<int, Agreement> $agreements
  * @property-read Collection<int, Inspection> $inspections
+ * @property-read Collection<int, Deposit> $deposits
+ * @property-read Collection<int, Refund> $refunds
+ * @property Carbon|null $checked_out_at
+ * @property Carbon|null $checked_in_at
  */
 class Reservation extends Model
 {
@@ -173,6 +177,24 @@ class Reservation extends Model
         $query->whereIn('status', ReservationStatus::blockingValues())
             ->where('pickup_at', '<', Carbon::instance($until)->addMinutes($bufferMinutes))
             ->where('return_at', '>', Carbon::instance($from)->subMinutes($bufferMinutes));
+    }
+
+    /** @return HasMany<Deposit, $this> */
+    public function deposits(): HasMany
+    {
+        return $this->hasMany(Deposit::class);
+    }
+
+    /** @return HasMany<Refund, $this> */
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(Refund::class);
+    }
+
+    /** The deposit that is scheduled or still blocking money on the card. */
+    public function activeDeposit(): ?Deposit
+    {
+        return $this->deposits()->whereIn('status', ['scheduled', 'held', 'renewing'])->latest('id')->first();
     }
 
     /** @return HasMany<Inspection, $this> */

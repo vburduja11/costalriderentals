@@ -2,7 +2,10 @@
 
 namespace App\Domain\Inspections\Actions;
 
+use App\Domain\Deposits\Actions\PlaceDepositHold;
+use App\Domain\Deposits\DepositRules;
 use App\Domain\Inspections\InspectionChecklist;
+use App\Enums\DepositStatus;
 use App\Enums\InspectionStatus;
 use App\Enums\InspectionType;
 use App\Enums\ReservationStatus;
@@ -19,7 +22,11 @@ use Illuminate\Validation\ValidationException;
  */
 final class StartInspection
 {
-    public function __construct(private ScheduleInspection $schedule) {}
+    public function __construct(
+        private ScheduleInspection $schedule,
+        private DepositRules $rules,
+        private PlaceDepositHold $placeHold,
+    ) {}
 
     public function run(Reservation $reservation, InspectionType $type, User $staff): Inspection
     {
@@ -45,6 +52,14 @@ final class StartInspection
         }
         if ($type === InspectionType::Return && ! $reservation->inspection(InspectionType::Pickup)?->isCompleted()) {
             $fail('The pickup inspection was never finished, so there is nothing to compare with.');
+        }
+
+        if ($type === InspectionType::Pickup && $this->rules->placeAutomatically('at_pickup')) {
+            // Rule 9 "at pickup": the hold goes on before the walk-around; no car leaves without it.
+            $deposit = $this->placeHold->run($reservation);
+            if ($deposit->status === DepositStatus::Failed) {
+                $fail('The card declined the deposit hold. Ask the renter for another card before the car goes out.');
+            }
         }
 
         InspectionChecklist::ensure();

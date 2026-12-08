@@ -6,6 +6,7 @@ use App\Enums\PaymentStatus;
 use Carbon\CarbonImmutable;
 use Stripe\Exception\ApiErrorException;
 use Stripe\PaymentIntent;
+use Stripe\Refund;
 use Stripe\StripeClient;
 
 /** stripe-php with a pinned API version (config services.stripe.api_version). */
@@ -57,6 +58,13 @@ final class StripePaymentGateway implements PaymentGateway
         if ($request->receiptEmail !== null) {
             $params['receipt_email'] = $request->receiptEmail;
         }
+        if ($request->paymentMethodId !== null) {
+            // A card saved at booking, used while the renter is not on the payment page.
+            $params['payment_method'] = $request->paymentMethodId;
+            $params['confirm'] = true;
+            $params['off_session'] = true;
+            unset($params['setup_future_usage']);
+        }
 
         return $this->map($this->call(fn (StripeClient $s) => $s->paymentIntents->create($params, ['idempotency_key' => $request->idempotencyKey])));
     }
@@ -74,6 +82,37 @@ final class StripePaymentGateway implements PaymentGateway
     public function cancelIntent(string $intentId): IntentData
     {
         return $this->map($this->call(fn (StripeClient $s) => $s->paymentIntents->cancel($intentId)));
+    }
+
+    public function captureIntent(string $intentId, int $amountCents, string $idempotencyKey): IntentData
+    {
+        return $this->map($this->call(fn (StripeClient $s) => $s->paymentIntents->capture(
+            $intentId, ['amount_to_capture' => $amountCents], ['idempotency_key' => $idempotencyKey],
+        )));
+    }
+
+    public function refund(string $intentId, int $amountCents, string $idempotencyKey, array $metadata = []): RefundData
+    {
+        return $this->mapRefund($this->call(fn (StripeClient $s) => $s->refunds->create(
+            ['payment_intent' => $intentId, 'amount' => $amountCents, 'metadata' => $metadata],
+            ['idempotency_key' => $idempotencyKey],
+        )));
+    }
+
+    public function retrieveRefund(string $refundId): RefundData
+    {
+        return $this->mapRefund($this->call(fn (StripeClient $s) => $s->refunds->retrieve($refundId)));
+    }
+
+    private function mapRefund(Refund $r): RefundData
+    {
+        return new RefundData(
+            id: $r->id,
+            status: RefundData::statusFrom((string) $r->status),
+            amountCents: (int) $r->amount,
+            paymentIntentId: is_string($r->payment_intent) ? $r->payment_intent : ($r->payment_intent->id ?? null),
+            failureMessage: is_string($r->failure_reason ?? null) ? (string) $r->failure_reason : null,
+        );
     }
 
     /**

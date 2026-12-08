@@ -14,13 +14,18 @@ Plan: Notion "I10. Phased build plan". Each phase ends with passing tests and a 
 - [x] 6 Drivers and licenses — encrypted uploads, Customers list + Driver approval (Figma 172:7594 / 172:8064), 30-second reveal with view log, approve / new photo / reject emails, `licenses:purge` daily
 - [x] 7 Agreements and signatures — agreement made when a booking is paid; Agreements list / detail / simple contract / every-field view (Figma Operations); counter iPad signing (initial 10 terms, 4 acknowledgements, drawn signature, clerk added automatically); online signing from a signed email link (step 6 "Agreement"); 4-page PDF with content hash, kept privately; void and reissue (managers); email a copy. Paper items 1–36 covered by tests; 37–43 come with the Phase 8 inspection
 - [x] 8 Inspections — pickup inspection put on the list when a booking is paid, return when the car goes out; Inspections list (Figma 167:6059) with To do today / Damage to review tabs; 5-step iPad wizard (photos, miles & fuel, quick check, damage, sign; resumes after closing); return step compares each photo with pickup (210:10952); office review with pickup vs return photos, damage charges and "Add these charges"; 2-page inspection PDF (paper page 3, items 37–43); car goes out only with a signed agreement and an approved driver; photos on the private disk behind 10-minute signed links. iPad browser test covers check-out and check-in
-- [ ] 9 Deposits and refunds
+- [x] 9 Deposits and refunds — security deposit hold on the card saved at booking (Stripe manual capture, off session); keep part or all for what is owed, or release; long-rental renewal (rule 10) and automatic release after a clean, paid return (rule 11) via the hourly `deposits:check`; refunds go on a "Refunds to send" list and are sent back to the card (split over payments, safe to press twice, webhook updates); refund amounts from rules 7 and 23 when approved; Payments & deposits screen (Figma 173:8561) with tiles, rules note, tabs, Review / Send refund / Refund buttons and CSV export. Nothing moves money by itself while rules 8–11 are unapproved; only managers and the owner can move money
 - [ ] 10 Manage My Booking
 - [ ] 11 Admin operations
 - [ ] 12 Emails, PDFs and reports
 - [ ] 13 Hardening and launch prep
 
 ## Blocked / questions for Vadim
+- **Deposits (rules 8–11) are not approved**, so no hold is placed, renewed or released automatically. Managers place, keep and release holds by hand on Payments & deposits. Once approved: rule 9 "at booking" places the hold right after payment; "at pickup" places it when the pickup inspection starts and stops the car going out if the card declines.
+- **Rule 10 "charge it, then refund"** is not automated yet (only "place the hold again" is). Confirm which one you want before building it.
+- **Counter staff can't keep, release or refund** (spec: "Needs client approval"). They can see the Payments screen.
+- **"Send pay link" and "Take a payment"** from the Figma Payments screen come with Manage My Booking (phase 10) and admin operations (phase 11). Receipts (PDF) are phase 12.
+- Demo payments use made-up Stripe ids (`pi_sample_…`); pressing a money button on them shows Stripe's "No such payment_intent". Real test-mode bookings work end to end.
 
 - HEIC photos: the server has GD only (no Imagick), so uploads accept JPG/PNG/WebP. iPhones convert to JPEG automatically when the page doesn't accept HEIC.
 - "Back of license required" is enforced for licenses not issued in Florida (we can't detect a barcode). Confirm.

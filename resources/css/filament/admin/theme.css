@@ -1500,7 +1500,7 @@
 .fi-btn.crr-btn--ghost:hover { background: #eef6f8; }
 
 /* ── Agreements (Figma 09) ───────────────────────────────────── */
-.crr-stat-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.crr-stat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 .crr-stat-card { display: flex; align-items: center; gap: 16px; padding: 22px 20px; border-radius: 20px; background: #fff; border: 1px solid #e3ebf2; box-shadow: 0 8px 24px -4px rgb(8 28 61 / 0.07); }
 .crr-stat-card .crr-icon-tile { width: 48px; height: 48px; border-radius: 14px; }
 .crr-stat-card__value { font-family: var(--font-heading); font-size: 28px; font-weight: 800; line-height: 1.1; color: var(--color-navy-900); }
@@ -1609,3 +1609,9 @@
 .crr-term__summary { font-size: 13px; line-height: 18px; color: #4a5b73; }
 .crr-term__policy { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--color-text-muted); }
 @media (max-width: 1100px) { .crr-two-col--contract, .crr-terms { grid-template-columns: 1fr; } .crr-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ── Payments & deposits (Figma 173:8561) ───────────────────────── */
+.crr-pay-what { display: flex; align-items: center; gap: 14px; }
+.crr-pay-amount { font-weight: 600; font-size: 15px; color: var(--color-ink, #0f1b2d); }
+.crr-pay-card { font-weight: 500; color: var(--color-ink, #0f1b2d); white-space: nowrap; }
+.crr-violet-note { margin-bottom: 8px; }

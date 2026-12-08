@@ -15,5 +15,7 @@ final readonly class IntentRequest
         public bool $saveCard = true,
         public bool $manualCapture = false,
         public ?string $receiptEmail = null,
+        /** A saved card: the intent is confirmed straight away, without the customer (off session). */
+        public ?string $paymentMethodId = null,
     ) {}
 }

@@ -297,3 +297,16 @@ function runInspection(Reservation $reservation, InspectionType $type, User $cle
 
     return app(CompleteInspection::class)->run($inspection->refresh(), 'Jordan Sample', signaturePng(), $clerk, '203.0.113.9', 'Pest');
 }
+
+/** The booking payment went through on the fake gateway and the card was saved for later (setup_future_usage). */
+function paidWithSavedCard(Reservation $reservation): Reservation
+{
+    $payment = $reservation->payments()->oldest('id')->firstOrFail();
+    $gateway = app(PaymentGateway::class);
+    assert($gateway instanceof FakePaymentGateway);
+    $gateway->pay((string) $payment->stripe_payment_intent_id);
+    $payment->update(['status' => PaymentStatus::Succeeded, 'stripe_payment_method_id' => 'pm_fake_card', 'captured_cents' => $payment->amount_cents, 'paid_at' => now()]);
+    $reservation->update(['paid_cents' => $payment->amount_cents, 'balance_cents' => max(0, $reservation->total_cents - $payment->amount_cents)]);
+
+    return $reservation->refresh();
+}

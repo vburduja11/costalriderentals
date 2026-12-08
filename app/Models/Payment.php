@@ -4,8 +4,11 @@ namespace App\Models;
 
 use App\Enums\PaymentPurpose;
 use App\Enums\PaymentStatus;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
@@ -39,6 +42,8 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string $idempotency_key
  * @property-read Reservation $reservation
  * @property-read Customer|null $customer
+ * @property-read Deposit|null $deposit
+ * @property-read Collection<int, Refund> $refunds
  */
 class Payment extends Model
 {
@@ -70,6 +75,24 @@ class Payment extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    /** @return HasOne<Deposit, $this> */
+    public function deposit(): HasOne
+    {
+        return $this->hasOne(Deposit::class);
+    }
+
+    /** @return HasMany<Refund, $this> */
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(Refund::class);
+    }
+
+    /** What can still be refunded from this payment. */
+    public function refundableCents(): int
+    {
+        return max(0, $this->captured_cents - $this->refunded_cents - (int) $this->refunds()->where('status', 'pending')->sum('amount_cents'));
     }
 
     public function cardLabel(): ?string

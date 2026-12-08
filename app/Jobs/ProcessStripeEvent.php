@@ -4,6 +4,8 @@ namespace App\Jobs;
 
 use App\Domain\Payments\Actions\RecordPayment;
 use App\Domain\Payments\Gateway\PaymentGateway;
+use App\Domain\Refunds\Actions\SendRefund;
+use App\Models\Refund;
 use App\Models\StripeEvent;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -21,6 +23,8 @@ class ProcessStripeEvent implements ShouldQueue
 
     /** @var list<int> */
     public array $backoff = [10, 60, 300, 900];
+
+    private const REFUND_EVENTS = ['refund.updated', 'refund.failed'];
 
     private const PAYMENT_INTENT_EVENTS = [
         'payment_intent.succeeded', 'payment_intent.payment_failed', 'payment_intent.processing',
@@ -45,6 +49,10 @@ class ProcessStripeEvent implements ShouldQueue
             }
             if (in_array($event->type, self::PAYMENT_INTENT_EVENTS, true) && ($id = $event->objectId()) !== null) {
                 $record->fromIntent($gateway->retrieveIntent($id));
+            }
+            if (in_array($event->type, self::REFUND_EVENTS, true) && ($id = $event->objectId()) !== null
+                && ($refund = Refund::where('stripe_refund_id', $id)->first()) !== null) {
+                app(SendRefund::class)->apply($refund, $gateway->retrieveRefund($id));
             }
             $event->update(['processed_at' => now(), 'last_error' => null]);
         } catch (Throwable $e) {

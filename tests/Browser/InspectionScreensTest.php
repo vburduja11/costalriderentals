@@ -46,6 +46,8 @@ function drawSignature(): string
 }
 
 it('lists today’s inspections and one with damage to review', function () {
+    // Demo pickups are at 1:30 PM; make Priya's due whatever the clock says when the suite runs.
+    $this->priya->update(['pickup_at' => now()->subMinutes(10)]);
     visit('/admin/inspections')
         ->resize(1600, 1120)
         ->assertSee('Photos, mileage and fuel taken at every pickup and return.')
