@@ -8,6 +8,7 @@ use App\Domain\Settings\Actions\ReopenManagedSetting;
 use App\Domain\Settings\Policy;
 use App\Enums\StaffPermission;
 use App\Enums\StaffRole;
+use App\Listeners\LogEmails;
 use App\Models\Addon;
 use App\Models\BusinessHour;
 use App\Models\DeliveryZone;
@@ -18,6 +19,9 @@ use App\Models\TaxRate;
 use App\Models\User;
 use App\Models\VehicleClass;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Mail\Events\MessageSent;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -57,6 +61,9 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->reopenApprovalsWhenManagedValuesChange();
+
+        Event::listen(MessageSent::class, [LogEmails::class, 'sent']);
+        Event::listen(JobFailed::class, [LogEmails::class, 'failed']);
     }
 
     /**

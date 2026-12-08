@@ -6,6 +6,7 @@ use App\Domain\Agreements\Actions\PrepareAgreement;
 use App\Domain\Agreements\Actions\SendAgreementForSignature;
 use App\Domain\Booking\LineKind;
 use App\Domain\Delivery\Actions\UpdateDeliveryJob;
+use App\Domain\Documents\MoneyDocuments;
 use App\Domain\Inspections\Actions\ScheduleInspection;
 use App\Domain\Manage\Actions\CancelBooking;
 use App\Domain\Manage\Actions\ChangeBooking;
@@ -18,6 +19,7 @@ use App\Domain\Reservations\ReservationProgress;
 use App\Domain\Reservations\ReservationRow;
 use App\Enums\BookingChangeType;
 use App\Enums\DeliveryJobStatus;
+use App\Enums\DocumentType;
 use App\Enums\InspectionType;
 use App\Enums\PaymentStatus;
 use App\Enums\ReservationStatus;
@@ -28,6 +30,7 @@ use App\Filament\Resources\Customers\CustomerResource;
 use App\Filament\Resources\Inspections\InspectionResource;
 use App\Filament\Resources\Payments\PaymentResource;
 use App\Filament\Resources\Reservations\ReservationResource;
+use App\Http\Controllers\Admin\DocumentController;
 use App\Mail\BookingConfirmed;
 use App\Mail\PayLink;
 use App\Models\DeliveryJob;
@@ -172,6 +175,21 @@ class ViewReservation extends Page
                     $this->fail($e, $action);
                 }
                 Notification::make()->success()->title('Car assigned: '.$this->record->refresh()->vehicle?->title())->send();
+            });
+    }
+
+    /** Make (or open) the reservation confirmation PDF without emailing it. */
+    public function confirmationPdfAction(): Action
+    {
+        return Action::make('confirmationPdf')
+            ->label('Confirmation PDF')
+            ->icon('heroicon-o-arrow-down-tray')
+            ->color('gray')
+            ->size('sm')
+            ->visible(fn () => ! in_array($this->record->status, [ReservationStatus::PendingPayment], true))
+            ->action(function () {
+                $doc = app(MoneyDocuments::class)->ensure(DocumentType::Confirmation, $this->record, $this->staff()->id);
+                $this->redirect(DocumentController::url($doc));
             });
     }
 

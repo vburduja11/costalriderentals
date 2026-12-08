@@ -20,6 +20,7 @@ use App\Enums\RefundReason;
 use App\Enums\ReservationSource;
 use App\Enums\ReservationStatus;
 use App\Mail\BookingConfirmed;
+use App\Mail\PaymentReceipt;
 use App\Models\BookingChange;
 use App\Models\NumberSequence;
 use App\Models\Payment;
@@ -42,8 +43,9 @@ final class RecordPayment
     public function fromIntent(IntentData $intent): ?Payment
     {
         $confirmed = false;
+        $justPaid = false;
 
-        $payment = DB::transaction(function () use ($intent, &$confirmed) {
+        $payment = DB::transaction(function () use ($intent, &$confirmed, &$justPaid) {
             $payment = Payment::where('stripe_payment_intent_id', $intent->id)->lockForUpdate()->first();
             if ($payment === null) {
                 Log::warning('Stripe intent with no payment row', ['intent' => $intent->id]);
@@ -81,6 +83,7 @@ final class RecordPayment
                 $payment->save();
                 $this->applyChange($payment);
                 $confirmed = $this->applyToReservation($payment);
+                $justPaid = true;
 
                 return $payment;
             }
@@ -106,6 +109,10 @@ final class RecordPayment
 
         if ($payment !== null && $payment->status === PaymentStatus::RequiresPaymentMethod && $payment->failure_message !== null) {
             app(StaffAlerts::class)->paymentFailed($payment);
+        }
+
+        if ($justPaid && ! $confirmed && $payment !== null && $payment->reservation->customer !== null) {
+            Mail::to($payment->reservation->customer->email)->queue(new PaymentReceipt($payment->id));
         }
 
         if ($confirmed && $payment !== null) {

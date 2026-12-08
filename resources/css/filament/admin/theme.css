@@ -1817,3 +1817,66 @@
 @media (max-width: 1300px) {
     .crr-counter-row__photo { display: none; }
 }
+
+/* Workspace: Documents and Emails (spec I7 "Emails tab") */
+.crr-ws-grid--two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+@media (max-width: 1100px) { .crr-ws-grid--two { grid-template-columns: 1fr; } }
+.crr-ws-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--color-line); font-size: 15px; }
+.crr-ws-row:first-of-type { border-top: 0; }
+.crr-ws-link { color: var(--color-teal-700, #00798a); font-weight: 600; }
+.crr-ws-muted { color: var(--color-text-muted); font-size: 14px; }
+.crr-ws-actions { margin-top: 12px; }
+
+/* Reports (Figma 174:9384, 180:9915) */
+.crr-rep { display: flex; flex-direction: column; gap: 24px; }
+.crr-rep__bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.crr-rep__tabs { display: flex; gap: 10px; }
+.crr-rep__tabs button { padding: 10px 18px; border-radius: 999px; background: #fff; border: 1px solid var(--color-line); font-size: 15px; font-weight: 600; color: var(--color-ink, #0b1b33); }
+.crr-rep__tabs button.is-active { background: #0b1f3f; color: #fff; border-color: #0b1f3f; }
+.crr-rep__tabs button span { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #18b3c2; color: #fff; font-size: 12px; }
+.crr-seg { margin-left: auto; display: flex; padding: 4px; border-radius: 12px; background: #fff; border: 1px solid var(--color-line); }
+.crr-seg button { padding: 8px 16px; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--color-neutral-500); }
+.crr-seg button.is-active { background: linear-gradient(90deg, #0fb0bf 0%, #007c8f 100%); color: #fff; }
+.crr-rep__period { margin-top: -12px; font-size: 14px; color: var(--color-text-muted); }
+.crr-rep__tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+.crr-rep-tile { background: #fff; border-radius: 22px; padding: 22px; box-shadow: 0 1px 2px rgb(7 28 61 / 0.06), 0 8px 24px rgb(7 28 61 / 0.05); }
+.crr-rep-tile__icon { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--color-aqua-100); color: #007c8f; vertical-align: middle; }
+.crr-rep-tile__icon svg { width: 20px; height: 20px; }
+.crr-rep-tile__icon.is-green { background: #e3f6ec; color: #13795b; } .crr-rep-tile__icon.is-violet { background: #efeafe; color: #6d28d9; }
+.crr-rep-tile__icon.is-gold { background: #fff4da; color: #b45309; } .crr-rep-tile__icon.is-red { background: #fdecec; color: #b91c1c; }
+.crr-rep-tile__label { display: inline-block; margin-left: 10px; font-size: 16px; font-weight: 600; vertical-align: middle; }
+.crr-rep-tile__n { margin-top: 12px; font-family: var(--font-heading); font-size: 34px; font-weight: 800; line-height: 1.1; }
+.crr-rep-tile__n.is-red { color: #b91c1c; }
+.crr-rep-tile__sub { margin-top: 6px; font-size: 14px; color: var(--color-text-muted); }
+.crr-rep-tile__sub.is-up { color: #13795b; } .crr-rep-tile__sub.is-down { color: #c2410c; }
+.crr-rep__grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.25fr); gap: 24px; align-items: start; }
+.crr-rep__grid--even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .crr-rep__grid, .crr-rep__grid--even { grid-template-columns: 1fr; } }
+.crr-rep-chart { display: flex; align-items: flex-end; gap: 24px; height: 260px; padding-top: 8px; }
+.crr-rep-chart__col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 6px; }
+.crr-rep-chart__bar { width: 100%; max-width: 64px; border-radius: 8px 8px 0 0; background: #a8e3ea; }
+.crr-rep-chart__bar.is-current { background: #0890a3; }
+.crr-rep-chart__v { font-size: 13px; font-weight: 700; color: #4a5a70; }
+.crr-rep-chart__l { font-size: 13px; color: var(--color-text-muted); }
+.crr-rep-share { margin-bottom: 14px; }
+.crr-rep-share p { display: flex; justify-content: space-between; font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+.crr-rep-share__track { display: block; height: 10px; border-radius: 999px; background: #eef2f6; overflow: hidden; margin-top: 6px; }
+.crr-rep-share__track span { display: block; height: 100%; border-radius: 999px; }
+.crr-rep__head { justify-content: flex-start; }
+.crr-rep__see { margin-left: auto; padding: 8px 16px; border-radius: 10px; background: linear-gradient(90deg, #0fb0bf 0%, #007c8f 100%); color: #fff; font-size: 14px; font-weight: 600; }
+.crr-rep-busy { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.crr-rep-busy div { padding: 14px 16px; border-radius: 14px; background: #f4f7fa; }
+.crr-rep-busy strong { display: block; font-size: 15px; } .crr-rep-busy span { font-size: 13px; color: var(--color-text-muted); }
+.crr-rep-table { padding: 0; overflow: hidden; }
+.crr-rep-table table { width: 100%; border-collapse: collapse; }
+.crr-rep-table th { text-align: left; padding: 14px 20px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); background: #f8fafc; }
+.crr-rep-table td { padding: 14px 20px; border-top: 1px solid var(--color-line); font-size: 15px; vertical-align: middle; }
+.crr-rep-table td.is-num { font-weight: 700; } .crr-rep-table td.is-cost { color: #c2410c; } .crr-rep-table td.is-net { color: #13795b; } .crr-rep-table td.is-net.is-cost { color: #c2410c; }
+.crr-rep-car { display: flex; align-items: center; gap: 12px; }
+.crr-rep-car img { width: 72px; height: 46px; object-fit: cover; border-radius: 8px; }
+.crr-rep-car small { display: block; color: var(--color-text-muted); font-size: 13px; }
+.crr-rep-table__foot { padding: 16px 20px; background: #f8fafc; font-size: 14px; color: var(--color-text-muted); }
+.crr-rep-watch { padding: 14px 16px; border-radius: 14px; background: #fff3ef; margin-bottom: 10px; }
+.crr-rep-watch strong { color: #c2410c; } .crr-rep-watch p { font-size: 14px; color: #4a5a70; margin-top: 4px; }
+.crr-rep__note { display: flex; align-items: center; gap: 8px; padding: 14px 18px; border-radius: 14px; background: #f4f7fa; font-size: 14px; color: var(--color-text-muted); }
+.crr-rep__note svg { width: 18px; height: 18px; }

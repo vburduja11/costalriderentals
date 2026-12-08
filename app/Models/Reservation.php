@@ -51,6 +51,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property Carbon|null $payment_expires_at
  * @property Carbon|null $confirmed_at
  * @property Carbon|null $cancelled_at
+ * @property Carbon|null $reminder_sent_at
  * @property string|null $cancellation_reason
  * @property string|null $internal_notes
  * @property array<string, mixed>|null $checkout_details renter and drivers as typed online (encrypted)
@@ -110,6 +111,7 @@ class Reservation extends Model
             'payment_plan' => PaymentPlan::class,
             'payment_expires_at' => 'datetime',
             'confirmed_at' => 'datetime',
+            'reminder_sent_at' => 'datetime',
             'checkout_details' => 'encrypted:array',
             'sms_opt_in' => 'boolean',
             'total_cents' => 'integer',

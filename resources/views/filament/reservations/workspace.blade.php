@@ -156,6 +156,33 @@
             </section>
         @endif
 
+        @php
+            $moneyDocs = app(\App\Domain\Documents\MoneyDocuments::class)->forReservation($r);
+            $emails = \App\Models\EmailLog::where('reservation_id', $r->id)->latest('created_at')->latest('id')->limit(12)->get();
+        @endphp
+        <div class="crr-ws-grid crr-ws-grid--two">
+            <section class="crr-ws-card" data-test="documents">
+                <header class="crr-ws-card__head"><span class="crr-ws-card__icon"><x-filament::icon icon="heroicon-o-document-text" /></span><h3>Documents</h3></header>
+                @forelse ($moneyDocs as $doc)
+                    <div class="crr-ws-row"><span>{{ $doc->type->label() }}</span><a class="crr-ws-link" href="{{ \App\Http\Controllers\Admin\DocumentController::url($doc) }}" target="_blank">{{ $doc->filename() }}</a></div>
+                @empty
+                    <p class="crr-ws-muted">Confirmation, receipts and deposit papers appear here once they are emailed.</p>
+                @endforelse
+                <div class="crr-ws-actions">{{ $this->confirmationPdfAction }}</div>
+            </section>
+            <section class="crr-ws-card" data-test="emails">
+                <header class="crr-ws-card__head"><span class="crr-ws-card__icon"><x-filament::icon icon="heroicon-o-envelope" /></span><h3>Emails</h3></header>
+                @forelse ($emails as $mail)
+                    <div class="crr-ws-row">
+                        <span>{{ $mail->subject }}<small class="crr-ws-muted" style="display:block">{{ $mail->to }} · {{ $mail->created_at->tz(config('app.timezone'))->format('M j, g:i A') }}</small></span>
+                        <x-filament::badge :color="$mail->status === 'sent' ? 'success' : 'danger'" :tooltip="$mail->error">{{ $mail->status === 'sent' ? 'Sent' : 'Failed' }}</x-filament::badge>
+                    </div>
+                @empty
+                    <p class="crr-ws-muted">No emails sent yet.</p>
+                @endforelse
+            </section>
+        </div>
+
         <p class="crr-ws-foot">Booked {{ $r->created_at->format('M j, Y g:i A') }} · {{ match ($r->source->value) { 'phone' => 'by phone', 'walk_in' => 'walk-in', default => 'online' } }}{{ $r->creator ? ' by '.$r->creator->name : '' }}</p>
     </div>
 </x-filament-panels::page>

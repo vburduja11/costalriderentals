@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\DepositStatus;
+use App\Observers\MoneyEmailObserver;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
@@ -30,6 +32,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property-read Payment|null $payment
  * @property-read Deposit|null $replaces
  */
+#[ObservedBy(MoneyEmailObserver::class)]
 class Deposit extends Model
 {
     use LogsActivity;

@@ -203,6 +203,9 @@
                             ['Pickup inspection', $pickupIns?->document, $pickupIns?->document ? 'PDF · '.$pickupIns->document->generated_at->format('M j') : 'Available after pickup'],
                             ['Return inspection & deposit', $returnIns?->document, $returnIns?->document ? 'PDF · '.$returnIns->document->generated_at->format('M j') : 'Available after return'],
                         ];
+                        foreach (app(\App\Domain\Documents\MoneyDocuments::class)->forReservation($r) as $moneyDoc) {
+                            $docs[] = [$moneyDoc->type->label().($moneyDoc->number ? ' · '.$moneyDoc->number : ''), $moneyDoc, 'PDF · '.$moneyDoc->generated_at->format('M j')];
+                        }
                     @endphp
                     <ul class="mt-2 divide-y divide-ink-200">
                         @foreach ($docs as [$name, $doc, $sub])

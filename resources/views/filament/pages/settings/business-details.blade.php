@@ -4,6 +4,7 @@
 
         <div class="crr-details-form__actions">
             <a href="{{ \App\Filament\Pages\Settings\BusinessRules::getUrl() }}" class="crr-btn--link" wire:navigate>Back to rules</a>
+            {{ $this->testEmailAction }}
             {{ $this->saveAction }}
         </div>
     </form>

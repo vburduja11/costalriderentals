@@ -8,6 +8,7 @@ use App\Domain\Settings\PolicyCatalog;
 use App\Domain\Settings\SettingDefinition;
 use App\Domain\Settings\SettingType;
 use App\Enums\StaffPermission;
+use App\Mail\TestEmail;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -17,7 +18,9 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Size;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * The business name, address and contact details printed on agreements and receipts,
@@ -87,6 +90,12 @@ class BusinessDetails extends Page
                     $field('business.email')->email()->maxLength(160),
                     $field('business.seller_tax_id')->maxLength(40),
                 ]),
+            Section::make('Emails')
+                ->description('Sent from your own mail server (MAIL_* settings in .env). Use "Send a test email" after changing them.')
+                ->schema([
+                    TextInput::make('system.pickup_reminder_hours')->label(PolicyCatalog::setting('system.pickup_reminder_hours')->label)
+                        ->numeric()->minValue(1)->maxValue(168)->suffix('hours'),
+                ]),
             Section::make('Staff permissions')
                 ->description('Changing this asks the owner to approve it again.')
                 ->schema([
@@ -104,6 +113,27 @@ class BusinessDetails extends Page
             ->size(Size::Large)
             ->extraAttributes(['class' => 'crr-btn crr-btn--primary'])
             ->action(fn () => $this->save());
+    }
+
+    /** Spec I7: "A test-send button in Settings › Email". Sent now (not queued) so a bad mail setting shows here. */
+    public function testEmailAction(): Action
+    {
+        return Action::make('testEmail')
+            ->label('Send a test email')
+            ->icon('heroicon-o-paper-airplane')
+            ->color('gray')
+            ->schema([TextInput::make('to')->label('Send to')->email()->required()->default(fn () => auth()->user()?->email)])
+            ->action(function (array $data, Action $action) {
+                try {
+                    Mail::to($data['to'])->send(new TestEmail);
+                } catch (Throwable $e) {
+                    Notification::make()->title('The mail server did not accept the email')->body(mb_substr($e->getMessage(), 0, 300))->danger()->send();
+                    $action->halt();
+
+                    return;
+                }
+                Notification::make()->title('Test email sent to '.$data['to'])->body('Check the inbox (and spam folder).')->success()->send();
+            });
     }
 
     public function save(): void

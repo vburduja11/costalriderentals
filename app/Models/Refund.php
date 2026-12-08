@@ -4,7 +4,9 @@ namespace App\Models;
 
 use App\Enums\RefundReason;
 use App\Enums\RefundStatus;
+use App\Observers\MoneyEmailObserver;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
@@ -27,6 +29,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property-read Reservation $reservation
  * @property-read User|null $requester
  */
+#[ObservedBy(MoneyEmailObserver::class)]
 class Refund extends Model
 {
     use LogsActivity;

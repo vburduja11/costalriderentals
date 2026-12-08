@@ -73,6 +73,11 @@ final class PolicyCatalog
                 key: 'system.abandoned_license_upload_days', group: G::System, type: T::Duration, unit: 'days', max: 90,
                 label: 'Delete license photos from unfinished checkouts after', initialValue: 7,
             ),
+            // Spec I7: pickup reminder email "day before (time is a setting)".
+            new SettingDefinition(
+                key: 'system.pickup_reminder_hours', group: G::System, type: T::Duration, unit: 'hours', max: 168,
+                label: 'Send the pickup reminder email this long before pickup', initialValue: 24,
+            ),
         ];
     }
 
