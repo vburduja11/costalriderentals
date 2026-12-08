@@ -140,9 +140,9 @@ class ViewReservation extends Page
             ActionGroup::make([
                 $this->payHereAction(),
                 $this->payLinkAction(),
-                $this->recordCashAction(),
-                $this->checkOutAction()->label('Start pickup'),
-                $this->checkInAction()->label('Start return'),
+                $this->shortcut('recordCash', 'recordCashShortcut', 'Record cash payment'),
+                $this->shortcut('checkOut', 'startPickup', 'Start pickup'),
+                $this->shortcut('checkIn', 'startReturn', 'Start return'),
                 $this->refundAction(),
                 $this->cancelAction(),
             ])->label('Take action')->icon(Heroicon::OutlinedBolt)->button()->size(Size::Large)
@@ -158,6 +158,18 @@ class ViewReservation extends Page
             ])->label('Edit')->icon(Heroicon::OutlinedPencil)->button()->size(Size::Large)
                 ->extraAttributes(['class' => 'crr-btn crr-btn--secondary']),
         ];
+    }
+
+    /**
+     * A "Take action" menu entry that opens one of the next-step actions. A separate action, so the
+     * menu never restyles or renames the next-step button (Filament keeps one instance per name).
+     */
+    private function shortcut(string $target, string $name, string $label): Action
+    {
+        return Action::make($name)->label($label)
+            ->icon(fn () => $this->getAction($target)?->getIcon())
+            ->visible(fn (): bool => (bool) $this->getAction($target)?->isVisible())
+            ->action(fn () => $this->replaceMountedAction($target));
     }
 
     private function staff(): User
