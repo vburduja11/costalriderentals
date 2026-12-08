@@ -81,7 +81,7 @@ class VehicleResource extends Resource
                 TextInput::make('trim')->maxLength(40),
                 TextInput::make('color')->required()->maxLength(30),
                 TextInput::make('body_type')->maxLength(30)->placeholder('Minivan'),
-                TextInput::make('vin')->label('VIN')->required()->unique(ignoreRecord: true)
+                TextInput::make('vin')->label('VIN')->validationAttribute('VIN')->required()->unique(ignoreRecord: true)
                     ->rule('regex:/^[A-HJ-NPR-Z0-9]{17}$/i')
                     ->validationMessages(['regex' => 'A VIN is 17 letters and numbers (no I, O or Q).'])
                     ->dehydrateStateUsing(fn (?string $state) => $state === null ? null : strtoupper($state)),

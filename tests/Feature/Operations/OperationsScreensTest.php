@@ -223,3 +223,12 @@ it('approves nothing by itself: an approved driver changes the badge', function 
 
     $this->get('/admin/reservations')->assertSee('Confirmed')->assertDontSee('License to review');
 });
+
+it('spells ZIP in capitals when the phone booking form is missing one', function () {
+    $errors = Livewire::test(CreateReservation::class)
+        ->fillForm(['renter' => ['zip' => '']])
+        ->call('book')
+        ->errors();
+
+    expect($errors->first('data.renter.zip'))->toBe('The ZIP field is required.');
+});

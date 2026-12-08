@@ -257,7 +257,7 @@ class DeliveryZones extends Page
                 MoneyInput::make('collection_fee_cents')->label('Collection fee')->visible(fn (Get $get) => $get('fee_type') === LocationFeeType::Flat->value),
                 TextInput::make('address_line1')->label('Street address')->maxLength(120)->columnSpanFull(),
                 TextInput::make('city')->maxLength(60),
-                TextInput::make('zip')->label('ZIP')->length(5)->exists(ZipCode::class, 'zip'),
+                TextInput::make('zip')->label('ZIP')->validationAttribute('ZIP')->length(5)->exists(ZipCode::class, 'zip'),
                 TextInput::make('latitude')->numeric()->minValue(24)->maxValue(31.1),
                 TextInput::make('longitude')->numeric()->minValue(-87.7)->maxValue(-79.8),
                 Textarea::make('instructions')->rows(2)->maxLength(300)->placeholder('Curbside at departures')->columnSpanFull(),

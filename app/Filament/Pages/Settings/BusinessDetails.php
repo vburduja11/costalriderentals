@@ -85,7 +85,8 @@ class BusinessDetails extends Page
                     $field('business.address_line')->required()->maxLength(160)->columnSpanFull(),
                     $field('business.city')->required()->maxLength(80),
                     $field('business.state')->required()->length(2),
-                    $field('business.postal_code')->required()->regex('/^\d{5}(-\d{4})?$/'),
+                    $field('business.postal_code')->required()->regex('/^\d{5}(-\d{4})?$/')
+                        ->validationAttribute('ZIP code')->validationMessages(['regex' => 'Enter a 5-digit ZIP code, like 32548.']),
                     $field('business.phone')->required()->tel()->maxLength(30),
                     $field('business.email')->email()->maxLength(160),
                     $field('business.seller_tax_id')->maxLength(40),

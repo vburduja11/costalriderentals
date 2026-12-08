@@ -98,11 +98,11 @@ class CreateReservation extends Page
                 Select::make('return_location_id')->label('Return place')->live()->native(false)->options($places)->placeholder('Same as pickup'),
                 TextInput::make('pickup_address')->label('Delivery address')->maxLength(200)->required(fn (Get $get) => $needsAddress($get('pickup_location_id')))
                     ->visible(fn (Get $get) => $needsAddress($get('pickup_location_id'))),
-                TextInput::make('pickup_zip')->label('ZIP')->live(onBlur: true)->rule('regex:/^\d{5}$/')->required(fn (Get $get) => $needsAddress($get('pickup_location_id')))
+                TextInput::make('pickup_zip')->label('ZIP')->validationAttribute('ZIP')->live(onBlur: true)->rule('regex:/^\d{5}$/')->validationMessages(['regex' => 'Enter a 5-digit ZIP code, like 32548.'])->required(fn (Get $get) => $needsAddress($get('pickup_location_id')))
                     ->visible(fn (Get $get) => $needsAddress($get('pickup_location_id'))),
                 TextInput::make('return_address')->label('Collection address')->maxLength(200)->required(fn (Get $get) => $needsAddress($get('return_location_id')))
                     ->visible(fn (Get $get) => $needsAddress($get('return_location_id'))),
-                TextInput::make('return_zip')->label('ZIP')->live(onBlur: true)->rule('regex:/^\d{5}$/')->required(fn (Get $get) => $needsAddress($get('return_location_id')))
+                TextInput::make('return_zip')->label('ZIP')->validationAttribute('ZIP')->live(onBlur: true)->rule('regex:/^\d{5}$/')->validationMessages(['regex' => 'Enter a 5-digit ZIP code, like 32548.'])->required(fn (Get $get) => $needsAddress($get('return_location_id')))
                     ->visible(fn (Get $get) => $needsAddress($get('return_location_id'))),
             ]),
             Section::make('Extras')->icon(Heroicon::OutlinedSparkles)->columns(3)->statePath('addons')->collapsible()
@@ -117,7 +117,7 @@ class CreateReservation extends Page
                 TextInput::make('city')->label('City')->required()->maxLength(80),
                 Grid::make(2)->schema([
                     TextInput::make('region')->label('State')->required()->maxLength(40)->default('FL'),
-                    TextInput::make('zip')->label('ZIP')->required()->maxLength(10),
+                    TextInput::make('zip')->label('ZIP')->validationAttribute('ZIP')->required()->maxLength(10),
                 ]),
                 Select::make('license_region')->label('License issuing state')->required()->searchable()->options(UsStates::options())->in(UsStates::values())->default('Florida'),
                 DatePicker::make('license_expires')->label('License expires')->required()->after('today'),

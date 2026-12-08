@@ -154,3 +154,14 @@ it('lists what is missing before a managed rule can be approved', function () {
         ->callAction('approve')
         ->assertHasFormErrors(['trip.pickup_return_hours']);
 });
+
+it('says what a ZIP code should look like, spelled ZIP', function () {
+    $this->actingAs($this->manager);
+
+    $errors = Livewire::test(BusinessDetails::class)
+        ->fillForm(['business' => ['postal_code' => 'ABCDE']])
+        ->call('save')
+        ->errors();
+
+    expect($errors->first('data.business.postal_code'))->toBe('Enter a 5-digit ZIP code, like 32548.');
+});

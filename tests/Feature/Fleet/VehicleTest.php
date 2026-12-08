@@ -179,3 +179,11 @@ it('refuses a block that ends before it starts', function () {
         ->callAction('blockDates', ['starts_at' => '2026-12-10 09:00', 'ends_at' => '2026-12-09 09:00', 'reason' => 'Detailing'])
         ->assertHasActionErrors(['ends_at']);
 });
+
+it('spells VIN in capitals in its error', function () {
+    $this->actingAs($this->manager);
+
+    $errors = Livewire::test(CreateVehicle::class)->fillForm(['vin' => ''])->call('create')->errors();
+
+    expect($errors->first('data.vin'))->toBe('The VIN field is required.');
+});
