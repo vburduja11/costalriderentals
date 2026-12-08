@@ -77,16 +77,16 @@ it('prints paper item :dataset on the agreement', function (array $needles) {
     '24 extension' => [['Extension', 'Extend to', 'Extra deposit', 'Initials']],
     '25 checked out by, checked in by' => [['Checked out by', 'Checked in by']],
     '26 attention law enforcement' => [['ATTENTION LAW ENFORCEMENT: If this auto is stopped for any reason', 'consider this auto stolen']],
-    '27 term 1 drivers' => [['1. Drivers', 'qualified licensed drivers at least 21 years of age']],
-    '28 term 2 prohibited use' => [['2. Prohibited use', 'IN NO EVENT SHALL RENTEE SUBRENT']],
-    '29 term 3 return of vehicle' => [['3. Return of vehicle']],
-    '30 term 4 amounts due' => [['4. Amounts due', 'toll violations']],
-    '31 term 5 vehicle insurance' => [['5. Vehicle insurance']],
-    '32 term 6 indemnity' => [['6. Indemnity']],
-    '33 term 7 no agency' => [['7. No agency']],
-    '34 term 8 repairs' => [['8. Repairs']],
-    '35 term 9 accidents' => [['9. Accidents']],
-    '36 term 10 credit charges' => [['10. Credit charges']],
+    '27 term 1 drivers' => [['1 Drivers', 'qualified licensed drivers at least 21 years of age']],
+    '28 term 2 prohibited use' => [['2 Prohibited use', 'IN NO EVENT SHALL RENTEE SUBRENT']],
+    '29 term 3 return of vehicle' => [['3 Return of vehicle']],
+    '30 term 4 amounts due' => [['4 Amounts due', 'toll violations']],
+    '31 term 5 vehicle insurance' => [['5 Vehicle insurance']],
+    '32 term 6 indemnity' => [['6 Indemnity']],
+    '33 term 7 no agency' => [['7 No agency']],
+    '34 term 8 repairs' => [['8 Repairs']],
+    '35 term 9 accidents' => [['9 Accidents']],
+    '36 term 10 credit charges' => [['10 Credit charges']],
 ]);
 
 it('leaves out the Maryland note (item 20): the business is Florida only', function () {
@@ -94,7 +94,7 @@ it('leaves out the Maryland note (item 20): the business is Florida only', funct
 });
 
 it('initials every term and shows the signature record', function () {
-    expect(substr_count($this->html, '<span class="v">JS</span>'))->toBe(10)
+    expect(substr_count($this->html, '<span class="initials">JS</span>'))->toBe(10)
         ->and($this->html)->toContain($this->agreement->content_hash)
         ->toContain('data:image/png;base64,');
 });

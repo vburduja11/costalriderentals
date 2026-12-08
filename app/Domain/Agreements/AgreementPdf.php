@@ -13,6 +13,7 @@ use App\Models\Agreement;
 use App\Models\Document;
 use App\Models\Inspection;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\File;
 
 /**
  * The 4-page rental agreement (Figma "Documents & PDFs" 01): details and charges,
@@ -48,7 +49,63 @@ final class AgreementPdf
             'initialsText' => $initials?->signer_name,
             'tz' => config('app.timezone'),
             'handover' => $this->handover($agreement),
+            'accentBar' => self::accentBar(),
         ];
+    }
+
+    /**
+     * A term's legal text split for print: the lead-in, the numbered "1.)" or lettered "(a)" items,
+     * and any text after the last item (e.g. "IN NO EVENT SHALL…").
+     *
+     * @return array{intro: string, items: list<array{0: string, 1: string}>, outro: string}
+     */
+    public static function termParts(string $body): array
+    {
+        $chunks = preg_split('/(?:^|\s)(\d{1,2}\.\)|\(\d{1,2}\)|\([a-h]\))\s+/u', $body, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if ($chunks === false || count($chunks) < 4) {
+            return ['intro' => trim($body), 'items' => [], 'outro' => ''];
+        }
+        $intro = trim((string) array_shift($chunks));
+        $items = [];
+        while ($chunks !== []) {
+            $marker = trim((string) array_shift($chunks), '().');
+            $items[] = [$marker, trim((string) array_shift($chunks))];
+        }
+        // The last item ends at its first sentence; what follows is closing text.
+        $outro = '';
+        $last = count($items) - 1;
+        if (preg_match('/^(.*?[.;])\s+([A-Z].*)$/su', $items[$last][1], $m) === 1) {
+            $items[$last][1] = $m[1];
+            $outro = $m[2];
+        }
+
+        return ['intro' => $intro, 'items' => $items, 'outro' => $outro];
+    }
+
+    /** The navy → teal → aqua bar across the top of each page (dompdf has no CSS gradients). */
+    public static function accentBar(): string
+    {
+        static $url = null;
+        if ($url !== null) {
+            return $url;
+        }
+        $w = 612;
+        $img = imagecreatetruecolor($w, 5);
+        // Navy until 0%, teal at 60%, aqua at 100%.
+        $navy = [7, 28, 61];
+        $teal = [0, 143, 165];
+        $aqua = [66, 199, 213];
+        $mix = fn (int $a, int $b, float $k): int => max(0, min(255, (int) round($a + ($b - $a) * $k)));
+        for ($x = 0; $x < $w; $x++) {
+            $t = $x / ($w - 1);
+            [$from, $to, $k] = $t <= 0.6 ? [$navy, $teal, $t / 0.6] : [$teal, $aqua, ($t - 0.6) / 0.4];
+            $color = (int) imagecolorallocate($img, $mix($from[0], $to[0], $k), $mix($from[1], $to[1], $k), $mix($from[2], $to[2], $k));
+            imageline($img, $x, 0, $x, 4, $color);
+        }
+        ob_start();
+        imagepng($img);
+
+        return $url = 'data:image/png;base64,'.base64_encode((string) ob_get_clean());
     }
 
     /**
@@ -85,11 +142,15 @@ final class AgreementPdf
             }
         }
 
-        $pdf = Pdf::loadView('pdf.agreement', $data)->setPaper('letter');
+        // dompdf caches the embedded Figma fonts here (Inter, Plus Jakarta Sans, IBM Plex Mono, Lobster Two).
+        File::ensureDirectoryExists(storage_path('fonts'));
+        $pdf = Pdf::loadView('pdf.agreement', $data)->setPaper('letter')->setOption('isFontSubsettingEnabled', true);
         $pdf->render();
         $dompdf = $pdf->getDomPDF();
-        // "Page X of Y" in the footer corner (dompdf fills in the placeholders after layout).
-        $dompdf->getCanvas()->page_text(522, 763, 'Page {PAGE_NUM} of {PAGE_COUNT}', (string) $dompdf->getFontMetrics()->getFont('DejaVu Sans'), 6.6, [0.36, 0.42, 0.51]);
+        // Doc / Footer right: "Page X of Y" (dompdf fills in the placeholders after layout).
+        $metrics = $dompdf->getFontMetrics();
+        $font = (string) ($metrics->getFont('Inter', 'bold') ?? $metrics->getFont('DejaVu Sans'));
+        $dompdf->getCanvas()->page_text(538, 771, 'Page {PAGE_NUM} of {PAGE_COUNT}', $font, 5.8, [0.357, 0.42, 0.498]);
 
         return (string) $dompdf->output();
     }

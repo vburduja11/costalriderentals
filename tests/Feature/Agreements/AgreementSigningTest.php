@@ -155,7 +155,7 @@ it('builds the signed 4-page PDF and keeps it with its hash', function () {
         ->and($document->number)->toBe($agreement->number)
         ->and($document->sha256)->toBe(hash('sha256', $bytes))
         ->and($bytes)->toStartWith('%PDF')
-        ->and(preg_match_all('#/Type\s*/Page\b#', $bytes))->toBe(5); // details, 3 pages of the owner's full terms, sign-off
+        ->and(preg_match_all('#/Type\s*/Page\b#', $bytes))->toBe(4); // details, 2 pages of the owner's full terms, sign-off
 });
 
 it('refuses a live PDF while values still need the owner, but prints a draft on staging', function () {

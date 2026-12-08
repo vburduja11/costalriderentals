@@ -1,4 +1,5 @@
 @php
+    /** Figma "Documents & PDFs" 01 — Rental agreement (4 pages) + vehicle handover page. */
     /** @var \App\Models\Agreement $agreement */
     /** @var array<string, mixed> $data */
     /** @var array<string, mixed> $terms */
@@ -13,281 +14,407 @@
     $card = $data['card'];
     $signed = $agreement->isSigned();
     $fmt = fn ($at) => $at ? $at->tz($tz)->format('M j, Y g:i A T') : null;
-    $verified = fn (bool $ok) => $ok ? '<span class="ok">✓ Verified</span>' : '';
-    $cell = fn (string $label, $value, string $extra = '') => '<span class="lbl">'.e($label).' '.$extra.'</span> '.e(($value === null || $value === '') ? '—' : $value);
-    $termsByPage = [$terms['terms']]; // one flowing section, like page 2 of the paper form
+    $val = fn ($x, string $empty = '—') => ($x === null || $x === '') ? $empty : $x;
+    $copyLabel = $signed ? 'SIGNED · RENTER COPY' : 'NOT SIGNED YET';
+    $renterName = trim(($r['first_name'] ?? '').' '.($r['last_name'] ?? ''));
+    $tick = '<span class="tick sym">✓</span>';
+    $allTerms = $terms['terms'];
+    // Figma: page 2 = terms 1–4 (1–2 left, 3–4 right), page 3 = terms 5–10 (5–6 left, 7–10 right).
+    // Rows of [left, right] so each row stays short enough for the page to break between them.
+    $pages = [
+        ['label' => 'Terms 1–4 of '.count($allTerms), 'rows' => [[[1], [3]], [[2], [4]]]],
+        ['label' => 'Terms 5–'.count($allTerms).' of '.count($allTerms), 'rows' => [[[5], [7, 8]], [[6], range(9, max(9, count($allTerms)))]]],
+    ];
+    $byNumber = collect($allTerms)->keyBy('number');
+    $fuelSteps = ['E', '¼', '½', '¾', 'F'];
+    $fuelOut = $data['fuel']['out'] ?? null;
+    $pickupInsp = collect($handover)->first(fn ($h) => ! $h['inspection']->isReturn());
+    $returnInsp = collect($handover)->first(fn ($h) => $h['inspection']->isReturn());
+    $header = fn (string $title, string $meta) => view('pdf.partials.doc-header', ['business' => $b, 'title' => $title, 'meta' => $meta])->render();
 @endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <title>Rental agreement {{ $data['number'] }}</title>
-    @include('pdf.partials.styles')
+    @include('pdf.partials.doc-styles')
 </head>
 <body>
+<img class="accent" src="{{ $accentBar }}" alt="">
 @unless ($signed)<div class="draft">NOT SIGNED</div>@endunless
 
-{{-- Doc / Footer: content hash and signature details on every page --}}
+{{-- Doc / Footer: business line + copy, page x of y is drawn by AgreementPdf --}}
 <div class="footer">
-    <table><tr>
-        <td>
-            {{ $data['number'] }} · version {{ $agreement->version }} · {{ $b['legal_name'] }}
-            @if ($signed)
-                · Signed by {{ $renterSignature?->signer_name }} on {{ $fmt($agreement->signed_at) }} ({{ $agreement->signed_channel?->label() }})
-                <br>Content hash (SHA-256): {{ $agreement->content_hash }}
-            @else
-                · Not signed yet: details can still change.
-            @endif
-        </td>
-        <td style="width: 70pt"></td>
-    </tr></table>
+    {{ $b['name'] }} · operated by {{ $b['legal_name'] }} · {{ $signed ? 'Renter copy' : 'Draft: details can still change' }}
+    @if ($signed) · Signed {{ $fmt($agreement->signed_at) }} · SHA-256 {{ \Illuminate\Support\Str::limit((string) $agreement->content_hash, 16, '…') }}@endif
 </div>
 
-{{-- ── Page 1: details and charges ─────────────────────────── --}}
-<div class="header">
-    <table><tr>
-        <td>
-            <h1>{{ $b['name'] }}</h1>
-            <p class="muted">Rentor: {{ $b['legal_name'] }} · {{ $b['address'] }} · {{ $b['phone'] }}@if ($b['email']) · {{ $b['email'] }}@endif</p>
-        </td>
-        <td class="doc-no" style="width: 150pt">
-            RENTAL AGREEMENT<br>No. {{ $data['number'] }}<br>
-            <span class="muted">Reservation #{{ $data['reservation_number'] }}</span><br>
-            No driver under <x-agreement.value :v="$data['min_age']" pdf />
-        </td>
-    </tr></table>
-</div>
+{{-- ══ Page 1 — Details & charges ══════════════════════════════════ --}}
+{!! $header('RENTAL AGREEMENT', 'No. '.$data['number'].' · Reservation #'.$data['reservation_number'].' · '.$t['out']) !!}
 
-<table><tr>
-<td style="width: 52%; padding-right: 10pt">
-    <h2>Renter</h2>
-    <table class="grid">
-        <tr><td>{!! $cell('First name', $r['first_name'], $verified($r['verified'])) !!}</td><td>{!! $cell('Last name', $r['last_name'], $verified($r['verified'])) !!}</td></tr>
-        <tr><td colspan="2">{!! $cell('Home address', $r['address']) !!}</td></tr>
-        <tr><td>{!! $cell('City', $r['city']) !!}</td><td>{!! $cell('State', $r['state']) !!} &nbsp; {!! $cell('ZIP', $r['zip']) !!}</td></tr>
-        <tr><td>{!! $cell('Home phone', $r['phone']) !!}</td><td>{!! $cell('Date of birth', trim(($r['dob'] ?? '').(! empty($r['age_note']) ? ' · '.$r['age_note'] : ''), ' ·'), $verified($r['verified'])) !!}</td></tr>
-        <tr><td>{!! $cell('Driver’s license #', $r['license'], $verified($r['verified'])) !!}</td><td>{!! $cell('License state', $r['license_state']) !!} &nbsp; {!! $cell('Expires', $r['license_expires']) !!}</td></tr>
-    </table>
+<table class="facts"><tr>
+    <td style="width: 150pt"><span class="age">No driver under <x-agreement.value :v="$data['min_age']" pdf /></span></td>
+    <td style="width: 112pt"><div class="k">Date and time out</div><div class="v">{{ $t['out'] }}</div>@if (! empty($t['pickup_place']))<div class="p">{{ $t['pickup_place'] }}</div>@endif</td>
+    <td style="width: 150pt"><div class="k">Date due (contract expires)</div><div class="v">{{ $t['due'] }}</div>@if (! empty($t['return_place']))<div class="p">{{ $t['return_place'] }}</div>@endif</td>
+    <td class="right" style="vertical-align: middle"><span class="chip chip-teal">{{ $copyLabel }}</span></td>
+</tr></table>
 
-    <h2>Local contact, employer, referral</h2>
-    <table class="grid">
-        <tr><td>{!! $cell('Local contact', $c['local_contact']) !!}</td><td>{!! $cell('Contact phone', $c['local_contact_phone']) !!}</td></tr>
-        <tr><td>{!! $cell('Employer', $c['employer']) !!}</td><td>{!! $cell('Position', $c['position']) !!}</td></tr>
-        <tr><td>{!! $cell('Employer address', $c['employer_address']) !!}</td><td>{!! $cell('Employer phone', $c['employer_phone']) !!}</td></tr>
-        <tr><td colspan="2">{!! $cell('Referred by', $c['referred_by']) !!}</td></tr>
-    </table>
-
-    <h2>Vehicle</h2>
-    <table class="grid">
-        <tr><td>{!! $cell('Vehicle # (unit)', $v['unit'] ?? 'Assigned at pickup') !!}</td><td>{!! $cell('License plate', $v['plate'] ?? null) !!}</td></tr>
-        <tr><td colspan="2">{!! $cell('VIN', $v['vin'] ?? null) !!}</td></tr>
-        <tr><td>{!! $cell('Year / make', $v['year_make'] ?? null) !!}</td><td>{!! $cell('Model / color', $v['model_color'] ?? null) !!}</td></tr>
-        <tr><td colspan="2">{!! $cell('Max payload', $v['max_payload'] ?? null) !!}</td></tr>
-    </table>
-
-    <h2>Trip, mileage and fuel</h2>
-    <table class="grid">
-        <tr><td colspan="2">{!! $cell('Date and time out', $t['out']) !!}</td></tr>
-        <tr><td colspan="2">{!! $cell('Date due (contract expires)', $t['due']) !!}</td></tr>
-        <tr><td>{!! $cell('Odometer out', $m['odometer_out'] ?? 'At pickup') !!}</td><td>{!! $cell('Odometer in', $m['odometer_in'] ?? 'At return') !!}</td></tr>
-        <tr><td>{!! $cell('Miles driven', $m['driven'] ?? 'At return') !!}</td><td><span class="lbl">Miles allowed</span><x-agreement.value :v="$m['allowed']" pdf /></td></tr>
-        <tr><td>{!! $cell('Chargeable miles', $m['chargeable'] ?? 'At return') !!}</td><td><span class="lbl">Per extra mile</span><x-agreement.value :v="$m['overage_per_mile']" pdf /></td></tr>
-        <tr><td>{!! $cell('Fuel out (E ¼ ½ ¾ F)', $data['fuel']['out'] ?? 'At pickup') !!}</td><td>{!! $cell('Fuel in', $data['fuel']['in'] ?? 'At return') !!}</td></tr>
-        <tr><td colspan="2"><span class="lbl">Rental length</span>{{ $t['days'] }} {{ str('day')->plural($t['days']) }} · longest allowed: <x-agreement.value :v="$t['max_days']" pdf /> days</td></tr>
-    </table>
-    <div class="warn">{{ $terms['estimate_note'] }} A rental can never go past the longest rental length above.</div>
+<table class="cols"><tr>
+<td style="width: 300pt; padding-right: 10pt">
+{{-- 1 Renter --}}
+    <div class="card">
+        <div class="card-head">@if ($r['verified'])<span class="chip chip-green">ID CHECKED BY STAFF</span>@else<span class="chip chip-amber">ID NOT CHECKED YET</span>@endif<span class="no">1</span><span class="card-title">Renter</span></div>
+        <div class="card-body"><table class="fields">
+            <colgroup><col style="width: 50%"><col style="width: 25%"><col style="width: 25%"></colgroup>
+            <tr><td><table><tr><td style="width: 50%; padding: 0"><div class="f-l">First name</div><div class="f-v">{{ $val($r['first_name'] ?? null) }}</div></td>
+                    <td style="padding: 0"><div class="f-l">Last name</div><div class="f-v">{{ $val($r['last_name'] ?? null) }}</div></td></tr></table></td>
+                <td colspan="2"><div class="f-l">Home phone</div><div class="f-v">{{ $val($r['phone']) }}</div></td></tr>
+            <tr><td><div class="f-l">Home address</div><div class="f-v">{{ $val($r['address']) }}</div></td>
+                <td colspan="2"><div class="f-l">City, state, ZIP</div><div class="f-v">{{ $val(trim(($r['city'] ?? '').', '.($r['state'] ?? '').' '.($r['zip'] ?? ''), ', ')) }}</div></td></tr>
+            <tr><td><div class="f-l">Driver’s license #</div><div class="f-v mono">{{ $val($r['license'] ?? null) }}</div></td>
+                <td><div class="f-l">License state</div><div class="f-v">{{ $val($r['license_state']) }}</div></td>
+                <td><div class="f-l">Expires</div><div class="f-v">{{ $val($r['license_expires']) }}</div></td></tr>
+            <tr><td><div class="f-l">Date of birth</div><div class="f-v">{{ $val(trim(($r['dob'] ?? '').(! empty($r['age_note']) ? ' · '.$r['age_note'] : ''), ' ·')) }}</div></td>
+                <td colspan="2"><div class="f-l">License check</div>
+                    @if ($r['verified'])<span class="verified">{!! $tick !!} Verified in person{{ ! empty($r['verified_by']) ? ' by '.$r['verified_by'] : '' }}</span>@else<div class="f-v soft">At the counter</div>@endif</td></tr>
+        </table></div>
+    </div>
 </td>
-<td style="width: 48%">
-    <h2>Charges</h2>
-    <p class="muted">Rates do not include fuel.</p>
-    <table class="charges">
-        <tr><td>{{ $ch['rental'] }}</td><td class="right">{{ $ch['rental_amount'] }}</td></tr>
-        <tr><td>Additional drivers</td><td class="right">{{ $ch['additional_drivers'] }}</td></tr>
-        <tr><td>Government daily surcharge</td><td class="right"><x-agreement.value :v="$ch['surcharge']" pdf empty="None" /></td></tr>
-        <tr><td>Extras</td><td class="right"><x-agreement.value :v="$ch['extras']" pdf /></td></tr>
-        @foreach ($ch['lines'] as $line)
-            <tr><td class="muted">&nbsp;&nbsp;{{ $line['label'] }}</td><td class="right muted">{{ $line['amount'] }}</td></tr>
-        @endforeach
-        <tr><td>Mileage overage</td><td class="right">{{ $ch['mileage_overage'] }}</td></tr>
-        <tr><td>Fuel charge</td><td class="right"><x-agreement.value :v="$ch['fuel_per']" pdf /></td></tr>
-        <tr><td class="strong">Subtotal</td><td class="right strong">{{ $ch['subtotal'] }}</td></tr>
-        <tr><td>Sales tax</td><td class="right"><x-agreement.value :v="$ch['tax']" pdf /></td></tr>
-        <tr><td>Less credits</td><td class="right">{{ $ch['credits'] }}</td></tr>
-        <tr><td>Other charges (tolls, tickets, cleaning)</td><td class="right">{{ $ch['other'] }}</td></tr>
-        <tr class="total"><td>Total charges</td><td class="right">{{ $ch['total'] }}</td></tr>
-        <tr><td>Less deposit (hold)</td><td class="right"><x-agreement.value :v="$ch['deposit']" pdf /></td></tr>
-        <tr><td>Paid</td><td class="right">− {{ $ch['paid'] }}</td></tr>
-        <tr class="total"><td>Balance due</td><td class="right">{{ $ch['balance'] }}</td></tr>
-        <tr><td>Cash refund · renter initials</td><td class="right">{{ $ch['cash_refund'] }}</td></tr>
-    </table>
-
-    <h2>Payment card</h2>
-    @if ($card)
-        <table class="grid"><tr>
-            <td>{!! $cell('Card', $card['brand']) !!}</td><td>{!! $cell('No.', $card['last4']) !!}</td><td>{!! $cell('Exp.', $card['expires']) !!}</td>
-        </tr></table>
-    @else
-        <p class="muted">No card on file yet.</p>
-    @endif
-
-    <h2>Renter’s own insurance</h2>
-    <table class="grid">
-        <tr><td>{!! $cell('Provider', $ins['company']) !!}</td><td>{!! $cell('Policy #', $ins['policy']) !!}</td><td>{!! $cell('Expires', $ins['expires'] ?? null) !!}</td></tr>
-    </table>
-    <div class="note">{{ $terms['florida_note'] }}</div>
-
-    <h2>Additional drivers</h2>
-    @if ($data['drivers'] === [])
-        <p class="strong">NONE — only the renter may drive.</p>
-    @else
-        <table class="grid">
-            @foreach ($data['drivers'] as $d)
-                <tr><td colspan="2">{!! $cell('Name', $d['name'], $verified($d['verified'])) !!} · DOB {{ $d['dob'] ?? '—' }}</td></tr>
-                <tr><td>{!! $cell('License #', $d['license']) !!}</td><td>{!! $cell('Expires', $d['expires']) !!}</td></tr>
+<td>
+{{-- 5 Vehicle --}}
+    <div class="card">
+        <div class="card-head"><span class="no">5</span><span class="card-title">Vehicle</span></div>
+        <div class="card-body"><table class="fields">
+            <tr><td style="width: 50%"><div class="f-l">Vehicle #</div><div class="f-v mono">{{ $v['unit'] ?? 'Assigned at pickup' }}</div></td>
+                <td><div class="f-l">Year / make</div><div class="f-v">{{ $val($v['year_make'] ?? null) }}</div></td></tr>
+            <tr><td><div class="f-l">Model / color</div><div class="f-v">{{ $val(isset($v['model_color']) ? str_replace(' / ', ' · ', $v['model_color']) : null) }}</div></td>
+                <td><div class="f-l">License plate</div><div class="f-v mono">{{ $val($v['plate'] ?? null) }}</div></td></tr>
+            <tr><td><div class="f-l">VIN</div><div class="f-v mono">{{ $val($v['vin'] ?? null) }}</div></td>
+                <td><div class="f-l">Max payload</div><div @class(['f-v', 'soft' => empty($v['max_payload'])])>{{ $val($v['max_payload'] ?? null) }}</div></td></tr>
+        </table></div>
+    </div>
+</td>
+</tr></table>
+<table class="cols"><tr>
+<td style="width: 300pt; padding-right: 10pt">
+{{-- 2 Local contact, employer & referral --}}
+    <div class="card">
+        <div class="card-head"><span class="no">2</span><span class="card-title">Local contact, employer &amp; referral</span></div>
+        <div class="card-body"><table class="fields">
+            <tr><td style="width: 50%"><div class="f-l">Local contact</div><div @class(['f-v', 'soft' => ! $c['local_contact']])>{{ $c['local_contact'] ? trim($c['local_contact'].($c['local_contact_phone'] ? ' · '.$c['local_contact_phone'] : '')) : 'Not provided (optional)' }}</div></td>
+                <td><div class="f-l">Referred by</div><div @class(['f-v', 'soft' => ! $c['referred_by']])>{{ $val($c['referred_by']) }}</div></td></tr>
+            <tr><td><div class="f-l">Employer · position</div><div @class(['f-v', 'soft' => ! $c['employer']])>{{ $c['employer'] ? trim($c['employer'].($c['position'] ? ' · '.$c['position'] : '')) : 'Not provided (optional)' }}</div></td>
+                <td><div class="f-l">Employer address · phone</div><div @class(['f-v', 'soft' => ! $c['employer_address'] && ! $c['employer_phone']])>{{ $val(trim(($c['employer_address'] ?? '').($c['employer_phone'] ? ' · '.$c['employer_phone'] : ''), ' ·')) }}</div></td></tr>
+        </table></div>
+    </div>
+{{-- 3 Renter's own insurance --}}
+    <div class="card">
+        <div class="card-head">@if ($ins['company'] && $ins['policy'])<span class="chip chip-green">ON FILE</span>@else<span class="chip chip-red">REQUIRED</span>@endif<span class="no">3</span><span class="card-title">Renter’s own insurance</span></div>
+        <div class="card-body"><table class="fields">
+            <tr><td style="width: 40%"><div class="f-l">Insurance provider</div><div class="f-v">{{ $val($ins['company']) }}</div></td>
+                <td style="width: 34%"><div class="f-l">Policy #</div><div class="f-v mono">{{ $val($ins['policy']) }}</div></td>
+                <td><div class="f-l">Expires</div><div class="f-v">{{ $val($ins['expires'] ?? null) }}</div></td></tr>
+        </table></div>
+    </div>
+{{-- 4 Additional drivers --}}
+    <div class="card">
+        <div class="card-head"><span class="no">4</span><span class="card-title">Additional drivers</span></div>
+        <div class="card-body">
+            <p class="muted" style="font-size: 6pt; line-height: 8.4pt; margin-bottom: 6pt">Only the persons named below are authorized as additional drivers. If none, “NONE” is printed and initialed by the renter.</p>
+            @if ($data['drivers'] === [])
+                <div class="f-v b">NONE — only the renter may drive.</div>
+            @else
+                <table class="fields">
+                    <colgroup><col style="width: 32%"><col style="width: 22%"><col style="width: 26%"><col style="width: 20%"></colgroup>
+                    @foreach ($data['drivers'] as $d)
+                        <tr><td style="width: 32%"><div class="f-l">Name</div><div class="f-v">{{ $d['name'] }}</div></td>
+                            <td><div class="f-l">Date of birth</div><div class="f-v">{{ $val($d['dob'] ?? null) }}</div></td>
+                            <td><div class="f-l">License #</div><div class="f-v mono">{{ $val($d['license']) }}</div></td>
+                            <td><div class="f-l">Expires</div><div class="f-v">{{ $val($d['expires']) }}</div></td></tr>
+                        @if ($d['verified'])<tr><td colspan="4"><span class="verified">{!! $tick !!} License verified in person</span></td></tr>@endif
+                    @endforeach
+                </table>
+            @endif
+            <p class="muted" style="margin-top: 5pt; font-size: 6.2pt">Fee for each extra driver: <x-agreement.value :v="$data['additional_driver_fee']" pdf /></p>
+        </div>
+    </div>
+    <div class="note note-amber" style="margin-bottom: 7pt"><div class="t">* Estimate · longest allowed <x-agreement.value :v="$t['max_days']" pdf /> days</div><div class="x">{{ $terms['estimate_note'] }}</div></div>
+    <div class="note note-teal"><div class="x">@if (str_starts_with($terms['florida_note'], 'Florida Note: '))<b>Florida Note:</b> {{ \Illuminate\Support\Str::after($terms['florida_note'], 'Florida Note: ') }}@else{{ $terms['florida_note'] }}@endif</div></div>
+</td>
+<td>
+{{-- 6 Trip, miles & fuel --}}
+    <div class="card">
+        <div class="card-head"><span class="no">6</span><span class="card-title">Trip, miles &amp; fuel</span></div>
+        <div class="card-body"><table class="fields">
+            <tr><td><div class="f-l">Odometer out</div>@if ($m['odometer_out'])<div class="f-v mono">{{ $m['odometer_out'] }}</div>@else<div class="f-v soft">At pickup</div>@endif</td>
+                <td><div class="f-l">Odometer in</div>@if ($m['odometer_in'])<div class="f-v mono">{{ $m['odometer_in'] }}</div>@else<div class="f-v soft">At return</div>@endif</td></tr>
+            <tr><td><div class="f-l">Miles driven</div><div class="f-v soft">{{ $m['driven'] ?? 'At return' }}</div></td>
+                <td><div class="f-l">Miles allowed</div><div class="f-v"><x-agreement.value :v="$m['allowed']" pdf /></div></td></tr>
+            <tr><td><div class="f-l">Chargeable miles</div><div class="f-v soft">At return</div>
+                    <div class="f-l" style="margin-top: 4pt">Per extra mile</div><div class="f-v"><x-agreement.value :v="$m['overage_per_mile']" pdf /></div></td>
+                <td><div class="f-l">Fuel out (E ¼ ½ ¾ F)</div>
+                    <table class="fuel" style="width: 85pt; margin-top: 2pt"><tr>
+                        @foreach ($fuelSteps as $i => $step)
+                            @if ($i > 0)<td class="gap"></td>@endif
+                            <td @class(['on' => $fuelOut === $step])>{{ $step }}</td>
+                        @endforeach
+                    </tr></table>
+                    @if ($fuelOut && ! in_array($fuelOut, $fuelSteps, true))<div class="f-v" style="margin-top: 2pt">{{ $fuelOut }}</div>@endif
+                    <div class="f-l" style="margin-top: 4pt">Fuel in</div><div @class(['f-v', 'soft' => empty($data['fuel']['in'])])>{{ $data['fuel']['in'] ?? 'At return' }}</div>
+                </td></tr>
+        </table></div>
+    </div>
+{{-- 7 Charges --}}
+    <div class="card">
+        <div class="card-head"><span class="no">7</span><span class="card-title">Charges</span></div>
+        <div class="rates-note">Rates do not include fuel</div>
+        <table class="charges">
+            <tr><td>{{ $ch['rental'] }} *</td><td class="amt">{{ $ch['rental_amount'] }}</td></tr>
+            @foreach ($ch['lines'] as $line)
+                <tr><td>{{ $line['label'] }}</td><td class="amt">{{ $line['amount'] }}</td></tr>
             @endforeach
+            @php $approved = fn ($f) => ! is_array($f) || \App\Domain\Settings\SettingStatus::from($f['status'])->isApproved(); @endphp
+            @unless ($approved($ch['extras']) && in_array($ch['extras']['value'] ?? $ch['extras'], ['None', null, ''], true))
+                <tr><td>Extras</td><td class="amt"><x-agreement.value :v="$ch['extras']" pdf /></td></tr>
+            @endunless
+            @if ($ch['additional_drivers'] !== 'N/A')<tr><td>Additional drivers</td><td class="amt">{{ $ch['additional_drivers'] }}</td></tr>@endif
+            {{-- The surcharge is listed above as a line when it applies; the tag still shows while it's unapproved. --}}
+            @unless ($approved($ch['surcharge']) && collect($ch['lines'])->contains(fn ($l) => str_contains(strtolower($l['label']), 'surcharge')))
+                <tr><td>Government daily surcharge</td><td class="amt"><x-agreement.value :v="$ch['surcharge']" pdf empty="None" /></td></tr>
+            @endunless
+            <tr class="sub"><td>Subtotal · mileage &amp; rental charges</td><td class="amt">{{ $ch['subtotal'] }}</td></tr>
+            <tr><td>Mileage overage</td><td class="amt">{{ $ch['mileage_overage'] }}</td></tr>
+            <tr><td>Fuel charge if not returned as given</td><td class="amt"><span style="font-family: 'DejaVu Sans'; font-size: 6.2pt"><x-agreement.value :v="$ch['fuel_per']" pdf /></span></td></tr>
+            <tr><td>Sales tax</td><td class="amt"><x-agreement.value :v="$ch['tax']" pdf /></td></tr>
+            <tr><td>Less credits · Other charges (tolls, tickets)</td><td class="amt">{{ $ch['credits'] }} · {{ $ch['other'] }}</td></tr>
+            <tr class="sub"><td>Total charges</td><td class="amt">{{ $ch['total'] }}</td></tr>
+            <tr class="paid"><td>Paid{{ $card ? ' · '.$card['brand'].' '.$card['last4'].' via Stripe' : '' }}</td><td class="amt">−{{ $ch['paid'] }}</td></tr>
+            <tr><td>Less deposit (card hold)</td><td class="amt"><x-agreement.value :v="$ch['deposit']" pdf /> hold</td></tr>
+            <tr class="due"><td>Balance due</td><td class="amt">{{ $ch['balance'] }}</td></tr>
+            <tr class="last"><td>Cash refund · renter initials</td><td class="amt">{{ $ch['cash_refund'] }}</td></tr>
         </table>
-    @endif
-    <p class="muted">Fee for each extra driver: <x-agreement.value :v="$data['additional_driver_fee']" pdf /></p>
-
-    <h2>Extension</h2>
-    <table class="grid">
-        <tr><td>{!! $cell('Extend to', $data['extension']['to'] ?? null) !!}</td><td>{!! $cell('Extra deposit', $data['extension']['deposit'] ?? null) !!}</td></tr>
-        <tr><td>{!! $cell('Date', $data['extension']['date'] ?? null) !!}</td><td>{!! $cell('Initials', $data['extension']['initials'] ?? null) !!}</td></tr>
-    </table>
+    </div>
 </td>
 </tr></table>
 
-<div class="page-break"></div>
 
-{{-- ── Pages 2 and 3: terms 1–4 and 5–10, each initialed ───────────── --}}
-@foreach ($termsByPage as $i => $pageTerms)
-    <div class="header">
-        <table><tr>
-            <td><h1>Terms and conditions</h1><p class="muted">Rentor hereby rents to the Rentee identified on page 1 the vehicle described, subject to all the terms and provisions of this Agreement. The renter initials each section.</p></td>
-            <td class="doc-no" style="width: 150pt">No. {{ $data['number'] }}</td>
-        </tr></table>
-    </div>
-    @foreach ($pageTerms as $term)
-        @php $mark = $initials->get('term_'.$term['number']); @endphp
-        <div class="term">
-            <table><tr>
-                <td>
-                    <h3>{{ $term['number'] }}. {{ $term['title'] }}</h3>
-                    <div class="term-body">{{ $term['body'] }}</div>
-                    @if ($term['pending'])<p style="margin-top: 3pt"><span class="tag">Policy pending: exact wording</span></p>@endif
-                </td>
-                <td style="width: 70pt">
-                    <div class="initial-box">
-                        <span class="lbl lbl-block">Initials</span>
-                        <span class="v">{{ $mark ? $initialsText : ' ' }}</span>
-                        @if ($mark)<br><span class="muted" style="font-size: 6pt">{{ $mark->initialed_at->tz($tz)->format('M j g:i A') }}</span>@endif
-                    </div>
-                </td>
-            </tr></table>
-        </div>
-    @endforeach
-    @if ($i === 0 && ! $agreement->template->isApproved())
-        <p><span class="tag">Needs client approval</span> <span class="muted">The owner has not approved this version of the terms yet.</span></p>
-    @endif
+
+{{-- ══ Pages 2 and 3 — Terms and conditions ════════════════════════ --}}
+@foreach ($pages as $p => $page)
     <div class="page-break"></div>
+    {!! $header('TERMS AND CONDITIONS', 'Agreement No. '.$data['number'].' · '.$page['label']) !!}
+    @if ($p === 0)
+        <div class="intro">Rentor hereby rents to the Rentee identified on page 1 the vehicle described, subject to all the terms and provisions of this Agreement. “Rentor” means {{ $b['legal_name'] }}. “Rentee” means the renter named on page 1.
+            @if (! $agreement->template->isApproved()) <span class="tag">Needs client approval</span>@endif</div>
+    @endif
+    @foreach ($page['rows'] as $row)
+    <table class="cols"><tr>
+        @foreach ($row as $side => $numbers)
+            <td style="width: 50%; {{ $side === 0 ? 'padding-right: 9pt' : 'padding-left: 9pt' }}">
+                @foreach ($numbers as $n)
+                    @php $term = $byNumber->get($n); @endphp
+                    @continue($term === null)
+                    @php $parts = \App\Domain\Agreements\AgreementPdf::termParts($term['body']); $mark = $initials->get('term_'.$term['number']); @endphp
+                    <div class="term">
+                        <div><span class="term-no">{{ $term['number'] }}</span> <span class="term-title">{{ $term['title'] }}</span></div>
+                        @if ($parts['intro'] !== '')<div class="term-text">{{ $parts['intro'] }}</div>@endif
+                        @if ($parts['items'] !== [])
+                            <div class="term-items">
+                                @foreach ($parts['items'] as [$marker, $text])
+                                    <div class="item"><span class="m">{{ $marker }}</span>{{ $text }}</div>
+                                @endforeach
+                            </div>
+                        @endif
+                        @if ($parts['outro'] !== '')
+                            @php [$caps, $rest] = preg_match('/^([A-Z][A-Z \'’.,]{12,}?\.)\s*(.*)$/su', $parts['outro'], $mm) ? [$mm[1], $mm[2]] : ['', $parts['outro']]; @endphp
+                            @if ($caps)<div class="term-text term-strong">{{ $caps }}</div>@endif
+                            @if ($rest)<div class="term-text">{{ $rest }}</div>@endif
+                        @endif
+                        @if ($term['pending'])<div style="margin-top: 4pt"><span class="tag">Policy pending: exact wording</span></div>@endif
+                        <table class="read"><tr>
+                            <td>Read and initialed by renter</td>
+                            <td class="right mono" style="width: 50pt; font-size: 5.4pt">{{ $mark ? $mark->initialed_at->tz($tz)->format('g:i A') : '' }}</td>
+                            <td class="right" style="width: 40pt"><span @class(['initials', 'empty' => ! $mark])>{{ $mark ? $initialsText : 'INITIAL' }}</span></td>
+                        </tr></table>
+                    </div>
+                @endforeach
+            </td>
+        @endforeach
+    </tr></table>
+    @endforeach
 @endforeach
 
-{{-- ── Page 4: sign-off ───────────────────────────────────── --}}
-<div class="header">
+{{-- ══ Page 4 — Sign-off ═══════════════════════════════════════════ --}}
+<div class="page-break"></div>
+{!! $header('AGREEMENT SIGN-OFF', 'Agreement No. '.$data['number'].' · Reservation #'.$data['reservation_number']) !!}
+
+<table class="cols"><tr>
+<td style="width: 50%; padding-right: 5pt">
+    <div class="warnbox">
+        <div class="h">WARNING</div>
+        <ul>
+            <li>Read carefully all conditions on pages 2 and 3.</li>
+            <li>Report all accidents immediately: {{ $b['phone'] }}.</li>
+            <li>You are responsible for all traffic violations, tolls and parking tickets.</li>
+            <li>Only minimum liability insurance on an excess basis is provided, as stated in term 5.</li>
+        </ul>
+    </div>
+</td>
+<td style="width: 50%; padding-left: 5pt">
+    <div class="card">
+        <div class="card-head"><span class="card-title">Extensions</span></div>
+        <div class="card-body">
+            <table class="mini">
+                <tr><th>Extend to</th><th>Extra deposit</th><th>Date</th><th>Initials</th></tr>
+                <tr><td>{{ $data['extension']['to'] ?? '—' }}</td><td>{{ $data['extension']['deposit'] ?? '—' }}</td><td>{{ $data['extension']['date'] ?? '—' }}</td><td>{{ $data['extension']['initials'] ?? '—' }}</td></tr>
+            </table>
+            <p class="muted" style="font-size: 5.6pt; margin-top: 5pt">Extensions are requested online or by phone and added here with a new card charge. The <x-agreement.value :v="$t['max_days']" pdf />-day limit still applies.</p>
+        </div>
+    </div>
+</td>
+</tr></table>
+<table class="cols"><tr>
+<td style="width: 50%; padding-right: 5pt">
+    <div class="card">
+        <div class="card-head"><span class="card-title">Renter acknowledges</span></div>
+        <div class="card-body"><table class="acks">
+            @foreach ($terms['acknowledgements'] as $ack)
+                @php $mark = $initials->get($ack['key']); @endphp
+                <tr>
+                    <td style="width: 15pt"><span @class(['check sym', 'off' => ! $mark])>{{ $mark ? '✓' : '' }}</span></td>
+                    <td>{{ $ack['text'] }}</td>
+                    <td class="right muted mono" style="width: 44pt; font-size: 5.4pt">{{ $mark ? $initialsText.' · '.$mark->initialed_at->tz($tz)->format('g:i A') : '' }}</td>
+                </tr>
+            @endforeach
+        </table></div>
+    </div>
+</td>
+<td style="width: 50%; padding-left: 5pt">
+    <div class="card">
+        <div class="card-head"><span class="card-title">Check-out and check-in</span></div>
+        <div class="card-body"><table class="fields">
+            <tr><td style="width: 55%"><div class="f-l">Checked out by</div>
+                    @if ($pickupInsp)<div class="f-v">{{ $pickupInsp['inspection']->performer?->name ?? '—' }} · {{ $pickupInsp['inspection']->completed_at->tz($tz)->format('D, M j, Y g:i A') }}</div>
+                    @else<div class="f-v{{ ($data['signoff']['checked_out_by'] ?? null) ? '' : ' soft' }}">{{ $data['signoff']['checked_out_by'] ?? 'At pickup' }}</div>@endif</td>
+                <td><div class="f-l">Checked in by</div>
+                    @if ($returnInsp)<div class="f-v">{{ $returnInsp['inspection']->performer?->name ?? '—' }} · {{ $returnInsp['inspection']->completed_at->tz($tz)->format('M j, g:i A') }}</div>
+                    @else<div class="f-v soft">At return</div>@endif</td></tr>
+            <tr><td><div class="f-l">Pickup inspection</div>
+                    @if ($pickupInsp)<div class="f-v mono">{{ $data['reservation_number'] }}-OUT · {{ collect($pickupInsp['photos'])->whereNotNull('src')->count() }} photos</div>@else<div class="f-v soft">At pickup</div>@endif</td>
+                <td><div class="f-l">Return inspection</div>
+                    @if ($returnInsp)<div class="f-v mono">{{ $data['reservation_number'] }}-IN · {{ collect($returnInsp['photos'])->whereNotNull('src')->count() }} photos</div>@else<div class="f-v soft">{{ $data['reservation_number'] }}-IN · at return</div>@endif</td></tr>
+        </table></div>
+    </div>
+</td>
+</tr></table>
+<table class="cols"><tr>
+<td style="width: 50%; padding-right: 5pt">
+    <div class="card">
+        <div class="card-head"><span class="card-title">Payment card on file</span></div>
+        <div class="card-body">
+            <table class="fields">
+                <tr><td style="width: 34%"><div class="f-l">Card company</div><div class="f-v">{{ $card['brand'] ?? '—' }}</div></td>
+                    <td style="width: 33%"><div class="f-l">Card number</div><div class="f-v mono">{{ $card['last4'] ?? '—' }}</div></td>
+                    <td><div class="f-l">Expires</div><div class="f-v">{{ $card['expires'] ?? '—' }}</div></td></tr>
+                <tr><td colspan="2"><div class="f-l">Verified</div>@if ($card)<div class="f-v" style="color: #1e8e5a; font-weight: 600">Yes · Stripe card check passed</div>@else<div class="f-v soft">No card on file yet</div>@endif</td>
+                    <td><div class="f-l">Security deposit</div><div class="f-v"><x-agreement.value :v="$ch['deposit']" pdf /> card hold</div></td></tr>
+            </table>
+            <p class="muted" style="font-size: 5.6pt; margin-top: 5pt">Full card numbers are never printed or stored by {{ $b['name'] }}.</p>
+        </div>
+    </div>
+</td>
+<td style="width: 50%; padding-left: 5pt">
+    <div class="lawbox">
+        <div class="h">ATTENTION LAW ENFORCEMENT</div>
+        <div class="x">{{ \Illuminate\Support\Str::after($terms['law_enforcement_notice'], 'Attention law enforcement: ') }} {{ $b['legal_name'] }}: {{ $b['phone'] }}.</div>
+    </div>
+
+    <div class="auth">
+        <div class="h">CARD AUTHORIZATION</div>
+        <div class="x">Rentee expressly authorizes Rentor to process a credit card charge, if any, in Rentee’s name for charges made hereunder. Cards are processed by Stripe; {{ $b['name'] }} never stores the full card number.</div>
+    </div>
+</td>
+</tr></table>
+
+<div class="before">
+    <div class="h">BEFORE YOU RETURN THE CAR</div>
     <table><tr>
-        <td><h1>Sign-off</h1><p class="muted">{{ $b['legal_name'] }} · {{ $b['address'] }}</p></td>
-        <td class="doc-no" style="width: 150pt">No. {{ $data['number'] }}</td>
+        <td><div class="f-l">When &amp; where</div><div class="f-v" style="font-size: 6.6pt; line-height: 9pt">{{ $t['due'] }}{{ ! empty($t['return_place']) ? ' at '.$t['return_place'] : '' }}.</div></td>
+        <td><div class="f-l">Fuel</div><div class="f-v" style="font-size: 6.6pt; line-height: 9pt">Bring it back with the fuel it went out with to avoid a refuel charge of <span style="font-family: 'DejaVu Sans'; font-size: 6.2pt"><x-agreement.value :v="$ch['fuel_per']" pdf /></span>.</div></td>
+        <td><div class="f-l">Belongings &amp; sand</div><div class="f-v" style="font-size: 6.6pt; line-height: 9pt">Check seats, trunk and glove box. Heavy sand or pet hair may add a cleaning fee.</div></td>
+        <td><div class="f-l">Questions</div><div class="f-v" style="font-size: 6.6pt; line-height: 9pt">Call or text {{ $b['phone'] }} before you drop it off.</div></td>
     </tr></table>
 </div>
 
-<h2>Warnings and renter acknowledgements</h2>
-<table>
-    @foreach ($terms['acknowledgements'] as $ack)
-        @php [$key, $text] = [$ack['key'], $ack['text']]; $mark = $initials->get($key); @endphp
-        <tr>
-            <td style="width: 16pt; font-size: 11pt">{{ $mark ? '☒' : '☐' }}</td>
-            <td>{{ $text }}</td>
-            <td style="width: 70pt" class="right muted">{{ $mark ? $initialsText.' · '.$mark->initialed_at->tz($tz)->format('g:i A') : '' }}</td>
-        </tr>
-    @endforeach
-</table>
-
-<table style="margin-top: 14pt">
-    <tr>
-        <td style="width: 50%; padding-right: 16pt">
-            <div class="sig-box" style="margin-bottom: 2pt">@if ($renterSignatureImage)<img src="{{ $renterSignatureImage }}" alt="Renter signature">@endif</div>
-            <span class="lbl lbl-block">Renter signature</span>
-            {{ $renterSignature?->signer_name ?? trim(($r['first_name'] ?? '').' '.($r['last_name'] ?? '')) }}
-            @if ($renterSignature)<br><span class="muted">{{ $fmt($renterSignature->signed_at) }} · {{ $renterSignature->channel->label() }}</span>@endif
+<div class="sigs">
+    <table><tr>
+        <td style="width: 50%; padding-right: 14pt">
+            <div class="sig-line"><table><tr><td class="sig-x" style="width: 10pt; vertical-align: bottom">x</td><td style="vertical-align: bottom">
+                @if ($renterSignatureImage)<img src="{{ $renterSignatureImage }}" alt="Renter signature">@elseif ($signed)<span class="sig-name">{{ $renterSignature?->signer_name }}</span>@endif
+            </td></tr></table></div>
+            <div class="sig-l">Renter signature <span class="muted" style="font-weight: 400; text-transform: none; letter-spacing: 0">{{ $renterSignature ? $renterSignature->signer_name.' · '.$fmt($renterSignature->signed_at) : $renterName }}</span></div>
         </td>
-        <td style="width: 50%">
-            <div class="sig-box" style="height: 26pt; padding-top: 36pt; margin-bottom: 2pt; font-size: 12pt">{{ $clerkSignature?->signer_name }}</div>
-            <span class="lbl lbl-block">Rental clerk signature</span>
-            @if ($clerkSignature)<span class="muted">Signed in as staff · {{ $fmt($clerkSignature->signed_at) }}</span>@else<span class="muted">Added at pickup</span>@endif
+        <td style="width: 50%; padding-left: 14pt">
+            <div class="sig-line"><table><tr><td class="sig-x" style="width: 10pt; vertical-align: bottom">x</td><td style="vertical-align: bottom">
+                @if ($clerkSignature)<span class="sig-name">{{ $clerkSignature->signer_name }}</span>@endif
+            </td></tr></table></div>
+            <div class="sig-l">Rental clerk signature <span class="muted" style="font-weight: 400; text-transform: none; letter-spacing: 0">{{ $clerkSignature ? $clerkSignature->signer_name.' · '.$fmt($clerkSignature->signed_at) : 'Added at pickup' }}</span></div>
         </td>
-    </tr>
-</table>
+    </tr></table>
+</div>
 
-<table class="grid" style="margin-top: 12pt"><tr>
-    <td>{!! $cell('Checked out by', $data['signoff']['checked_out_by'] ?? $clerkSignature?->signer_name) !!}</td>
-    <td>{!! $cell('Checked in by', $data['signoff']['checked_in_by'] ?? 'At return') !!}</td>
-</tr></table>
+<div class="esig"><table><tr>
+    <td class="k">E-SIGNATURE RECORD</td>
+    <td class="x">
+        @if ($renterSignature)
+            Signed {{ $renterSignature->channel->label() }}{{ $renterSignature->device_label ? ' on the '.$renterSignature->device_label : '' }} · {{ $fmt($renterSignature->signed_at) }} · IP {{ $renterSignature->ip }} · Agreement version {{ $agreement->template->version }} · Document {{ $data['number'] }}-v{{ $agreement->version }}<br>
+            SHA-256 {{ $agreement->content_hash }}<br>
+            “{{ $renterSignature->consent_text }}”
+        @else
+            Not signed yet.
+        @endif
+    </td>
+</tr></table></div>
 
-<div class="alert">{{ $terms['law_enforcement_notice'] }} {{ $b['legal_name'] }}: {{ $b['phone'] }}.</div>
-
-<h2>Electronic signature record</h2>
-@if ($renterSignature)
-    <table class="grid">
-        <tr>
-            <td>{!! $cell('Signed', $fmt($renterSignature->signed_at)) !!}</td>
-            <td>{!! $cell('How', $renterSignature->channel->label().($renterSignature->device_label ? ' · '.$renterSignature->device_label : '')) !!}</td>
-            <td>{!! $cell('IP address', $renterSignature->ip) !!}</td>
-        </tr>
-        <tr><td colspan="3">{!! $cell('Consent shown', $renterSignature->consent_text) !!}</td></tr>
-        <tr><td colspan="3">{!! $cell('Content hash (SHA-256)', $agreement->content_hash) !!}</td></tr>
-    </table>
-@else
-    <p class="muted">Not signed yet.</p>
-@endif
+{{-- ══ Vehicle handover (added after pickup and after return) ══════════ --}}
 @if ($handover !== [])
     <div class="page-break"></div>
-    <div class="header">
-        <table><tr>
-            <td><h1>Vehicle handover</h1><p class="muted">{{ $data['vehicle']['year_make'] ?? '' }} {{ $data['vehicle']['model_color'] ?? '' }} · Plate {{ $data['vehicle']['plate'] ?? '—' }} · Reservation #{{ $data['reservation_number'] }}</p></td>
-            <td class="doc-no" style="width: 150pt">No. {{ $data['number'] }}</td>
-        </tr></table>
-    </div>
-    <p class="muted">Recorded on the counter iPad and signed by the renter on the inspection record. Added after signing; it is not part of the agreement’s content hash.</p>
+    {!! $header('Vehicle handover', 'Agreement No. '.$data['number'].' · '.trim(($v['year_make'] ?? '').' '.str_replace(' / ', ' · ', $v['model_color'] ?? '')).' · Plate '.($v['plate'] ?? '—')) !!}
+    <div class="intro">Recorded on the counter iPad and signed by the renter on the inspection record. Added after signing; it is not part of the agreement’s content hash.</div>
     @foreach ($handover as $h)
         @php $insp = $h['inspection']; @endphp
-        <h2>{{ $h['title'] }} · {{ $insp->completed_at->tz($tz)->format('M j, Y g:i A T') }}</h2>
-        <table class="grid"><tr>
-            <td>{!! $cell('Odometer', $insp->odometer !== null ? number_format($insp->odometer).' mi' : null) !!}</td>
-            <td>{!! $cell('Fuel', \App\Models\Inspection::fuelLabel($insp->fuel_eighths, true)) !!}</td>
-            <td>{!! $cell('Staff', $insp->performer?->name) !!}</td>
-            <td>{!! $cell('Renter signed', $h['renter']?->signer_name) !!}</td>
-        </tr></table>
-        <table class="thumbs" style="margin-top: 4pt">
-            @foreach (array_chunk($h['photos'], 4) as $row)
-                <tr>
-                    @foreach ($row as $ph)
-                        <td>@if ($ph['src'])<img src="{{ $ph['src'] }}" style="width: 118pt; height: 80pt" alt="">@else<div style="height: 80pt; border: .6pt dashed #c9d5e1"></div>@endif<br>{{ $ph['label'] }}</td>
+        <div class="card">
+            <div class="card-head"><span class="chip {{ $insp->isReturn() ? 'chip-teal' : 'chip-green' }}">{{ $data['reservation_number'] }}-{{ $insp->isReturn() ? 'IN' : 'OUT' }}</span><span class="card-title">{{ $h['title'] }} · {{ $insp->completed_at->tz($tz)->format('D, M j, Y g:i A T') }}</span></div>
+            <div class="card-body">
+                <table class="fields" style="margin-bottom: 8pt"><tr>
+                    <td style="width: 25%"><div class="f-l">Odometer</div><div class="f-v mono">{{ $insp->odometer !== null ? number_format($insp->odometer).' mi' : '—' }}</div></td>
+                    <td style="width: 25%"><div class="f-l">Fuel</div><div class="f-v">{{ \App\Models\Inspection::fuelLabel($insp->fuel_eighths, true) }}</div></td>
+                    <td style="width: 25%"><div class="f-l">Staff</div><div class="f-v">{{ $insp->performer?->name ?? '—' }}</div></td>
+                    <td><div class="f-l">Renter signed</div><div class="f-v">{{ $h['renter']?->signer_name ?? '—' }}</div></td>
+                </tr></table>
+                <table class="thumbs">
+                    @foreach (array_chunk($h['photos'], 4) as $row)
+                        <tr>
+                            @foreach ($row as $ph)
+                                <td>@if ($ph['src'])<img src="{{ $ph['src'] }}" alt="">@else<div class="none"></div>@endif<div style="margin-top: 2pt">{{ $ph['label'] }}</div></td>
+                            @endforeach
+                        </tr>
                     @endforeach
-                </tr>
-            @endforeach
-        </table>
-        @if ($h['damages'] === [])
-            <p class="muted" style="margin-top: 3pt">No damage marked.</p>
-        @else
-            <table class="grid" style="margin-top: 4pt">
-                @foreach ($h['damages'] as $dm)
-                    <tr>
-                        <td style="width: 64pt">@if ($dm['src'])<img src="{{ $dm['src'] }}" style="width: 58pt; height: 40pt" alt="">@endif</td>
-                        <td @class(['flag' => $dm['damage']->is_new])>{{ $dm['damage']->is_new ? 'NEW · ' : '' }}{{ $dm['damage']->summary() }}@if ($dm['damage']->charge_cents) · {{ \App\Support\Money::format($dm['damage']->charge_cents) }}@endif</td>
-                    </tr>
-                @endforeach
-            </table>
-        @endif
+                </table>
+                @if ($h['damages'] === [])
+                    <p class="verified" style="margin-top: 2pt">{!! $tick !!} No damage marked.</p>
+                @else
+                    <table class="mini" style="margin-top: 2pt">
+                        @foreach ($h['damages'] as $dm)
+                            <tr>
+                                <td style="width: 66pt">@if ($dm['src'])<img src="{{ $dm['src'] }}" style="width: 58pt; height: 40pt" alt="">@endif</td>
+                                <td @class(['flag' => $dm['damage']->is_new])>{{ $dm['damage']->is_new ? 'NEW · ' : '' }}{{ $dm['damage']->summary() }}@if ($dm['damage']->charge_cents) · {{ \App\Support\Money::format($dm['damage']->charge_cents) }}@endif</td>
+                            </tr>
+                        @endforeach
+                    </table>
+                @endif
+            </div>
+        </div>
     @endforeach
 @endif
 </body>
