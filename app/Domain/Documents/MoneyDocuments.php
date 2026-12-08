@@ -180,8 +180,29 @@ final class MoneyDocuments
                 ['Method', $p->cardLabel() ?? 'Card'], ['Paid on', $this->when($p->paid_at)], ['Processed by', 'Stripe'],
                 ['Payment reference', $this->mask($p->stripe_payment_intent_id)], ['Receipt sent to', (string) $c?->email],
             ], 3, stamp: 'PAID'),
+            ...$this->allPayments($r),
             ['type' => 'note', 'tone' => 'muted', 'text' => 'Fuel, extra miles, tolls, tickets and cleaning are not included and are billed after return if they apply (rental agreement term 4). The security deposit is a card hold, not a charge, and is shown on its own receipt.'],
         ]);
+    }
+
+    /**
+     * Paid with more than one card (or card and cash): every payment, so the last receipt is the full invoice.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function allPayments(Reservation $r): array
+    {
+        $paid = $r->payments()->where('purpose', '!=', PaymentPurpose::DepositHold)->whereNotNull('paid_at')->whereNull('voided_at')->orderBy('paid_at')->orderBy('id')->get();
+        if ($paid->count() < 2) {
+            return [];
+        }
+
+        $rows = [];
+        foreach ($paid as $p) {
+            $rows[] = [($p->cardLabel() ?? 'Card').' · '.$this->day($p->paid_at).' · '.$p->receipt_number, Money::format($p->captured_cents)];
+        }
+
+        return [$this->kv('Payments on this booking', $rows, 2)];
     }
 
     /** @return array<string, mixed> */

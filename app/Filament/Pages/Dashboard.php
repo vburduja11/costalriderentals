@@ -88,6 +88,11 @@ class Dashboard extends BaseDashboard
 
                     return redirect(ReservationResource::getUrl('view', ['record' => $r]));
                 }
+                if ($type === InspectionType::Pickup && $r->cardNamesToCheck()) {
+                    Notification::make()->warning()->title('Check the cards first')->body('More than one card paid. Open the booking and tick that every card is in the renter’s or a listed driver’s name.')->send();
+
+                    return redirect(ReservationResource::getUrl('view', ['record' => $r]));
+                }
                 if (! in_array($r->status, [ReservationStatus::Confirmed, ReservationStatus::CheckedOut], true)) {
                     Notification::make()->danger()->title('This booking can not be checked out or in.')->send();
                     $action->halt();

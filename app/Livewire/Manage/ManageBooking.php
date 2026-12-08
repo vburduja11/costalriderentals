@@ -171,6 +171,31 @@ class ManageBooking extends Component
         $this->startPayment(app(StartManagePayment::class)->forChange($change), $change->type->label());
     }
 
+    /** "Pay part of the balance": an amount in dollars, so the renter can use several cards. */
+    public string $partAmount = '';
+
+    public function payPart(): void
+    {
+        $this->guard();
+        $balance = $this->reservation->balance_cents;
+        $this->validate(['partAmount' => ['required', 'regex:/^\d{1,6}(\.\d{1,2})?$/']], [
+            'partAmount.required' => 'Enter how much to pay with this card.',
+            'partAmount.regex' => 'Enter an amount like 150 or 150.50.',
+        ]);
+        $cents = (int) round(((float) $this->partAmount) * 100);
+        if ($cents < min(100, $balance) || $cents > $balance) {
+            $this->addError('partAmount', 'Enter between $1.00 and '.Money::format($balance).'.');
+
+            return;
+        }
+        try {
+            $this->panel = 'pay';
+            $this->startPayment(app(StartManagePayment::class)->forBalance($this->reservation, $cents), $cents === $balance ? 'Balance' : 'Part of the balance');
+        } catch (ValidationException $e) {
+            $this->addError('partAmount', (string) collect($e->errors())->flatten()->first());
+        }
+    }
+
     public function payBalance(): void
     {
         $this->guard();

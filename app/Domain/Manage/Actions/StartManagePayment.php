@@ -12,6 +12,7 @@ use App\Enums\PaymentStatus;
 use App\Models\BookingChange;
 use App\Models\Payment;
 use App\Models\Reservation;
+use App\Support\Money;
 use Illuminate\Validation\ValidationException;
 
 /** A PaymentIntent for the Payment Element in Manage My Booking: the balance, or a change that costs more. */
@@ -19,13 +20,26 @@ final class StartManagePayment
 {
     public function __construct(private PaymentGateway $gateway) {}
 
-    public function forBalance(Reservation $reservation): PaymentSession
+    /**
+     * The whole balance, or part of it ($1 up to what is owed) so the renter can split it across
+     * several cards: each card is its own PaymentIntent, and the booking is paid when the balance is $0.
+     */
+    public function forBalance(Reservation $reservation, ?int $cents = null): PaymentSession
     {
-        if ($reservation->balance_cents <= 0) {
+        $balance = $reservation->balance_cents;
+        if ($balance <= 0) {
             throw ValidationException::withMessages(['payment' => 'Nothing is owed on this booking.']);
         }
+        $cents ??= $balance;
+        if ($cents < min(100, $balance)) {
+            throw ValidationException::withMessages(['payment' => 'Pay at least $1.00.']);
+        }
+        if ($cents > $balance) {
+            throw ValidationException::withMessages(['payment' => 'Pay at most '.Money::format($balance).' (the balance due).']);
+        }
 
-        return $this->session($reservation, PaymentPurpose::Balance, $reservation->balance_cents, "Balance · {$reservation->number}");
+        return $this->session($reservation, PaymentPurpose::Balance, $cents,
+            ($cents === $balance ? 'Balance' : 'Part of the balance')." · {$reservation->number}", "balance:{$balance}:{$cents}");
     }
 
     public function forChange(BookingChange $change): PaymentSession

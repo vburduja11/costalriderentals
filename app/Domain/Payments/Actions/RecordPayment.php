@@ -146,6 +146,17 @@ final class RecordPayment
         $paid = $reservation->paid_cents + $payment->captured_cents;
         $reservation->fill(['paid_cents' => $paid, 'balance_cents' => max(0, $reservation->total_cents - $paid + $reservation->refunded_cents)]);
 
+        // Two cards paid parts of the balance at the same moment and together paid too much:
+        // the reservation row is locked, so only the payment that went over is refunded, once.
+        $over = $paid - $reservation->refunded_cents - $reservation->total_cents
+            - (int) $reservation->refunds()->where('status', 'pending')->sum('amount_cents');
+        if ($payment->purpose === PaymentPurpose::Balance && $over > 0 && $reservation->status !== ReservationStatus::PendingPayment) {
+            $amount = min($over, $payment->captured_cents);
+            DB::afterCommit(fn () => app(RequestRefund::class)->runOn($payment->refresh(), $amount, RefundReason::Overcharge,
+                'Paid more than the balance: two card payments went through at once.'));
+            Log::warning('Balance overpaid, refunding the difference', ['reservation' => $reservation->number, 'cents' => $amount]);
+        }
+
         $confirm = $reservation->status === ReservationStatus::PendingPayment;
 
         // Paid after the payment window closed: take it back only if the car is still free.

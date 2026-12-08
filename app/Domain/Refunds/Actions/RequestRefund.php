@@ -22,6 +22,22 @@ use Illuminate\Validation\ValidationException;
  */
 final class RequestRefund
 {
+    /** A refund back to one particular payment (an overpaid card), put on "Refunds to send". */
+    public function runOn(Payment $payment, int $cents, RefundReason $reason, ?string $note = null): Refund
+    {
+        return DB::transaction(function () use ($payment, $cents, $reason, $note) {
+            $p = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            if ($p->stripe_payment_intent_id === null || $cents <= 0 || $cents > $p->refundableCents()) {
+                throw ValidationException::withMessages(['amount' => 'That payment can not be refunded '.Money::format($cents).'.']);
+            }
+
+            return Refund::create([
+                'payment_id' => $p->id, 'reservation_id' => $p->reservation_id, 'amount_cents' => $cents,
+                'reason' => $reason, 'note' => $note, 'status' => RefundStatus::Pending,
+            ]);
+        });
+    }
+
     /** @return Collection<int, Refund> */
     public function run(Reservation $reservation, int $cents, RefundReason $reason, ?string $note = null, ?User $staff = null): Collection
     {

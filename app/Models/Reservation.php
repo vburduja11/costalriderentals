@@ -4,7 +4,10 @@ namespace App\Models;
 
 use App\Enums\AgreementStatus;
 use App\Enums\InspectionType;
+use App\Enums\PaymentMethod;
 use App\Enums\PaymentPlan;
+use App\Enums\PaymentPurpose;
+use App\Enums\PaymentStatus;
 use App\Enums\ReservationSource;
 use App\Enums\ReservationStatus;
 use App\Observers\ReservationObserver;
@@ -86,6 +89,9 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property int|null $pickup_override_owed_cents
  * @property string|null $pickup_override_reason
  * @property-read User|null $pickupOverrider
+ * @property int|null $cards_confirmed_by
+ * @property Carbon|null $cards_confirmed_at
+ * @property int|null $cards_confirmed_count
  */
 #[ObservedBy(ReservationObserver::class)]
 class Reservation extends Model
@@ -111,6 +117,8 @@ class Reservation extends Model
             'checked_out_at' => 'datetime',
             'pickup_override_at' => 'datetime',
             'pickup_override_owed_cents' => 'integer',
+            'cards_confirmed_at' => 'datetime',
+            'cards_confirmed_count' => 'integer',
             'checked_in_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'pickup_address' => 'array',
@@ -150,6 +158,29 @@ class Reservation extends Model
         }
 
         return 'Balance '.Money::format($this->balance_cents).' due. Take the payment before the car goes out.';
+    }
+
+    /**
+     * The different cards that paid for this booking or hold its deposit ("Visa •••• 4242").
+     *
+     * @return list<string>
+     */
+    public function cardsUsed(): array
+    {
+        $labels = $this->payments()->where('method', PaymentMethod::Card)->whereNull('voided_at')->whereNotNull('card_last4')
+            ->where(fn ($q) => $q->where('status', PaymentStatus::Succeeded)
+                ->orWhere(fn ($d) => $d->where('purpose', PaymentPurpose::DepositHold)->where('status', PaymentStatus::RequiresCapture)))
+            ->orderBy('id')->get()->map(fn (Payment $p) => (string) $p->cardLabel())->unique()->values();
+
+        return array_values($labels->all());
+    }
+
+    /** More than one card: staff must check every card is in the renter's or a listed driver's name. */
+    public function cardNamesToCheck(): bool
+    {
+        $count = count($this->cardsUsed());
+
+        return $count > 1 && (int) $this->cards_confirmed_count < $count;
     }
 
     /** @return BelongsTo<Customer, $this> */

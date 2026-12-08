@@ -22,6 +22,8 @@ use Illuminate\Validation\ValidationException;
  */
 final class StartInspection
 {
+    public const CARD_NAMES = 'More than one card was used. Check that every card is in the renter’s or a listed driver’s name before the car goes out.';
+
     public function __construct(
         private ScheduleInspection $schedule,
         private DepositRules $rules,
@@ -52,6 +54,9 @@ final class StartInspection
         }
         if ($type === InspectionType::Pickup && ($block = $reservation->pickupBalanceBlock()) !== null) {
             $fail($block); // owner override: OverridePickupBalance
+        }
+        if ($type === InspectionType::Pickup && $reservation->cardNamesToCheck()) {
+            $fail(self::CARD_NAMES);
         }
         if ($type === InspectionType::Return && ! $reservation->inspection(InspectionType::Pickup)?->isCompleted()) {
             $fail('The pickup inspection was never finished, so there is nothing to compare with.');

@@ -7,8 +7,10 @@ use App\Domain\Agreements\Actions\SendAgreementForSignature;
 use App\Domain\Booking\LineKind;
 use App\Domain\Delivery\Actions\UpdateDeliveryJob;
 use App\Domain\Documents\MoneyDocuments;
+use App\Domain\Inspections\Actions\ConfirmCardNames;
 use App\Domain\Inspections\Actions\OverridePickupBalance;
 use App\Domain\Inspections\Actions\ScheduleInspection;
+use App\Domain\Inspections\Actions\StartInspection;
 use App\Domain\Manage\Actions\CancelBooking;
 use App\Domain\Manage\Actions\ChangeBooking;
 use App\Domain\Manage\BookingAccess;
@@ -44,6 +46,7 @@ use App\Models\Vehicle;
 use App\Support\Money;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -265,14 +268,20 @@ class ViewReservation extends Page
         // Money owed: the modal says so and offers the ways to pay; there is no way through for staff.
         $block = fn () => $this->record->refresh()->pickupBalanceBlock();
 
+        // Paid with more than one card: staff tick that every card is in the renter's or a listed driver's name.
+        $cards = fn () => $block() === null && $this->record->cardNamesToCheck();
+
         return $this->inspectionAction('checkOut', 'Start check-out', InspectionType::Pickup, ReservationStatus::Confirmed)->icon(Heroicon::OutlinedKey)
-            ->modalHidden(fn () => $block() === null)
-            ->modalIcon(Heroicon::OutlinedBanknotes)
-            ->modalHeading(fn () => 'Balance '.Money::format($this->record->balance_cents).' due')
-            ->modalDescription($block)
-            ->modalSubmitAction(false)
-            ->modalCancelActionLabel('Close')
-            ->extraModalFooterActions(fn () => [$this->payHereAction(), $this->payLinkAction(), $this->recordCashAction()]);
+            ->modalHidden(fn () => $block() === null && ! $cards())
+            ->modalIcon(fn () => $block() !== null ? Heroicon::OutlinedBanknotes : Heroicon::OutlinedCreditCard)
+            ->modalHeading(fn () => $block() !== null ? 'Balance '.Money::format($this->record->balance_cents).' due' : 'Check the cards before the keys go out')
+            ->modalDescription(fn () => $block() ?? 'Paid with: '.implode(', ', $this->record->cardsUsed()).'. Compare the name on each card with the renter’s license or a listed driver’s.')
+            ->schema(fn () => $cards() ? [Checkbox::make('cards_match')->label('Every card is in the renter’s or a listed driver’s name')->accepted()
+                ->validationMessages(['accepted' => 'Check the names on the cards first.'])] : [])
+            ->modalSubmitAction(fn () => $block() !== null ? false : null)
+            ->modalSubmitActionLabel('Start check-out')
+            ->modalCancelActionLabel(fn () => $block() !== null ? 'Close' : 'Cancel')
+            ->extraModalFooterActions(fn () => $block() !== null ? [$this->payHereAction(), $this->payLinkAction(), $this->recordCashAction()] : []);
     }
 
     /** Rule 12: cash at the counter, when the owner turned it on. Up to the balance; receipt emailed. */
@@ -341,10 +350,17 @@ class ViewReservation extends Page
         return Action::make($name)->label($label)->size(Size::Large)
             ->extraAttributes(['class' => 'crr-btn crr-btn--accent'])
             ->visible(fn () => $this->record->status === $status && ! $this->record->inspection($type)?->isCompleted())
-            ->action(function (Action $action) use ($type) {
+            ->action(function (Action $action, array $data) use ($type) {
                 if ($type === InspectionType::Pickup && ($block = $this->record->refresh()->pickupBalanceBlock()) !== null) {
                     Notification::make()->danger()->title($block)->send();
                     $action->halt();
+                }
+                if ($type === InspectionType::Pickup && $this->record->cardNamesToCheck()) {
+                    if (empty($data['cards_match'])) {
+                        Notification::make()->danger()->title(StartInspection::CARD_NAMES)->send();
+                        $action->halt();
+                    }
+                    app(ConfirmCardNames::class)->run($this->record, $this->staff());
                 }
                 if ($this->record->vehicle_id === null) {
                     Notification::make()->danger()->title('Assign a car to this booking first.')->send();

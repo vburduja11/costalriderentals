@@ -72,6 +72,22 @@
                         </div>
                         <button type="button" wire:click="payBalance" class="btn-primary" data-test="pay-balance"><x-site.icon name="card" />Pay {{ Money::format($r->balance_cents) }}</button>
                     </div>
+                    <details class="card p-5" @if ($errors->has('partAmount')) open @endif data-test="pay-part">
+                        <summary class="cursor-pointer t-body font-semibold text-teal-700">Pay part of the balance</summary>
+                        <p class="mt-2 t-small text-ink-500">Splitting it between cards? Pay any amount from $1.00 up to {{ Money::format($r->balance_cents) }} with one card, then come back and pay the rest with another. Every card must be in your name or a listed driver’s name; we check at pickup.</p>
+                        <form wire:submit="payPart" class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+                            <div class="flex-1">
+                                <label for="partAmount" class="field-label">Amount for this card</label>
+                                <div class="relative">
+                                    <span class="pointer-events-none absolute inset-y-0 left-4 grid place-items-center text-ink-500" aria-hidden="true">$</span>
+                                    <input id="partAmount" wire:model="partAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="150.00"
+                                        @class(['field pl-8', 'border-danger-700!' => $errors->has('partAmount')]) @error('partAmount') aria-invalid="true" @enderror aria-describedby="partAmount-error" data-test="part-amount">
+                                </div>
+                                @error('partAmount')<p id="partAmount-error" class="field-error" role="alert">{{ $message }}</p>@enderror
+                            </div>
+                            <button type="submit" class="btn-outline" data-test="pay-part-submit"><x-site.icon name="card" />Pay this amount</button>
+                        </form>
+                    </details>
                 @endif
 
                 {{-- Trip details --}}
