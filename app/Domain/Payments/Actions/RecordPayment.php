@@ -9,6 +9,7 @@ use App\Domain\Deposits\Actions\PlaceDepositHold;
 use App\Domain\Deposits\Actions\SyncDeposit;
 use App\Domain\Deposits\DepositRules;
 use App\Domain\Inspections\Actions\ScheduleInspection;
+use App\Domain\Manage\Actions\ChangeBooking;
 use App\Domain\Payments\Gateway\IntentData;
 use App\Domain\Refunds\Actions\RequestRefund;
 use App\Enums\InspectionType;
@@ -17,6 +18,7 @@ use App\Enums\PaymentStatus;
 use App\Enums\RefundReason;
 use App\Enums\ReservationStatus;
 use App\Mail\BookingConfirmed;
+use App\Models\BookingChange;
 use App\Models\NumberSequence;
 use App\Models\Payment;
 use App\Models\Reservation;
@@ -75,6 +77,7 @@ final class RecordPayment
                     'receipt_number' => sprintf('INV-%d-%04d', now()->year, NumberSequence::take('invoice', now()->year, 1)),
                 ]);
                 $payment->save();
+                $this->applyChange($payment);
                 $confirmed = $this->applyToReservation($payment);
 
                 return $payment;
@@ -107,6 +110,17 @@ final class RecordPayment
         }
 
         return $payment;
+    }
+
+    /** A Manage My Booking change waiting for this payment: make it now, or refund if the car was taken meanwhile. */
+    private function applyChange(Payment $payment): void
+    {
+        $change = BookingChange::where('payment_id', $payment->id)->first();
+        if ($change === null || app(ChangeBooking::class)->apply($change)) {
+            return;
+        }
+        DB::afterCommit(fn () => app(RequestRefund::class)->run($payment->reservation->refresh(), $payment->captured_cents, RefundReason::BookingChanged,
+            "{$change->type->label()} could not be made: ".($change->refresh()->note ?? 'no longer available').'.'));
     }
 
     /** True when this payment confirmed the booking (and the confirmation email should go). */

@@ -7,6 +7,7 @@ use App\Http\Controllers\Site\BookingConfirmation;
 use App\Http\Controllers\Site\CustomerDocumentController;
 use App\Http\Controllers\Site\FleetController;
 use App\Http\Controllers\Site\HomeController;
+use App\Http\Controllers\Site\ManagePaymentReturn;
 use App\Http\Controllers\Site\PageController;
 use App\Http\Controllers\Site\SitemapController;
 use App\Http\Controllers\Stripe\WebhookController;
@@ -15,6 +16,8 @@ use App\Livewire\Booking\ExtrasStep;
 use App\Livewire\Booking\PaymentStep;
 use App\Livewire\Booking\ReviewStep;
 use App\Livewire\Booking\SearchStep;
+use App\Livewire\Manage\FindBooking;
+use App\Livewire\Manage\ManageBooking;
 use App\Livewire\Site\SignAgreementOnline;
 use Illuminate\Support\Facades\Route;
 
@@ -39,6 +42,11 @@ Route::middleware('throttle:60,1')->prefix('/book/{hold:public_id}')->group(func
 // Stripe returns the customer here; the page checks the payment with Stripe itself.
 Route::get('/book/confirmation/{reservation:public_id}', BookingConfirmation::class)
     ->middleware('throttle:60,1')->name('book.confirmation');
+
+// Manage My Booking (spec I5): 6-digit code by email, or a signed link from an email. No accounts.
+Route::get('/manage', FindBooking::class)->middleware('throttle:30,1')->name('manage');
+Route::get('/manage/{reservation:public_id}', ManageBooking::class)->middleware('throttle:60,1')->name('manage.show');
+Route::get('/manage/{reservation:public_id}/paid', ManagePaymentReturn::class)->middleware('throttle:30,1')->name('manage.paid');
 
 Route::post('/stripe/webhook', WebhookController::class)->middleware('throttle:600,1')->name('stripe.webhook');
 

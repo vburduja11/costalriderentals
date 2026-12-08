@@ -34,6 +34,8 @@ Please bring the driver's license for every driver and the card you paid with.
 
 <x-mail::button :url="$url">View your booking</x-mail::button>
 
+Need to change dates, add a driver or extras, pay a balance or cancel? [Manage your booking]({{ $manageUrl }}) (link works for 7 days; after that, use {{ route('manage') }} with your booking number).
+
 Questions? Call or text {{ $site['phone'] }}.<br>
 {{ $site['name'] }} · {{ $site['address_line1'] }}, {{ $site['address_city'] }}, {{ $site['address_region'] }} {{ $site['address_zip'] }}
 </x-mail::message>

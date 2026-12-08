@@ -40,6 +40,7 @@
             @if ($email)<p class="t-small text-ink-300">Confirmation sent to {{ $email }}</p>@endif
             <div class="mt-2 flex flex-wrap justify-center gap-3">
                 <a href="data:text/calendar;charset=utf-8,{{ rawurlencode($ics) }}" download="coastal-ride-{{ $reservation->number }}.ics" class="btn-ghost-light"><x-site.icon name="calendar-plus" />Add to calendar</a>
+                <a href="{{ app(\App\Domain\Manage\BookingAccess::class)->link($reservation) }}" class="btn-ghost-light" data-test="manage-link"><x-site.icon name="calendar" />Manage booking</a>
                 <a href="tel:{{ $site['phone_e164'] }}" class="btn-ghost-light"><x-site.icon name="chat" />Contact support</a>
             </div>
         </div>

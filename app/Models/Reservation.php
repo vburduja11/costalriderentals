@@ -64,6 +64,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property-read Collection<int, Inspection> $inspections
  * @property-read Collection<int, Deposit> $deposits
  * @property-read Collection<int, Refund> $refunds
+ * @property-read Collection<int, BookingChange> $bookingChanges
  * @property Carbon|null $checked_out_at
  * @property Carbon|null $checked_in_at
  */
@@ -189,6 +190,12 @@ class Reservation extends Model
     public function refunds(): HasMany
     {
         return $this->hasMany(Refund::class);
+    }
+
+    /** @return HasMany<BookingChange, $this> */
+    public function bookingChanges(): HasMany
+    {
+        return $this->hasMany(BookingChange::class);
     }
 
     /** The deposit that is scheduled or still blocking money on the card. */

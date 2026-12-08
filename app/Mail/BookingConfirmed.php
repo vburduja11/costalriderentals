@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Domain\Manage\BookingAccess;
 use App\Models\Payment;
 use App\Models\Reservation;
 use Illuminate\Bus\Queueable;
@@ -35,6 +36,7 @@ class BookingConfirmed extends Mailable implements ShouldQueue
             'payment' => Payment::findOrFail($this->paymentId),
             'site' => config('site'),
             'url' => URL::temporarySignedRoute('book.confirmation', now()->addDays(90), ['reservation' => $reservation->public_id]),
+            'manageUrl' => app(BookingAccess::class)->link($reservation),
         ]);
     }
 }

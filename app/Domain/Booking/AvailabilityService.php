@@ -22,13 +22,15 @@ final class AvailabilityService
 {
     public function __construct(private readonly Policy $policy) {}
 
-    public function freeCars(VehicleClass $class, TripWindow $window): int
+    /** $ignoreReservationId leaves out the booking itself when its renter changes the dates. */
+    public function freeCars(VehicleClass $class, TripWindow $window, ?int $ignoreReservationId = null): int
     {
         $buffer = $this->bufferMinutes();
 
         $rentable = $this->rentableCars($window)->where('vehicle_class_id', $class->id)->count();
 
         $booked = Reservation::where('vehicle_class_id', $class->id)
+            ->when($ignoreReservationId, fn (Builder $query) => $query->whereKeyNot($ignoreReservationId))
             ->overlapping($window->pickupAt, $window->returnAt, $buffer)->count();
 
         $held = ReservationHold::live()->where('vehicle_class_id', $class->id)
@@ -54,7 +56,7 @@ final class AvailabilityService
      * Units of an extra free for the whole trip; null when it has no stock to count.
      * $ignoreHold leaves out the customer's own hold when they change their extras.
      */
-    public function freeUnits(Addon $addon, TripWindow $window, ?ReservationHold $ignoreHold = null): ?int
+    public function freeUnits(Addon $addon, TripWindow $window, ?ReservationHold $ignoreHold = null, ?int $ignoreReservationId = null): ?int
     {
         if (! $addon->tracks_units) {
             return null;
@@ -68,6 +70,7 @@ final class AvailabilityService
             ->count();
 
         $booked = (int) ReservationAddon::where('addon_id', $addon->id)
+            ->when($ignoreReservationId, fn (Builder $query) => $query->where('reservation_id', '!=', $ignoreReservationId))
             ->whereHas('reservation', fn (Builder $query) => $query->overlapping($window->pickupAt, $window->returnAt, $buffer))
             ->sum('quantity');
 
