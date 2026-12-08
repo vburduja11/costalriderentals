@@ -1884,3 +1884,13 @@
 
 /* Phase 13 accessibility: Filament's light gray labels sit just under 4.5:1 on white. */
 .fi-input-wrp-label, .fi-pagination-overview { color: var(--color-text-muted); }
+
+/* Driver check: date of birth and license number (hidden until shown, each look logged) */
+.crr-id-details { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; background: #fff; border: 1px solid #dbe4ec; }
+.crr-id-details__list { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.crr-id-details__list dt { font-size: 12px; font-weight: 600; color: var(--color-text-muted, #56647b); text-transform: uppercase; letter-spacing: .04em; }
+.crr-id-details__list dd { font-size: 16px; font-weight: 700; color: #0b2240; font-variant-numeric: tabular-nums; }
+.crr-id-details__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.crr-id-details__form { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.crr-id-details__form label { flex-basis: 100%; }
+.crr-id-details__form .crr-input { min-width: 220px; height: 40px; padding: 0 12px; border: 1px solid #b9c6d3; border-radius: 10px; font-size: 16px; text-transform: uppercase; }

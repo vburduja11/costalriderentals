@@ -165,3 +165,33 @@ it('deletes license photos after the retention period, keeping the review record
         ->and(Storage::disk('local')->exists($this->image->path))->toBeFalse()
         ->and(LicenseImage::find($orphan->id))->toBeNull();
 });
+
+it('lets staff enter the license number and reveal it with the date of birth, logging each look', function () {
+    $this->actingAs($this->staff);
+    $page = Livewire::test(ViewCustomer::class, ['record' => $this->reservation->customer_id])
+        ->assertSee(['License number', 'Not entered', 'Show for 30 sec'])
+        ->assertDontSee('04/02/1990')
+        ->call('saveLicenseNumber', $this->driver->id, 's123 456 78 901 0') // fictional
+        ->assertNotified('License number saved');
+
+    $driver = $this->driver->refresh();
+    expect($driver->license_number)->toBe('S123 456 78 901 0')
+        ->and($driver->license_number_hash)->toBe(Driver::licenseHash('S123 456 78 901 0'))
+        ->and($driver->getRawOriginal('license_number'))->not->toContain('S123');
+
+    expect($page->instance()->revealDetails($this->driver->id))->toBe(['dob' => 'Apr 2, 1990', 'license' => 'S123 456 78 901 0'])
+        ->and(Activity::where('description', 'Viewed date of birth and license number')->where('causer_id', $this->staff->id)->count())->toBe(1)
+        ->and(Activity::query()->pluck('properties')->implode(' '))->not->toContain('S123');
+
+    $page->call('saveLicenseNumber', $this->driver->id, '<script>')->assertNotified('Use letters, numbers, spaces or dashes (4–25 characters).');
+    expect($this->driver->refresh()->license_number)->toBe('S123 456 78 901 0');
+});
+
+it('hides the date of birth and license number from staff who cannot review drivers', function () {
+    Role::findByName(StaffRole::CounterStaff->value)->revokePermissionTo(StaffPermission::ApproveDrivers->value);
+    $this->actingAs($this->staff->fresh());
+
+    Livewire::test(ViewCustomer::class, ['record' => $this->reservation->customer_id])
+        ->assertDontSee('Show for 30 sec')
+        ->call('revealDetails', $this->driver->id)->assertForbidden();
+});

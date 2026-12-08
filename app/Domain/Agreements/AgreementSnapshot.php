@@ -118,9 +118,10 @@ final class AgreementSnapshot
             'city' => $c?->city,
             'state' => $c?->state,
             'zip' => $c?->zip,
-            // Birth date never prints; staff checked the age by hand.
-            'dob' => $age === null ? null : ($minAge === null ? 'Hidden' : ($age >= $minAge ? 'Hidden · age OK' : 'Hidden · under minimum age')),
-            'license' => $driver?->maskedLicenseNumber(),
+            // Printed in full, as on the paper form: the rental record must show who drove.
+            'dob' => $driver?->birthDate()?->format('m/d/Y'),
+            'age_note' => $age === null || $minAge === null ? null : ($age >= $minAge ? 'age OK' : 'under minimum age'),
+            'license' => $driver?->license_number,
             'license_state' => $driver?->license_state,
             'license_expires' => $driver?->license_expires_on?->format('M Y'),
             'verified' => $driver?->approval_status === DriverApprovalStatus::Approved,
@@ -148,11 +149,10 @@ final class AgreementSnapshot
     private function insurance(Reservation $reservation): array
     {
         $c = $reservation->customer;
-        $policyNo = $c?->insurance_policy_number;
 
         return [
             'company' => $c?->insurance_company,
-            'policy' => $policyNo ? '•••• '.substr(preg_replace('/\s+/', '', $policyNo) ?? '', -4) : null,
+            'policy' => $c?->insurance_policy_number, // in full, as on the paper form: needed after an accident
             'agent' => $c?->insurance_agent,
             'phone' => $c?->insurance_phone,
         ];
@@ -163,8 +163,8 @@ final class AgreementSnapshot
     {
         return [
             'name' => $d->fullName(),
-            'dob' => 'Hidden',
-            'license' => $d->maskedLicenseNumber(),
+            'dob' => $d->birthDate()?->format('m/d/Y'),
+            'license' => $d->license_number,
             'license_state' => $d->license_state,
             'expires' => $d->license_expires_on?->format('M Y'),
             'verified' => $d->approval_status === DriverApprovalStatus::Approved,

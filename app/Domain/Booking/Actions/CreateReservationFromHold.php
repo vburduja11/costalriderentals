@@ -75,15 +75,26 @@ final class CreateReservationFromHold
         $name = preg_split('/\s+/', trim((string) ($renter['full_name'] ?? ''))) ?: [];
         $last = count($name) > 1 ? (string) array_pop($name) : '';
 
-        return Customer::firstOrCreate(['email' => $email], [
-            'first_name' => mb_substr(implode(' ', $name), 0, 80),
-            'last_name' => mb_substr($last, 0, 80),
-            'phone' => $renter['phone'] ?? null,
+        $address = array_filter([
             'address_line1' => $renter['address_line1'] ?? null,
             'city' => $renter['city'] ?? null,
             'state' => $renter['region'] ?? null,
             'zip' => $renter['zip'] ?? null,
+        ], fn ($v) => is_string($v) && trim($v) !== '');
+
+        $customer = Customer::firstOrCreate(['email' => $email], [
+            'first_name' => mb_substr(implode(' ', $name), 0, 80),
+            'last_name' => mb_substr($last, 0, 80),
+            'phone' => $renter['phone'] ?? null,
+            ...$address,
         ]);
+
+        // A returning renter: the home address they gave this time goes on the agreement.
+        if (! $customer->wasRecentlyCreated && $address !== []) {
+            $customer->update($address);
+        }
+
+        return $customer;
     }
 
     private function createReservation(ReservationHold $hold, Quote $quote, Customer $customer, ?PaymentPlan $plan, bool $smsOptIn, ReservationSource $source, ?User $staff, ?CarbonInterface $payBy): Reservation

@@ -129,6 +129,7 @@ it('takes a phone booking on the New reservation page', function () {
             'source' => 'phone', 'vehicle_class_id' => $this->fleet['sedan']->id,
             'pickup_at' => '2027-06-20 10:00', 'return_at' => '2027-06-23 10:00', 'pickup_location_id' => $this->fleet['office']->id,
             'renter' => ['full_name' => 'Casey Sample', 'email' => 'casey@example.com', 'phone' => '(850) 555-0144', 'dob' => '1985-05-05',
+                'address_line1' => '12 Sample Lane', 'city' => 'Fort Walton Beach', 'region' => 'FL', 'zip' => '32548',
                 'license_region' => 'Florida, United States', 'license_expires' => '2031-01-01'],
         ])
         ->assertSee(['2 cars free', '$237.00', '$251.22'])
@@ -138,7 +139,8 @@ it('takes a phone booking on the New reservation page', function () {
         ->assertRedirect();
 
     $r = Reservation::where('number', 'CR-10002')->sole();
-    expect($r->status)->toBe(ReservationStatus::Confirmed)->and($r->created_by)->toBe($this->clerk->id);
+    expect($r->status)->toBe(ReservationStatus::Confirmed)->and($r->created_by)->toBe($this->clerk->id)
+        ->and($r->customer->address_line1)->toBe('12 Sample Lane')->and($r->customer->zip)->toBe('32548');
     Mail::assertQueued(BookingConfirmed::class);
 });
 

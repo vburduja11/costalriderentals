@@ -11,6 +11,9 @@
   - The demo seeder runs it automatically when an owner login exists.
   - It never runs in production; on the live site the owner approves each rule in Settings.
   - The local dev database is approved now.
+- **ID details on the agreement.** Date of birth, driver's license number and the insurance policy number now print in full, as on the paper form; signed agreements keep what was signed.
+  - In the driver check on the customer page, staff type the license number from the card; it is stored encrypted. "Show for 30 sec" reveals the date of birth and license number, and every look is logged.
+  - Phone and walk-in bookings now ask for the renter's home address, and a returning renter's new address is saved.
 - **Questions for the owner before going live:**
   1. Is "Destiny Car Sales, Inc." the legal entity to name on the agreement?
   2. Is the printed agreement a purchased form, and may its wording be reused? Have a Florida lawyer review version 2026.2.

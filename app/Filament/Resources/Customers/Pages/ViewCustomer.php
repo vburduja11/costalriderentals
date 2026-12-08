@@ -166,6 +166,38 @@ class ViewCustomer extends ViewRecord
         return $image ? LicenseImageController::url($image) : null;
     }
 
+    /** Staff read the number off the license photo or the card. */
+    public function saveLicenseNumber(int $driverId, string $number): void
+    {
+        abort_unless($this->canReview(), 403);
+        $driver = $this->drivers()->firstWhere('id', $driverId);
+        abort_if($driver === null, 404);
+        $number = trim($number);
+        if ($number !== '' && ! preg_match('/^[A-Za-z0-9 \-]{4,25}$/', $number)) {
+            Notification::make()->title('Use letters, numbers, spaces or dashes (4–25 characters).')->warning()->send();
+
+            return;
+        }
+        $driver->setLicenseNumber($number);
+        activity()->performedOn($driver)->causedBy(auth()->user())->log('License number saved');
+        Notification::make()->title('License number saved')->success()->send();
+    }
+
+    /**
+     * The full date of birth and license number, for staff who review drivers. Each look is logged.
+     *
+     * @return array{dob: ?string, license: ?string}
+     */
+    public function revealDetails(int $driverId): array
+    {
+        abort_unless($this->canReview(), 403);
+        $driver = $this->drivers()->firstWhere('id', $driverId);
+        abort_if($driver === null, 404);
+        activity()->performedOn($driver)->causedBy(auth()->user())->log('Viewed date of birth and license number');
+
+        return ['dob' => $driver->birthDate()?->format('M j, Y'), 'license' => $driver->license_number];
+    }
+
     public function approve(int $driverId): void
     {
         $this->decide($driverId, fn (ReviewDriver $r, Driver $d, User $u) => $r->approve($d, $u, $this->checks[$driverId] ?? []), 'Driver approved');

@@ -82,6 +82,7 @@ class DemoSeeder extends Seeder
         $this->extras();
         $this->samplePolicies();
         $this->sampleCustomers();
+        $this->sampleIdDetails();
         $this->sampleAgreements();
         $this->sampleInspections();
         $this->samplePayments();
@@ -103,7 +104,7 @@ class DemoSeeder extends Seeder
             return;
         }
         $make = function (string $first, string $last, string $email, string $phone, string $unit, CarbonInterface $pickup, CarbonInterface $return, array $extra = []) {
-            $customer = Customer::create(['first_name' => $first, 'last_name' => $last, 'email' => $email, 'phone' => $phone, 'city' => 'Fort Walton Beach', 'state' => 'FL', 'zip' => '32548']);
+            $customer = Customer::create(['first_name' => $first, 'last_name' => $last, 'email' => $email, 'phone' => $phone, 'address_line1' => '100 Sample St', 'city' => 'Fort Walton Beach', 'state' => 'FL', 'zip' => '32548']);
             $car = Vehicle::where('unit_number', $unit)->firstOrFail();
             $days = max(1, (int) ceil($pickup->diffInHours($return) / 24));
             $total = $car->vehicleClass->daily_rate_cents * $days;
@@ -193,7 +194,7 @@ class DemoSeeder extends Seeder
 
         // Lena: cancelled a week out, refund to send (amount typed by staff: rule 23 is not approved).
         $lena = Customer::firstOrCreate(['email' => 'lena.gray@example.com'], ['first_name' => 'Lena', 'last_name' => 'Gray', 'phone' => '(850) 555-0144',
-            'city' => 'Destin', 'state' => 'FL', 'zip' => '32541']);
+            'address_line1' => '55 Example Blvd', 'city' => 'Destin', 'state' => 'FL', 'zip' => '32541']);
         $class = VehicleClass::query()->where('slug', 'sedan')->first() ?? VehicleClass::query()->firstOrFail();
         $pickup = now()->addDays(9)->setTime(10, 0);
         $cancelled = Reservation::factory()->create([
@@ -229,7 +230,7 @@ class DemoSeeder extends Seeder
         ];
         foreach ($people as $i => [$first, $last, $email, $phone, $slug, $inDays, $status, $dob]) {
             $customer = Customer::create(['first_name' => $first, 'last_name' => $last, 'email' => $email, 'phone' => $phone,
-                'city' => 'Fort Walton Beach', 'state' => 'FL', 'zip' => '32548', 'notes' => $i === 0 ? 'Asked for a child seat by phone. Wants an early pickup if the car is ready.' : null]);
+                'address_line1' => (200 + $i * 12).' Example Ave', 'city' => 'Fort Walton Beach', 'state' => 'FL', 'zip' => '32548', 'notes' => $i === 0 ? 'Asked for a child seat by phone. Wants an early pickup if the car is ready.' : null]);
             $pickup = now()->addDays($inDays)->setTime(13, 30);
             $class = VehicleClass::query()->findOrFail((int) ($classes[$slug] ?? $classes->first()));
             $subtotal = $class->daily_rate_cents * 4;
@@ -252,6 +253,13 @@ class DemoSeeder extends Seeder
      * Agreements in each state the list shows: not sent (Priya), sent and opened but not
      * signed (Marcus), signed online with a drawn sample signature (Dana).
      */
+    /** Fictional home addresses and license numbers, so the demo agreement shows every field. */
+    private function sampleIdDetails(): void
+    {
+        Customer::query()->whereNull('address_line1')->each(fn (Customer $c) => $c->update(['address_line1' => (300 + $c->id).' Sample Rd']));
+        Driver::query()->whereNull('license_number')->each(fn (Driver $d) => $d->setLicenseNumber(sprintf('D000-000-00-%03d-0', $d->id)));
+    }
+
     private function sampleAgreements(): void
     {
         if (Agreement::query()->exists()) {

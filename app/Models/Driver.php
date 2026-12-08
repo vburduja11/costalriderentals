@@ -102,6 +102,16 @@ class Driver extends Model
         return $this->license_number ? '•••• '.mb_substr($this->license_number, -4) : null;
     }
 
+    /** Staff type the number from the license; stored encrypted, with a hash for look-ups. */
+    public function setLicenseNumber(?string $number): void
+    {
+        $clean = $number === null ? '' : mb_strtoupper(trim(preg_replace('/\s+/', ' ', $number) ?? ''));
+        $this->forceFill([
+            'license_number' => $clean === '' ? null : $clean,
+            'license_number_hash' => $clean === '' ? null : self::licenseHash($clean),
+        ])->save();
+    }
+
     public static function licenseHash(string $number): string
     {
         return hash_hmac('sha256', mb_strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $number) ?? ''), (string) config('app.key'));

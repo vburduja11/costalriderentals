@@ -65,7 +65,7 @@
         <tr><td>{!! $cell('First name', $r['first_name'], $verified($r['verified'])) !!}</td><td>{!! $cell('Last name', $r['last_name'], $verified($r['verified'])) !!}</td></tr>
         <tr><td colspan="2">{!! $cell('Home address', $r['address']) !!}</td></tr>
         <tr><td>{!! $cell('City', $r['city']) !!}</td><td>{!! $cell('State', $r['state']) !!} &nbsp; {!! $cell('ZIP', $r['zip']) !!}</td></tr>
-        <tr><td>{!! $cell('Home phone', $r['phone']) !!}</td><td>{!! $cell('Date of birth', $r['dob'], $verified($r['verified'])) !!}</td></tr>
+        <tr><td>{!! $cell('Home phone', $r['phone']) !!}</td><td>{!! $cell('Date of birth', trim(($r['dob'] ?? '').(! empty($r['age_note']) ? ' · '.$r['age_note'] : ''), ' ·'), $verified($r['verified'])) !!}</td></tr>
         <tr><td>{!! $cell('Driver’s license #', $r['license'], $verified($r['verified'])) !!}</td><td>{!! $cell('License state', $r['license_state']) !!} &nbsp; {!! $cell('Expires', $r['license_expires']) !!}</td></tr>
     </table>
 
@@ -143,7 +143,7 @@
     @else
         <table class="grid">
             @foreach ($data['drivers'] as $d)
-                <tr><td colspan="2">{!! $cell('Name', $d['name'], $verified($d['verified'])) !!} · DOB {{ $d['dob'] }}</td></tr>
+                <tr><td colspan="2">{!! $cell('Name', $d['name'], $verified($d['verified'])) !!} · DOB {{ $d['dob'] ?? '—' }}</td></tr>
                 <tr><td>{!! $cell('License #', $d['license']) !!}</td><td>{!! $cell('Expires', $d['expires']) !!}</td></tr>
             @endforeach
         </table>

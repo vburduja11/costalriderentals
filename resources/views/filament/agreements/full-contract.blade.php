@@ -45,7 +45,7 @@
                     <x-agreement.field label="City" :value="$r['city']" />
                     <x-agreement.field label="State" :value="$r['state']" />
                     <x-agreement.field label="ZIP code" :value="$r['zip']" />
-                    <x-agreement.field label="Date of birth" :value="$r['dob'] ?? 'Hidden'" :verified="$r['verified']" locked />
+                    <x-agreement.field label="Date of birth" :value="$r['dob'] ?? null" :verified="$r['verified']" locked />
                     <x-agreement.field label="Driver’s license #" :value="$r['license']" :verified="$r['verified']" locked />
                     <x-agreement.field label="License state" :value="$r['license_state']" :verified="$r['verified']" />
                     <x-agreement.field label="License expires" :value="$r['license_expires']" :verified="$r['verified']" />

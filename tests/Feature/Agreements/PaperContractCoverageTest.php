@@ -3,6 +3,7 @@
 use App\Domain\Agreements\Actions\PrepareAgreement;
 use App\Domain\Agreements\Actions\SignAgreement;
 use App\Domain\Agreements\AgreementPdf;
+use App\Domain\Agreements\AgreementSnapshot;
 use App\Enums\SignatureChannel;
 use App\Enums\StaffRole;
 use App\Models\Agreement;
@@ -34,6 +35,7 @@ beforeEach(function () {
         'referred_by' => 'A friend', 'insurance_company' => 'Sample Mutual', 'insurance_policy_number' => 'POL-12346517',
         'insurance_agent' => 'Pat Agent', 'insurance_phone' => '(800) 555-0110',
     ]);
+    $reservation->drivers()->firstOrFail()->setLicenseNumber('s123-456-78-901-0'); // fictional
     $clerk = User::factory()->withRole(StaffRole::CounterStaff)->withAppMfa()->create(['name' => 'Sarah T.']);
     $agreement = app(PrepareAgreement::class)->run($reservation, $clerk);
     app(SignAgreement::class)->run($agreement, fullCapture(), SignatureChannel::IpadCounter, $clerk);
@@ -53,9 +55,9 @@ it('prints paper item :dataset on the agreement', function (array $needles) {
     '1 rentor header' => [['Rentor: Destiny Car Sales, Inc.', '43 Beal Pkwy SE', '(850) 428-4206']],
     '2 no driver under (minimum age)' => [['No driver under', 'Needs client approval']],
     '3 renter name and home address' => [['First name', 'Jordan', 'Last name', 'Sample', 'Home address', '12 Sample Lane', 'City', 'ZIP', 'Home phone']],
-    '4 license, DOB, verified' => [['Driver’s license #', 'License state', 'Expires', 'Date of birth', 'Hidden']],
+    '4 license, DOB, verified' => [['Driver’s license #', 'License state', 'Expires', 'Date of birth', 'S123-456-78-901-0']],
     '5 local contact, employer, referral' => [['Casey Sample', 'Example Co.', 'Analyst', '1 Example Plaza', '(850) 555-0122', 'Referred by', 'A friend']],
-    '6 renter insurance' => [['Sample Mutual', '•••• 6517', 'Pat Agent', '(800) 555-0110']],
+    '6 renter insurance' => [['Sample Mutual', 'POL-12346517', 'Pat Agent', '(800) 555-0110']],
     '7 additional drivers or NONE' => [['Additional drivers', 'NONE', 'Fee for each extra driver']],
     '8 vehicle' => [[fn ($t) => $t->vehicle->unit_number, fn ($t) => $t->vehicle->vin, fn ($t) => $t->vehicle->plate, 'Year / make', 'Model / color', '1,350 lbs']],
     '9 date and time out, date due' => [['Date and time out', 'Date due (contract expires)']],
@@ -97,14 +99,12 @@ it('initials every term and shows the signature record', function () {
         ->toContain('data:image/png;base64,');
 });
 
-it('never prints the full license number, birth date or policy number', function () {
+it('prints the full license number, birth date and policy number, as the paper form does', function () {
     $driver = $this->agreement->reservation->drivers->first();
+    $driver->update(['date_of_birth' => '1990-04-02']);
+    $data = app(AgreementSnapshot::class)->build($this->agreement->reservation->refresh(), $this->agreement->version);
 
-    $driver->update(['license_number' => 'S123-456-78-901-0', 'date_of_birth' => '1990-04-02']);
-    $html = view('pdf.agreement', app(AgreementPdf::class)->viewData($this->agreement->refresh()))->render();
-
-    expect($html)->not->toContain('S123-456-78-901-0')
-        ->not->toContain('1990-04-02')
-        ->not->toContain('Apr 2, 1990')
-        ->not->toContain('POL-12346517');
+    expect($data['renter'])->toMatchArray(['dob' => '04/02/1990', 'license' => 'S123-456-78-901-0'])
+        ->and($data['insurance']['policy'])->toBe('POL-12346517')
+        ->and($this->html)->toContain('S123-456-78-901-0')->toContain('POL-12346517');
 });

@@ -112,6 +112,12 @@ class CreateReservation extends Page
                 TextInput::make('email')->label('Email')->email()->required()->maxLength(190),
                 TextInput::make('phone')->label('Mobile')->tel()->required()->maxLength(30),
                 DatePicker::make('dob')->label('Date of birth')->required()->live(onBlur: true)->before('today'),
+                TextInput::make('address_line1')->label('Home address')->required()->maxLength(160)->columnSpanFull(),
+                TextInput::make('city')->label('City')->required()->maxLength(80),
+                Grid::make(2)->schema([
+                    TextInput::make('region')->label('State')->required()->maxLength(40)->default('FL'),
+                    TextInput::make('zip')->label('ZIP')->required()->maxLength(10),
+                ]),
                 TextInput::make('license_region')->label('License state or country')->required()->maxLength(80)->default('Florida, United States'),
                 DatePicker::make('license_expires')->label('License expires')->required()->after('today'),
             ]),

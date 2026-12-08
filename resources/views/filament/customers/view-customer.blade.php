@@ -61,6 +61,35 @@
                             @endforeach
                         </div>
 
+                        {{-- Date of birth and license number: hidden until asked, every look logged --}}
+                        <div class="crr-id-details" x-data="{ shown: null, left: 0, timer: null, editing: false, number: '',
+                                async show() { this.shown = await $wire.revealDetails({{ $driver->id }}); this.left = 30; clearInterval(this.timer);
+                                    this.timer = setInterval(() => { if (--this.left <= 0) { this.shown = null; clearInterval(this.timer) } }, 1000) } }"
+                             data-test="id-details-{{ $driver->id }}">
+                            <dl class="crr-id-details__list">
+                                <div><dt>Date of birth</dt><dd x-text="shown ? (shown.dob ?? '—') : '{{ $driver->birthDate() ? '••/••/••••' : '—' }}'">{{ $driver->birthDate() ? '••/••/••••' : '—' }}</dd></div>
+                                <div><dt>License number</dt><dd x-text="shown ? (shown.license ?? 'Not entered') : '{{ $driver->maskedLicenseNumber() ?? 'Not entered' }}'">{{ $driver->maskedLicenseNumber() ?? 'Not entered' }}</dd></div>
+                                <div><dt>Issued by</dt><dd>{{ $driver->license_state ?? '—' }}</dd></div>
+                            </dl>
+                            @if ($canReview)
+                                <div class="crr-id-details__actions">
+                                    <button type="button" class="crr-license__show" x-show="! shown" x-on:click="show()" data-test="reveal-details-{{ $driver->id }}">
+                                        <x-filament::icon icon="heroicon-o-eye" />Show for 30 sec
+                                    </button>
+                                    <span x-show="shown" x-cloak class="crr-license__timer" x-text="`Hides in ${left}s`"></span>
+                                    <button type="button" class="crr-license__show" x-show="! editing" x-on:click="editing = true" data-test="edit-license-{{ $driver->id }}">
+                                        <x-filament::icon icon="heroicon-o-pencil-square" />{{ $driver->license_number ? 'Change license number' : 'Enter license number' }}
+                                    </button>
+                                </div>
+                                <form x-show="editing" x-cloak class="crr-id-details__form" x-on:submit.prevent="$wire.saveLicenseNumber({{ $driver->id }}, number).then(() => { editing = false; number = '' })">
+                                    <label for="dl-{{ $driver->id }}" class="crr-checks__sub">License number, as printed on the card</label>
+                                    <input id="dl-{{ $driver->id }}" x-model="number" type="text" autocomplete="off" maxlength="25" class="crr-input" data-test="license-number-{{ $driver->id }}">
+                                    <button type="submit" class="fi-btn crr-btn crr-btn--primary" data-test="save-license-{{ $driver->id }}">Save</button>
+                                    <button type="button" class="fi-btn crr-btn" x-on:click="editing = false">Cancel</button>
+                                </form>
+                            @endif
+                        </div>
+
                         {{-- Checks (Figma 172:8301) --}}
                         <ul class="crr-checks">
                             <li>
