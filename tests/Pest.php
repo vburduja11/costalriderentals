@@ -1,28 +1,39 @@
 <?php
 
+use App\Domain\Agreements\Actions\PrepareAgreement;
+use App\Domain\Agreements\Actions\SignAgreement;
 use App\Domain\Agreements\DefaultTerms;
 use App\Domain\Agreements\SignatureCapture;
 use App\Domain\Booking\Actions\PlaceHold;
 use App\Domain\Booking\TripWindow;
 use App\Domain\Drivers\LicenseVault;
+use App\Domain\Inspections\Actions\CompleteInspection;
+use App\Domain\Inspections\Actions\RecordInspectionStep;
+use App\Domain\Inspections\Actions\StartInspection;
 use App\Domain\Payments\Actions\StartBookingPayment;
 use App\Domain\Payments\Gateway\FakePaymentGateway;
 use App\Domain\Payments\Gateway\PaymentGateway;
 use App\Domain\Settings\SettingStatus;
 use App\Enums\AddonPricingModel;
+use App\Enums\DriverApprovalStatus;
+use App\Enums\InspectionType;
 use App\Enums\LicenseSide;
 use App\Enums\LocationFeeType;
 use App\Enums\LocationType;
 use App\Enums\PaymentPlan;
 use App\Enums\PaymentStatus;
+use App\Enums\PhotoAngle;
 use App\Enums\ReservationStatus;
+use App\Enums\SignatureChannel;
 use App\Models\Addon;
 use App\Models\AddonUnit;
+use App\Models\Inspection;
 use App\Models\Location;
 use App\Models\Reservation;
 use App\Models\ReservationHold;
 use App\Models\Setting;
 use App\Models\TaxRate;
+use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\VehicleClass;
 use App\Models\ZipCode;
@@ -240,4 +251,49 @@ function fullCapture(array $overrides = []): SignatureCapture
         'userAgent' => 'Pest',
         'deviceLabel' => 'Counter iPad',
     ], $overrides));
+}
+
+/** A JPEG as the iPad camera would send it. */
+function carPhotoBytes(string $color = '#9fb4c2'): string
+{
+    return (string) ImageManager::gd()->create(800, 520)->fill($color)->toJpeg(80);
+}
+
+/** Paid booking with a car assigned, the driver approved and the agreement signed: ready for the keys. */
+function readyForPickup(array $fleet, User $clerk): Reservation
+{
+    $reservation = confirmedBooking($fleet);
+    $vehicle = Vehicle::query()->where('vehicle_class_id', $reservation->vehicle_class_id)->firstOrFail();
+    $vehicle->update(['odometer' => 27_100]);
+    $reservation->update(['vehicle_id' => $vehicle->id]);
+    $reservation->drivers()->each(fn ($d) => $d->update(['approval_status' => DriverApprovalStatus::Approved]));
+    $agreement = app(PrepareAgreement::class)->run($reservation, $clerk);
+    app(SignAgreement::class)->run($agreement, fullCapture(), SignatureChannel::IpadCounter, $clerk);
+
+    return $reservation->refresh();
+}
+
+/** Runs all 5 steps of an inspection on the domain actions. */
+function runInspection(Reservation $reservation, InspectionType $type, User $clerk, int $odometer, int $fuel, ?callable $damageStep = null): Inspection
+{
+    $steps = app(RecordInspectionStep::class);
+    $inspection = app(StartInspection::class)->run($reservation, $type, $clerk);
+    foreach (PhotoAngle::required() as $angle) {
+        $steps->addPhoto($inspection, $angle, carPhotoBytes());
+    }
+    $steps->photosDone($inspection);
+    $steps->milesAndFuel($inspection, $odometer, $fuel);
+    $steps->checks($inspection, true);
+    if ($damageStep) {
+        $damageStep($steps, $inspection);
+    } else {
+        if ($inspection->isReturn()) {
+            foreach (PhotoAngle::required() as $angle) {
+                $steps->compare($inspection, $angle, 'same');
+            }
+        }
+        $steps->damageDone($inspection, true);
+    }
+
+    return app(CompleteInspection::class)->run($inspection->refresh(), 'Jordan Sample', signaturePng(), $clerk, '203.0.113.9', 'Pest');
 }

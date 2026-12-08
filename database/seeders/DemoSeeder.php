@@ -6,16 +6,23 @@ use App\Domain\Agreements\Actions\PrepareAgreement;
 use App\Domain\Agreements\Actions\SignAgreement;
 use App\Domain\Agreements\SignatureCapture;
 use App\Domain\Drivers\LicenseVault;
+use App\Domain\Inspections\Actions\CompleteInspection;
+use App\Domain\Inspections\Actions\RecordInspectionStep;
+use App\Domain\Inspections\Actions\ScheduleInspection;
+use App\Domain\Inspections\Actions\StartInspection;
 use App\Domain\Settings\Policy;
 use App\Domain\Settings\SettingStatus;
 use App\Enums\AddonPricingModel;
 use App\Enums\AddonUnitStatus;
 use App\Enums\DriverApprovalStatus;
 use App\Enums\FeePer;
+use App\Enums\InspectionType;
 use App\Enums\LicenseSide;
 use App\Enums\LocationFeeType;
 use App\Enums\LocationType;
+use App\Enums\PhotoAngle;
 use App\Enums\SignatureChannel;
+use App\Enums\StaffRole;
 use App\Enums\VehicleCostType;
 use App\Enums\VehicleStatus;
 use App\Models\Addon;
@@ -25,16 +32,22 @@ use App\Models\Customer;
 use App\Models\DeliveryZone;
 use App\Models\Driver;
 use App\Models\Fee;
+use App\Models\Inspection;
 use App\Models\Location;
 use App\Models\NumberSequence;
 use App\Models\Reservation;
 use App\Models\Setting;
 use App\Models\TaxRate;
+use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\VehicleClass;
 use App\Models\ZipCode;
 use App\Support\Images\WebpImage;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Intervention\Image\ImageManager;
 use RuntimeException;
 
@@ -59,6 +72,7 @@ class DemoSeeder extends Seeder
         $this->samplePolicies();
         $this->sampleCustomers();
         $this->sampleAgreements();
+        $this->sampleInspections();
     }
 
     /**
@@ -125,17 +139,7 @@ class DemoSeeder extends Seeder
     {
         $agreement->update(['sent_via' => 'email', 'sent_at' => now()->subHours(22)]);
         $template = $agreement->template;
-        $img = imagecreatetruecolor(600, 200);
-        imagesavealpha($img, true);
-        imagefill($img, 0, 0, (int) imagecolorallocatealpha($img, 255, 255, 255, 127));
-        $ink = (int) imagecolorallocate($img, 11, 27, 51);
-        imagesetthickness($img, 4);
-        for ($x = 40; $x < 520; $x += 12) {
-            imageline($img, $x, 110 + (int) (28 * sin($x / 22)), $x + 12, 110 + (int) (28 * sin(($x + 12) / 22)), $ink);
-        }
-        ob_start();
-        imagepng($img);
-        $png = 'data:image/png;base64,'.base64_encode((string) ob_get_clean());
+        $png = $this->sampleSignature();
 
         app(SignAgreement::class)->run($agreement, new SignatureCapture(
             signerName: $customer->fullName(),
@@ -146,6 +150,97 @@ class DemoSeeder extends Seeder
             ip: '203.0.113.20',
             userAgent: 'Sample data',
         ), SignatureChannel::Online);
+    }
+
+    /**
+     * Inspections in each state the list shows: pickups to do (Priya gets a car so it can be
+     * started), and a finished earlier trip of Dana's with a new scratch ("Damage to review").
+     * Photos reuse the fleet pictures. Signed by a sample staff member who can not log in.
+     */
+    private function sampleInspections(): void
+    {
+        if (Inspection::query()->exists()) {
+            return;
+        }
+        config(['queue.default' => 'sync']);
+        $schedule = app(ScheduleInspection::class);
+        $customers = Customer::whereIn('email', ['priya.n@example.com', 'marcus.lee@example.com', 'dana.w@example.com'])->get()->keyBy('email');
+        foreach ($customers as $customer) {
+            $schedule->run($customer->reservations()->firstOrFail(), InspectionType::Pickup);
+        }
+        $priya = $customers['priya.n@example.com']->reservations()->firstOrFail();
+        $priya->update(['vehicle_id' => Vehicle::where('vehicle_class_id', $priya->vehicle_class_id)->where('status', VehicleStatus::Available)->value('id')]);
+        $priya->inspection(InspectionType::Pickup)?->update(['vehicle_id' => $priya->vehicle_id]);
+
+        $this->call(RolesAndPermissionsSeeder::class); // idempotent: the sample staff member needs a role
+        $staff = User::firstOrCreate(['email' => 'mike.d@example.com'], ['name' => 'Mike D.', 'password' => Str::password(40), 'is_active' => false]);
+        $staff->assignRole(StaffRole::CounterStaff->value);
+
+        // Dana's earlier trip: out three days ago, back this morning with a scratch.
+        $dana = $customers['dana.w@example.com'];
+        $vehicle = Vehicle::where('status', VehicleStatus::Available)->whereHas('photos')->firstOrFail();
+        $class = $vehicle->vehicleClass;
+        $pickupAt = now()->subDays(3)->setTime(9, 0);
+        $trip = Reservation::factory()->create([
+            'number' => 'CR-'.NumberSequence::take('reservation', null, 10001), 'customer_id' => $dana->id,
+            'vehicle_class_id' => $class->id, 'vehicle_id' => $vehicle->id, 'pickup_at' => $pickupAt, 'return_at' => now()->setTime(9, 0),
+            'billable_days' => 3, 'daily_rate_cents' => $class->daily_rate_cents, 'subtotal_cents' => $class->daily_rate_cents * 3,
+            'total_cents' => $class->daily_rate_cents * 3, 'paid_cents' => $class->daily_rate_cents * 3, 'balance_cents' => 0, 'confirmed_at' => $pickupAt->copy()->subDays(5),
+        ]);
+        $trip->drivers()->attach($dana->drivers()->firstOrFail()->id, ['role' => 'primary', 'fee_cents' => 0]);
+        $this->signSample(app(PrepareAgreement::class)->run($trip), $dana);
+
+        $photo = (string) Storage::disk('public')->get($vehicle->photos()->firstOrFail()->path);
+        $frozen = Carbon::getTestNow();
+        $steps = app(RecordInspectionStep::class);
+        foreach ([InspectionType::Pickup, InspectionType::Return] as $type) {
+            $this->travelTo($type === InspectionType::Pickup ? $pickupAt : now()->setTime(8, 40));
+            $inspection = app(StartInspection::class)->run($trip->refresh(), $type, $staff);
+            foreach (PhotoAngle::required() as $angle) {
+                $steps->addPhoto($inspection, $angle, $photo);
+            }
+            $steps->photosDone($inspection);
+            $steps->milesAndFuel($inspection, $vehicle->odometer + ($type === InspectionType::Pickup ? 0 : 412), $type === InspectionType::Pickup ? 8 : 6);
+            $steps->checks($inspection, true);
+            if ($type === InspectionType::Return) {
+                foreach (PhotoAngle::required() as $angle) {
+                    $steps->compare($inspection, $angle, $angle === PhotoAngle::PassengerSide ? 'new_damage' : 'same');
+                }
+                $steps->addDamage($inspection, 'right', 48, 78, 'scratch', 'About 4 in. on the passenger door', $photo);
+            }
+            $steps->damageDone($inspection, true);
+            app(CompleteInspection::class)->run($inspection->refresh(), $dana->fullName(), $this->sampleSignature(), $staff, '203.0.113.20', 'Sample data');
+            $this->travelBack($frozen);
+        }
+    }
+
+    private function travelTo(\DateTimeInterface $at): void
+    {
+        Carbon::setTestNow($at);
+        CarbonImmutable::setTestNow($at);
+    }
+
+    private function travelBack(?\DateTimeInterface $frozen): void
+    {
+        Carbon::setTestNow($frozen);
+        CarbonImmutable::setTestNow($frozen);
+    }
+
+    /** A drawn wavy line, clearly not anyone's real signature. */
+    private function sampleSignature(): string
+    {
+        $img = imagecreatetruecolor(600, 200);
+        imagesavealpha($img, true);
+        imagefill($img, 0, 0, (int) imagecolorallocatealpha($img, 255, 255, 255, 127));
+        $ink = (int) imagecolorallocate($img, 11, 27, 51);
+        imagesetthickness($img, 4);
+        for ($x = 40; $x < 520; $x += 12) {
+            imageline($img, $x, 110 + (int) (28 * sin($x / 22)), $x + 12, 110 + (int) (28 * sin(($x + 12) / 22)), $ink);
+        }
+        ob_start();
+        imagepng($img);
+
+        return 'data:image/png;base64,'.base64_encode((string) ob_get_clean());
     }
 
     /** A drawn card clearly marked as a sample — never a real license. */

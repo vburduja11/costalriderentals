@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AgreementStatus;
+use App\Enums\InspectionType;
 use App\Enums\PaymentPlan;
 use App\Enums\ReservationSource;
 use App\Enums\ReservationStatus;
@@ -60,6 +61,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property-read Collection<int, ReservationLine> $lines
  * @property-read Collection<int, ReservationAddon> $addons
  * @property-read Collection<int, Agreement> $agreements
+ * @property-read Collection<int, Inspection> $inspections
  */
 class Reservation extends Model
 {
@@ -171,6 +173,17 @@ class Reservation extends Model
         $query->whereIn('status', ReservationStatus::blockingValues())
             ->where('pickup_at', '<', Carbon::instance($until)->addMinutes($bufferMinutes))
             ->where('return_at', '>', Carbon::instance($from)->subMinutes($bufferMinutes));
+    }
+
+    /** @return HasMany<Inspection, $this> */
+    public function inspections(): HasMany
+    {
+        return $this->hasMany(Inspection::class);
+    }
+
+    public function inspection(InspectionType $type): ?Inspection
+    {
+        return $this->inspections()->where('type', $type)->first();
     }
 
     /** @return HasMany<Agreement, $this> */

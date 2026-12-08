@@ -5,8 +5,10 @@ namespace App\Domain\Agreements;
 use App\Domain\Booking\LineKind;
 use App\Domain\Settings\Policy;
 use App\Enums\DriverApprovalStatus;
+use App\Enums\InspectionType;
 use App\Enums\PaymentStatus;
 use App\Models\Driver;
+use App\Models\Inspection;
 use App\Models\Reservation;
 use App\Models\ReservationLine;
 use App\Support\Money;
@@ -35,6 +37,12 @@ final class AgreementSnapshot
         $pickup = CarbonImmutable::instance($reservation->pickup_at)->tz($tz);
         $return = CarbonImmutable::instance($reservation->return_at)->tz($tz);
 
+        // Odometer and fuel come from the iPad inspections (paper item 10, 11).
+        $out = $reservation->inspection(InspectionType::Pickup);
+        $in = $reservation->inspection(InspectionType::Return);
+        $miles = fn (?Inspection $i) => $i?->odometer !== null ? number_format($i->odometer) : null;
+        $fuel = fn (?Inspection $i) => $i?->fuel_eighths !== null ? Inspection::fuelLabel($i->fuel_eighths) : null;
+
         $renterDriver = $reservation->drivers->first(fn (Driver $d) => $d->getRelationValue('pivot')?->getAttribute('role') === 'primary');
         $additional = $reservation->drivers->filter(fn (Driver $d) => $d->getRelationValue('pivot')?->getAttribute('role') !== 'primary')->values();
 
@@ -58,12 +66,12 @@ final class AgreementSnapshot
                 'return_place' => $reservation->returnPlace?->name,
             ],
             'mileage' => [
-                'odometer_out' => null, // written at pickup from the inspection (phase 8)
-                'odometer_in' => null,
+                'odometer_out' => $miles($out),
+                'odometer_in' => $miles($in),
                 'allowed' => $this->field(15, $reservation->miles_allowed !== null ? number_format($reservation->miles_allowed).' mi' : null),
                 'overage_per_mile' => $this->field(15, $this->money('trip.overage_fee_per_mile')),
             ],
-            'fuel' => ['out' => null, 'in' => null],
+            'fuel' => ['out' => $fuel($out), 'in' => $fuel($in)],
             'charges' => $this->charges($reservation),
             'card' => $this->card($reservation),
             'extension' => null,
@@ -82,7 +90,7 @@ final class AgreementSnapshot
     }
 
     /** @return array<string, mixed> */
-    private function business(): array
+    public function business(): array
     {
         $v = fn (string $k) => $this->value("business.{$k}");
 

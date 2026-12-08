@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Domain\Inspections\Actions;
+
+use App\Domain\Inspections\InspectionChecklist;
+use App\Enums\InspectionStatus;
+use App\Enums\InspectionType;
+use App\Enums\ReservationStatus;
+use App\Enums\StaffPermission;
+use App\Models\Inspection;
+use App\Models\Reservation;
+use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Opens (or resumes) the iPad inspection. Pickup needs a paid booking with a car assigned;
+ * return needs the car out with a finished pickup inspection to compare against.
+ */
+final class StartInspection
+{
+    public function __construct(private ScheduleInspection $schedule) {}
+
+    public function run(Reservation $reservation, InspectionType $type, User $staff): Inspection
+    {
+        if (! $staff->can(StaffPermission::ManageBookings->value)) {
+            throw new AuthorizationException('You can not run inspections.');
+        }
+        $fail = fn (string $m) => throw ValidationException::withMessages(['inspection' => $m]);
+
+        $existing = $reservation->inspection($type);
+        if ($existing?->isCompleted()) {
+            $fail("The {$type->value} inspection for this booking is already done.");
+        }
+        if ($existing?->status === InspectionStatus::InProgress) {
+            return $existing; // resume where they left off
+        }
+
+        match ($type) {
+            InspectionType::Pickup => $reservation->status === ReservationStatus::Confirmed || $fail('Only a paid, confirmed booking can be checked out.'),
+            InspectionType::Return => $reservation->status === ReservationStatus::CheckedOut || $fail('Only a car that is out with the renter can be checked in.'),
+        };
+        if ($reservation->vehicle_id === null) {
+            $fail('Assign a car to this booking first.');
+        }
+        if ($type === InspectionType::Return && ! $reservation->inspection(InspectionType::Pickup)?->isCompleted()) {
+            $fail('The pickup inspection was never finished, so there is nothing to compare with.');
+        }
+
+        InspectionChecklist::ensure();
+        $inspection = $existing ?? $this->schedule->run($reservation, $type);
+        $inspection->update([
+            'vehicle_id' => $reservation->vehicle_id, 'status' => InspectionStatus::InProgress,
+            'current_step' => 1, 'started_at' => now(), 'performed_by' => $staff->id,
+        ]);
+
+        return $inspection->refresh();
+    }
+}

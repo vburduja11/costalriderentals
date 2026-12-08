@@ -1,5 +1,6 @@
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
 @import '../../signing.css';
+@import '../../inspection.css';
 @import url('https://fonts.bunny.net/css?family=plus-jakarta-sans:600,700,800|lobster-two:700i&display=swap');
 
 @source '../../../../app/Filament/**/*';

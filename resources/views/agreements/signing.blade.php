@@ -84,7 +84,7 @@
                 <div class="crr-sign__acks">
                     @foreach ($terms['acknowledgements'] as $ack)
                         <label class="crr-sign__ack">
-                            <input type="checkbox" wire:model.live="acknowledged.{{ $ack['key'] }}" data-test="{{ $ack['key'] }}">
+                            <input type="checkbox" wire:model="acknowledged.{{ $ack['key'] }}" data-test="{{ $ack['key'] }}">
                             <span>{{ $ack['text'] }}</span>
                         </label>
                     @endforeach
@@ -92,25 +92,7 @@
                     <p class="crr-sign__law">{{ $terms['law_enforcement_notice'] }}</p>
                 </div>
                 <div class="crr-sign__panel">
-                    <div class="crr-sign__pad" wire:ignore x-data="{
-                            ctx: null, drawing: false, has: false,
-                            init() {
-                                const c = this.$refs.canvas, ratio = Math.max(window.devicePixelRatio || 1, 1);
-                                c.width = c.offsetWidth * ratio; c.height = c.offsetHeight * ratio;
-                                this.ctx = c.getContext('2d'); this.ctx.scale(ratio, ratio);
-                                this.ctx.lineWidth = 2.6; this.ctx.lineCap = 'round'; this.ctx.lineJoin = 'round'; this.ctx.strokeStyle = '#0b1b33';
-                            },
-                            point(e) { const b = this.$refs.canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; },
-                            down(e) { this.drawing = true; this.$refs.canvas.setPointerCapture(e.pointerId); const [x, y] = this.point(e); this.ctx.beginPath(); this.ctx.moveTo(x, y); },
-                            move(e) { if (! this.drawing) return; const [x, y] = this.point(e); this.ctx.lineTo(x, y); this.ctx.stroke(); this.has = true; },
-                            up() { if (! this.drawing) return; this.drawing = false; if (this.has) $wire.set('signature', this.$refs.canvas.toDataURL('image/png'), false); },
-                            clear() { this.ctx.clearRect(0, 0, this.$refs.canvas.width, this.$refs.canvas.height); this.has = false; $wire.set('signature', '', false); },
-                        }">
-                        <canvas x-ref="canvas" class="crr-sign__canvas" aria-label="Signature pad: sign with your finger or mouse" role="img" data-test="signature-pad"
-                            x-on:pointerdown.prevent="down($event)" x-on:pointermove.prevent="move($event)" x-on:pointerup="up()" x-on:pointerleave="up()"></canvas>
-                        <p class="crr-sign__pad-hint" x-show="! has">{{ $first }}, sign here</p>
-                        <button type="button" class="crr-sign__clear" x-show="has" x-on:click="clear()">Clear</button>
-                    </div>
+                    <x-signature-pad :hint="$first.', sign here'" />
                     @error('signature')<p class="crr-sign__field-error">{{ $message }}</p>@enderror
                     <label for="sign-name" class="crr-sign__label">Full name</label>
                     <input id="sign-name" type="text" wire:model="signerName" autocomplete="name" class="crr-sign__input" data-test="signer-name">

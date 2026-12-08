@@ -13,7 +13,7 @@ Plan: Notion "I10. Phased build plan". Each phase ends with passing tests and a 
 - [x] Site pages — About Us, FAQ, Contact (own pages), contact form via SMTP
 - [x] 6 Drivers and licenses — encrypted uploads, Customers list + Driver approval (Figma 172:7594 / 172:8064), 30-second reveal with view log, approve / new photo / reject emails, `licenses:purge` daily
 - [x] 7 Agreements and signatures — agreement made when a booking is paid; Agreements list / detail / simple contract / every-field view (Figma Operations); counter iPad signing (initial 10 terms, 4 acknowledgements, drawn signature, clerk added automatically); online signing from a signed email link (step 6 "Agreement"); 4-page PDF with content hash, kept privately; void and reissue (managers); email a copy. Paper items 1–36 covered by tests; 37–43 come with the Phase 8 inspection
-- [ ] 8 Inspections (iPad, 5 steps)
+- [x] 8 Inspections — pickup inspection put on the list when a booking is paid, return when the car goes out; Inspections list (Figma 167:6059) with To do today / Damage to review tabs; 5-step iPad wizard (photos, miles & fuel, quick check, damage, sign; resumes after closing); return step compares each photo with pickup (210:10952); office review with pickup vs return photos, damage charges and "Add these charges"; 2-page inspection PDF (paper page 3, items 37–43); car goes out only with a signed agreement and an approved driver; photos on the private disk behind 10-minute signed links. iPad browser test covers check-out and check-in
 - [ ] 9 Deposits and refunds
 - [ ] 10 Manage My Booking
 - [ ] 11 Admin operations
@@ -26,4 +26,6 @@ Plan: Notion "I10. Phased build plan". Each phase ends with passing tests and a 
 - "Back of license required" is enforced for licenses not issued in Florida (we can't detect a barcode). Confirm.
 - **Agreement wording needs the owner's lawyer.** The 10 terms are the short Figma summaries, marked "Needs client approval" and v2026.1. In production the PDF refuses to generate until the template and the money rules on it (taxes, deposit, fuel, mileage, late, damage) are approved. Send us the exact paper wording to put in.
 - **Rule 24 (when renters sign)** is not set yet. Until it is, both the emailed link and the counter iPad work. Choosing "at the counter" turns the link off.
-- The paper form's Maryland note is left off (Florida only). Odometer and fuel out show "Filled in at pickup" until the Phase 8 inspection.
+- The paper form's Maryland note is left off (Florida only). Odometer and fuel out now come from the pickup inspection.
+- **Return charges use rules 15–18.** Miles allowed, price per extra mile, refuel fee, late fee and the damage fee are not set yet, so the return review shows "Needs client approval" instead of an amount. Damage is charged from the repair cost staff type in. Return charges are not taxed for now: confirm whether Florida sales tax applies to fuel, mileage and damage charges.
+- Demo data adds a sample staff member "Mike D." (mike.d@example.com, inactive, can not log in) who signed the sample inspections.

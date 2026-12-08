@@ -28,6 +28,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string $model
  * @property string|null $trim
  * @property string $color
+ * @property string|null $body_type
  * @property int $seats
  * @property int $odometer
  * @property VehicleStatus $status

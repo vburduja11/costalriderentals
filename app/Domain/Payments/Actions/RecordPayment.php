@@ -5,7 +5,9 @@ namespace App\Domain\Payments\Actions;
 use App\Domain\Agreements\Actions\PrepareAgreement;
 use App\Domain\Booking\AvailabilityService;
 use App\Domain\Booking\TripWindow;
+use App\Domain\Inspections\Actions\ScheduleInspection;
 use App\Domain\Payments\Gateway\IntentData;
+use App\Enums\InspectionType;
 use App\Enums\PaymentStatus;
 use App\Enums\ReservationStatus;
 use App\Mail\BookingConfirmed;
@@ -108,6 +110,7 @@ final class RecordPayment
         if ($confirm) {
             // "Agreement created · from booking": ready to sign online or at the counter.
             app(PrepareAgreement::class)->run($reservation);
+            app(ScheduleInspection::class)->run($reservation, InspectionType::Pickup);
         }
 
         return $confirm;
