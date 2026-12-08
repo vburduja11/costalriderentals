@@ -38,3 +38,12 @@ it('opens the same check-out from the menu shortcut', function () {
         ->callAction('startPickup')
         ->assertRedirectContains('/run'); // straight into the pickup inspection, as from the next-step button
 });
+
+it('opens the full Record cash form from the menu, with its heading and save button', function () {
+    setPolicy(['money.cash_enabled' => true]);
+    $this->reservation->update(['balance_cents' => 10_000]);
+
+    Livewire::test(ViewReservation::class, ['record' => $this->reservation->id])
+        ->mountAction('recordCashShortcut')
+        ->assertMountedActionModalSee(['Record cash · balance $100.00', 'Save cash payment', 'Count the cash with the renter']);
+});

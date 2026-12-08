@@ -136,13 +136,14 @@ class ViewReservation extends Page
             Action::make('message')->label('Message')->icon(Heroicon::OutlinedPaperAirplane)->size(Size::Large)
                 ->extraAttributes(['class' => 'crr-btn crr-btn--secondary'])
                 ->visible($c !== null)->url('mailto:'.$c?->email.'?subject='.rawurlencode('Your booking '.$this->record->number)),
-            // The quick actions staff reach for most; each shows only when this booking allows it.
+            // The quick actions staff reach for most; each shows only when this booking allows it. The menu
+            // has its own copies (own names) so it never restyles the next-step buttons: Filament keeps one instance per name.
             ActionGroup::make([
                 $this->payHereAction(),
                 $this->payLinkAction(),
-                $this->shortcut('recordCash', 'recordCashShortcut', 'Record cash payment'),
-                $this->shortcut('checkOut', 'startPickup', 'Start pickup'),
-                $this->shortcut('checkIn', 'startReturn', 'Start return'),
+                $this->recordCashAction()->name('recordCashShortcut'),
+                $this->checkOutAction()->name('startPickup')->label('Start pickup'),
+                $this->checkInAction()->name('startReturn')->label('Start return'),
                 $this->refundAction(),
                 $this->cancelAction(),
             ])->label('Take action')->icon(Heroicon::OutlinedBolt)->button()->size(Size::Large)
@@ -158,18 +159,6 @@ class ViewReservation extends Page
             ])->label('Edit')->icon(Heroicon::OutlinedPencil)->button()->size(Size::Large)
                 ->extraAttributes(['class' => 'crr-btn crr-btn--secondary']),
         ];
-    }
-
-    /**
-     * A "Take action" menu entry that opens one of the next-step actions. A separate action, so the
-     * menu never restyles or renames the next-step button (Filament keeps one instance per name).
-     */
-    private function shortcut(string $target, string $name, string $label): Action
-    {
-        return Action::make($name)->label($label)
-            ->icon(fn () => $this->getAction($target)?->getIcon())
-            ->visible(fn (): bool => (bool) $this->getAction($target)?->isVisible())
-            ->action(fn () => $this->replaceMountedAction($target));
     }
 
     private function staff(): User
@@ -505,7 +494,7 @@ class ViewReservation extends Page
         return Action::make('money')->label('Open Payments & deposits')->icon(Heroicon::OutlinedCreditCard)->size(Size::Large)
             ->extraAttributes(['class' => 'crr-btn crr-btn--primary'])
             ->visible(fn () => (bool) auth()->user()?->can(StaffPermission::TakePayments->value))
-            ->url(fn () => PaymentResource::getUrl('index', ['tab' => 'all', 'tableSearch' => $this->record->number]));
+            ->url(fn () => PaymentResource::getUrl('index', ['tab' => 'all', 'search' => $this->record->number]));
     }
 
     // ── "Edit" menu ─────────────────────────────────────────────────
@@ -634,7 +623,7 @@ class ViewReservation extends Page
     {
         return Action::make('refund')->label('Refund')->icon(Heroicon::OutlinedArrowUturnLeft)
             ->visible(fn () => (bool) auth()->user()?->can(StaffPermission::ManageDepositsAndRefunds->value) && $this->record->paid_cents > $this->record->refunded_cents)
-            ->url(fn () => PaymentResource::getUrl('index', ['tab' => 'all', 'tableSearch' => $this->record->number]));
+            ->url(fn () => PaymentResource::getUrl('index', ['tab' => 'all', 'search' => $this->record->number]));
     }
 
     /** Documents › Email to renter: one PDF as an attachment. */
