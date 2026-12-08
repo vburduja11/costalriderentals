@@ -49,7 +49,7 @@ final class PlaceDepositHold
         $card = SavedCard::forDeposit($reservation);
         $customerId = $reservation->customer?->stripe_customer_id;
         if ($card === null || $customerId === null) {
-            throw ValidationException::withMessages(['deposit' => 'There is no saved card on this booking. Ask the renter to pay with a card first.']);
+            throw ValidationException::withMessages(['deposit' => 'There is no saved card for the deposit on this booking. Use “Use another card for the deposit” so the renter enters one on the iPad.']);
         }
 
         $attempt = $reservation->deposits()->count() + 1;
@@ -90,8 +90,8 @@ final class PlaceDepositHold
                 paymentMethodId: $card->stripe_payment_method_id,
             ));
         } catch (PaymentGatewayException $e) {
-            $payment->update(['status' => PaymentStatus::RequiresPaymentMethod, 'failure_code' => 'card_declined', 'failure_message' => mb_substr($e->getMessage(), 0, 250)]);
-            $deposit->update(['status' => DepositStatus::Failed, 'note' => 'The card declined the hold.']);
+            $payment->update(['status' => PaymentStatus::RequiresPaymentMethod, 'failure_code' => self::failureCode($e), 'failure_message' => mb_substr($e->getMessage(), 0, 250)]);
+            $deposit->update(['status' => DepositStatus::Failed, 'note' => self::reason($e)]);
 
             return $deposit->refresh();
         }
@@ -106,5 +106,22 @@ final class PlaceDepositHold
         ]);
 
         return app(SyncDeposit::class)->fromPayment($payment->refresh()) ?? $deposit->refresh();
+    }
+
+    /** Stripe's own words are for the log; this is what staff read. */
+    public static function reason(\Throwable $e): string
+    {
+        $m = strtolower($e->getMessage());
+
+        return match (true) {
+            str_contains($m, 'may not be used again'), str_contains($m, 'without customer attachment') => 'The booking card was not saved for later use, so Stripe won’t hold the deposit on it.',
+            str_contains($m, 'not eligible'), str_contains($m, 'not set up') => 'Stripe refused the hold because of the account setup, not the card.',
+            default => 'The card declined the hold.',
+        };
+    }
+
+    private static function failureCode(\Throwable $e): string
+    {
+        return self::reason($e) === 'The card declined the hold.' ? 'card_declined' : 'hold_not_possible';
     }
 }

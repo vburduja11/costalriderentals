@@ -58,7 +58,7 @@ final class StartDepositCard
         [$payment, $deposit] = DB::transaction(function () use ($reservation, $customer, $amount, $key, $staff, $active) {
             $payment = Payment::create([
                 'reservation_id' => $reservation->id, 'customer_id' => $customer->id, 'purpose' => PaymentPurpose::DepositHold,
-                'amount_cents' => $amount, 'capture_method' => 'manual', 'is_deposit_card' => true,
+                'amount_cents' => $amount, 'capture_method' => 'manual', 'is_deposit_card' => true, 'card_saved' => true,
                 'status' => PaymentStatus::RequiresPaymentMethod, 'idempotency_key' => $key, 'created_by' => $staff->id,
             ]);
             $deposit = Deposit::create([

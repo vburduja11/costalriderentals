@@ -24,6 +24,7 @@
                     <p class="mt-3 t-small text-ink-600">This is a hold, not a charge. {{ Money::format($payCents) }} is blocked on this card while you have the car and released after it comes back, unless charges are owed. The card must be in your name or a listed driver’s name.</p>
                 @endif
                 <button type="button" class="btn-primary mt-5 w-full" x-on:click="pay()" x-bind:disabled="! ready || busy" data-test="pay-now">{{ $isHold ? 'Hold '.Money::format($payCents) : 'Pay '.Money::format($payCents) }}</button>
+                @unless ($isHold)<p class="mt-3 t-caption text-ink-500">Your card is saved securely with Stripe for the security deposit and for charges permitted by your rental agreement. Any later charge is documented and shared with you first.</p>@endunless
                 <p class="mt-3 flex items-start gap-2 t-caption text-ink-500"><x-site.icon name="lock" class="size-4 text-teal-600" />{{ $isHold ? 'Card details go straight to Stripe. We never see the full number.' : 'Your booking changes only after the payment succeeds.' }}</p>
             </div>
         @elseif (in_array($panel, ['dates', 'extend'], true))

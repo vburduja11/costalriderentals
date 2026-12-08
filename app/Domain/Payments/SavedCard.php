@@ -14,6 +14,7 @@ final class SavedCard
     {
         return $reservation->payments()
             ->where('status', PaymentStatus::Succeeded)
+            ->where('card_saved', true) // Stripe refuses to reuse a card the payment didn't save
             ->whereNotNull('stripe_payment_method_id')
             ->latest('id')
             ->first();

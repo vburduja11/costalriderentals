@@ -53,7 +53,11 @@ final class StripePaymentGateway implements PaymentGateway
         }
         if ($request->manualCapture) {
             $params['capture_method'] = 'manual';
-            $params['payment_method_options'] = ['card' => ['request_extended_authorization' => 'if_available']];
+            // Holds past 7 days need extended authorization, which Stripe enables per account. Asking for
+            // it on an account without it fails the whole hold ("not eligible for the requested card features").
+            if (config('services.stripe.extended_authorization')) {
+                $params['payment_method_options'] = ['card' => ['request_extended_authorization' => 'if_available']];
+            }
         }
         if ($request->receiptEmail !== null) {
             $params['receipt_email'] = $request->receiptEmail;

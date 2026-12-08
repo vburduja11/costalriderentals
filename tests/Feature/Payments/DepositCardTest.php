@@ -4,8 +4,10 @@ use App\Domain\Deposits\Actions\PlaceDepositHold;
 use App\Domain\Deposits\Actions\SettleDeposit;
 use App\Domain\Inspections\Actions\ConfirmCardNames;
 use App\Domain\Inspections\Actions\StartInspection;
+use App\Domain\Manage\Actions\StartManagePayment;
 use App\Domain\Manage\BookingAccess;
 use App\Domain\Payments\Actions\StartDepositCard;
+use App\Domain\Payments\Gateway\PaymentGatewayException;
 use App\Enums\DepositStatus;
 use App\Enums\InspectionStatus;
 use App\Enums\InspectionType;
@@ -125,3 +127,27 @@ it('waits for the deposit card before the pickup, then asks for the card-name ti
     expect(app(StartInspection::class)->run($this->reservation->refresh(), InspectionType::Pickup, $this->clerk)->status)->toBe(InspectionStatus::InProgress)
         ->and(Deposit::where('status', DepositStatus::Held)->count())->toBe(1);
 });
+
+it('never puts the hold on a card the payment did not save, which Stripe refuses to reuse', function () {
+    $this->reservation->payments()->update(['card_saved' => false]);
+
+    expect(fn () => app(PlaceDepositHold::class)->run($this->reservation->refresh(), $this->manager))
+        ->toThrow(ValidationException::class, 'Use “Use another card for the deposit”');
+});
+
+it('saves the card when the renter pays from Manage booking, so the deposit can use it', function () {
+    $this->reservation->update(['balance_cents' => 5_000]);
+
+    $session = app(StartManagePayment::class)->forBalance($this->reservation->refresh());
+
+    expect($session->payment->card_saved)->toBeTrue()
+        ->and($this->gateway->requests[$session->payment->stripe_payment_intent_id]->saveCard)->toBeTrue();
+});
+
+it('tells staff when Stripe refuses the hold for a reason that is not the card', function (string $stripe, string $staff) {
+    expect(PlaceDepositHold::reason(new PaymentGatewayException($stripe)))->toBe($staff);
+})->with([
+    'unsaved card' => ['The provided PaymentMethod was previously used with a PaymentIntent without Customer attachment. It may not be used again.', 'The booking card was not saved for later use, so Stripe won’t hold the deposit on it.'],
+    'account features' => ['This account is not eligible for the requested card features.', 'Stripe refused the hold because of the account setup, not the card.'],
+    'real decline' => ['Your card was declined.', 'The card declined the hold.'],
+]);

@@ -30,6 +30,8 @@ return [
         'api_version' => '2026-11-18.endive',
         'webhook_tolerance' => 300,
         'allow_live' => (bool) env('STRIPE_ALLOW_LIVE', false),
+        // Only once Stripe has enabled extended authorization on the account (holds longer than 7 days).
+        'extended_authorization' => (bool) env('STRIPE_EXTENDED_AUTHORIZATION', false),
     ],
 
     'ses' => [

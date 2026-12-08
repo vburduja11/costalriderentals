@@ -100,6 +100,7 @@ final class StartBookingPayment
             'purpose' => PaymentPurpose::Booking,
             'amount_cents' => $due,
             'idempotency_key' => "res:{$reservation->id}:booking:{$attempt}",
+            'card_saved' => true,
         ]);
 
         $intent = $this->gateway->createIntent(new IntentRequest(

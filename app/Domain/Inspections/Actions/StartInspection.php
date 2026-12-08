@@ -76,7 +76,7 @@ final class StartInspection
             // Rule 9 "at pickup": the hold goes on before the walk-around; no car leaves without it.
             $deposit = $this->placeHold->run($reservation);
             if ($deposit->status === DepositStatus::Failed) {
-                $fail('The card declined the deposit hold. Ask the renter for another card before the car goes out.');
+                $fail(($deposit->note ?: 'The card declined the deposit hold.').' Use “Use another card for the deposit” so the renter enters a card on the iPad before the car goes out.');
             }
         }
 

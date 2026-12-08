@@ -36,6 +36,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property PaymentStatus $status
  * @property Carbon|null $capture_before
  * @property bool $extended_authorization
+ * @property bool $card_saved
  * @property string|null $failure_code
  * @property string|null $failure_message
  * @property string|null $receipt_number
@@ -66,6 +67,7 @@ class Payment extends Model
             'purpose' => PaymentPurpose::class,
             'method' => PaymentMethod::class,
             'is_deposit_card' => 'boolean',
+            'card_saved' => 'boolean',
             'voided_at' => 'datetime',
             'status' => PaymentStatus::class,
             'amount_cents' => 'integer',

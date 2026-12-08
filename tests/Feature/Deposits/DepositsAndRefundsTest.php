@@ -106,7 +106,7 @@ describe('deposit holds', function () {
 
         $this->gateway->declineNextSavedCard = true;
         expect(fn () => app(StartInspection::class)->run($this->reservation->refresh(), InspectionType::Pickup, $this->clerk))
-            ->toThrow(ValidationException::class, 'declined the deposit hold');
+            ->toThrow(ValidationException::class, 'The card declined the hold.');
 
         app(StartInspection::class)->run($this->reservation->refresh(), InspectionType::Pickup, $this->clerk);
         expect($this->reservation->activeDeposit()?->status)->toBe(DepositStatus::Held);

@@ -78,6 +78,7 @@ final class StartManagePayment
         $payment = Payment::create([
             'reservation_id' => $reservation->id, 'customer_id' => $customer->id, 'purpose' => $purpose,
             'amount_cents' => $amount, 'idempotency_key' => "res:{$reservation->id}:{$key}:{$attempt}",
+            'card_saved' => true,
         ]);
         $intent = $this->gateway->createIntent(new IntentRequest(
             amountCents: $amount,
@@ -85,7 +86,8 @@ final class StartManagePayment
             idempotencyKey: $payment->idempotency_key,
             description: $description,
             metadata: ['reservation' => $reservation->number, 'purpose' => $purpose->value, 'environment' => (string) app()->environment()],
-            saveCard: false,
+            // Saved to the renter's Stripe customer, so the same card can carry the deposit hold at pickup.
+            saveCard: true,
         ));
         $payment->update(['stripe_payment_intent_id' => $intent->id, 'status' => $intent->status]);
 
