@@ -137,14 +137,14 @@
     {{-- Navy wave strip --}}
     <div class="relative mt-6 lg:absolute lg:inset-x-0 lg:bottom-0 lg:mt-0 lg:h-[110px]">
         <img src="{{ asset('images/site/navy-wave.svg') }}" alt="" aria-hidden="true" class="absolute inset-0 -z-10 hidden size-full lg:block">
-        <div class="mx-auto flex max-w-[1440px] flex-col items-center gap-3 bg-navy-900 px-5 py-6 lg:h-full lg:flex-row lg:justify-between lg:bg-transparent lg:px-[24px] lg:pt-[34px] lg:pb-0">
+        <div class="mx-auto flex max-w-[1440px] flex-col items-center gap-3 bg-navy-900 px-5 py-6 lg:h-full lg:flex-row lg:justify-between lg:bg-transparent lg:px-[24px] lg:pt-[26px] lg:pb-0 min-[1400px]:pt-[34px]">
             <p class="flex items-center gap-4 bg-navy-900 text-white lg:gap-6">
                 <span class="hidden h-0.5 w-[70px] bg-white lg:block" aria-hidden="true"></span>
                 <x-site.icon name="pin" class="size-6 lg:size-8" />
-                <span class="font-display text-[18px] font-bold lg:text-[32px] lg:leading-10">{{ $site['address_line1'] }}, {{ $site['address_city'] }}, {{ $site['address_region'] }} {{ $site['address_zip'] }}</span>
+                <span class="font-display text-[18px] font-bold lg:text-[20px] lg:leading-7 xl:text-[24px] xl:leading-8 min-[1400px]:text-[32px] min-[1400px]:leading-10">{{ $site['address_line1'] }}, {{ $site['address_city'] }}, {{ $site['address_region'] }} {{ $site['address_zip'] }}</span>
                 <span class="hidden h-0.5 w-[70px] bg-white lg:block" aria-hidden="true"></span>
             </p>
-            <p class="relative -rotate-[7deg] text-center font-script text-[22px] leading-[28px] text-white lg:mr-6 lg:text-[28px] lg:leading-[34px]">
+            <p class="relative shrink-0 -rotate-[7deg] text-center font-script text-[22px] leading-[28px] whitespace-nowrap text-white lg:mr-6 lg:text-[22px] lg:leading-[28px] min-[1400px]:text-[28px] min-[1400px]:leading-[34px]">
                 Explore the Emerald Coast<br>with Confidence!
                 <img src="{{ asset('images/site/slogan-underline.svg') }}" alt="" aria-hidden="true" class="absolute -bottom-3 left-1/2 h-4 w-[220px] -translate-x-1/2">
             </p>
