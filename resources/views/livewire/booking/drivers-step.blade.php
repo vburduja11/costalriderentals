@@ -52,7 +52,7 @@
                     </div>
                     <div>
                         <label for="renter.license_region" class="field-label">License issuing state / country</label>
-                        <input id="renter.license_region" wire:model="renter.license_region" type="text" placeholder="Florida, United States" @class(['field', 'border-danger-700!' => $errors->has('renter.license_region')]) data-test="renter-license_region">
+                        <input id="renter.license_region" wire:model.blur="renter.license_region" type="text" placeholder="Florida, United States" @class(['field', 'border-danger-700!' => $errors->has('renter.license_region')]) data-test="renter-license_region">
                         @error('renter.license_region')<p class="field-error">{{ $message }}</p>@enderror
                     </div>
                     <div>
@@ -63,20 +63,21 @@
                 </div>
             </section>
 
-            {{-- License photos (Phase 6) --}}
+            {{-- License photos --}}
             <section class="mt-5 rounded-[20px] border border-ink-200 bg-white p-5 sm:p-6" aria-labelledby="photos-title">
                 <div class="flex flex-wrap items-start gap-3">
                     <span class="grid size-10 place-items-center rounded-xl bg-aqua-100 text-teal-600"><x-site.icon name="id-card" /></span>
-                    <div class="flex-1"><h2 id="photos-title" class="t-h3 text-[20px]">Driver’s license photos</h2><p class="t-small text-ink-500">Front is always required. Back is required for licenses issued outside Florida or with a barcode on the back.</p></div>
-                    <span class="pill bg-sand-100 text-warning-700"><span class="size-1.5 rounded-full bg-warning-700"></span>Verification pending</span>
+                    <div class="flex-1"><h2 id="photos-title" class="t-h3 text-[20px]">Driver’s license photos</h2><p class="t-small text-ink-500">Front is always required. Back is required for licenses issued outside Florida.</p></div>
+                    @if (isset($uploaded['renter']['front']))
+                        <span class="pill bg-aqua-100 text-teal-700"><span class="size-1.5 rounded-full bg-teal-600"></span>Uploaded · staff will verify</span>
+                    @else
+                        <span class="pill bg-sand-100 text-warning-700"><span class="size-1.5 rounded-full bg-warning-700"></span>Verification pending</span>
+                    @endif
                 </div>
-                <div class="mt-4 grid gap-3 sm:grid-cols-2">
-                    @foreach (['Front of license', 'Back of license'] as $side)
-                        <div class="grid h-36 place-items-center rounded-2xl border border-dashed border-ink-300 bg-ink-50 text-center">
-                            <div class="flex flex-col items-center gap-2 text-ink-500"><x-site.icon name="camera" class="size-6 text-teal-600" /><span class="t-label text-navy-900">{{ $side }}</span><span class="t-caption">Secure upload opens soon</span></div>
-                        </div>
-                    @endforeach
+                <div class="mt-4">
+                    <x-site.license-upload who="renter" :uploaded="$uploaded['renter'] ?? []" :needs-back="\App\Livewire\Booking\DriversStep::needsBack($renter['license_region'])" />
                 </div>
+                <p class="mt-3 flex items-center gap-2 t-caption text-ink-500"><x-site.icon name="info" class="size-4 text-teal-600" />Lay the card flat in good light so all four corners and the text are sharp. No glare.</p>
             </section>
 
             {{-- Protection + consent --}}
@@ -111,7 +112,7 @@
                 </div>
                 <div class="mt-4 space-y-4">
                     @foreach ($drivers as $i => $d)
-                        <fieldset class="rounded-2xl border border-ink-200 p-4" wire:key="driver-{{ $i }}">
+                        <fieldset class="rounded-2xl border border-ink-200 p-4" wire:key="driver-{{ $d['key'] }}">
                             <legend class="px-1 t-label">Driver {{ $i + 2 }}</legend>
                             <div class="grid gap-3 sm:grid-cols-2">
                                 @foreach ([['full_name', 'Full legal name', 'text'], ['dob', 'Date of birth', 'date'], ['email', 'Email (optional)', 'email'], ['license_region', 'License issuing state / country', 'text'], ['license_expires', 'License expiration date', 'date']] as [$key, $label, $type])
@@ -126,6 +127,8 @@
                                     <button type="button" wire:click="removeDriver({{ $i }})" class="t-label text-danger-700 hover:underline">Remove driver</button>
                                 </div>
                             </div>
+                            <p class="mt-4 mb-2 t-label">License photos</p>
+                            <x-site.license-upload :who="$d['key']" :uploaded="$uploaded[$d['key']] ?? []" :needs-back="\App\Livewire\Booking\DriversStep::needsBack($d['license_region'])" />
                         </fieldset>
                     @endforeach
                 </div>

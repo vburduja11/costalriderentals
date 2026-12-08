@@ -41,6 +41,12 @@ class Customer extends Model
         return "{$this->first_name} {$this->last_name}";
     }
 
+    /** @return HasMany<Driver, $this> */
+    public function drivers(): HasMany
+    {
+        return $this->hasMany(Driver::class);
+    }
+
     /** @return HasMany<Reservation, $this> */
     public function reservations(): HasMany
     {

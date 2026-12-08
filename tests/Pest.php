@@ -21,7 +21,9 @@ use Carbon\CarbonImmutable;
 use Database\Seeders\SettingsSeeder;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Testing\TestResponse;
+use Intervention\Image\ImageManager;
 use Tests\TestCase;
 
 /*
@@ -162,4 +164,14 @@ function stripeWebhook(string $type, array $object, ?string $eventId = null, ?st
         'CONTENT_TYPE' => 'application/json',
         'HTTP_STRIPE_SIGNATURE' => "t={$time},v1={$signature}",
     ], $payload);
+}
+
+/** A real (GD-drawn) photo, big enough to pass the license checks. */
+function licensePhoto(string $name = 'license.jpg', int $width = 1000, int $height = 630): UploadedFile
+{
+    // Tests travel in time; Livewire would otherwise treat the fresh upload as a day old and delete it.
+    config(['livewire.temporary_file_upload.cleanup' => false]);
+    $jpeg = (string) ImageManager::gd()->create($width, $height)->fill('#2a6f97')->toJpeg(80);
+
+    return UploadedFile::fake()->createWithContent($name, $jpeg);
 }

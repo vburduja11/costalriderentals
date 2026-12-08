@@ -12,12 +12,15 @@ use App\Domain\Payments\Gateway\PaymentGateway;
 use App\Domain\Payments\PaymentPlans;
 use App\Domain\Payments\PaymentSession;
 use App\Domain\Settings\Policy;
+use App\Enums\DriverApprovalStatus;
 use App\Enums\PaymentPlan;
 use App\Enums\PaymentPurpose;
 use App\Enums\PaymentStatus;
 use App\Enums\ReservationSource;
 use App\Enums\ReservationStatus;
 use App\Models\Customer;
+use App\Models\Driver;
+use App\Models\LicenseImage;
 use App\Models\NumberSequence;
 use App\Models\Payment;
 use App\Models\Reservation;
@@ -93,7 +96,9 @@ final class StartBookingPayment
                 throw new LogicException($quote->missing()[0] ?? 'Some prices are still to be confirmed.');
             }
 
-            $reservation = $this->createReservation($hold, $quote, $this->customerFor((array) $details['renter']), $plan, $smsOptIn, $minutes);
+            $customer = $this->customerFor((array) $details['renter']);
+            $reservation = $this->createReservation($hold, $quote, $customer, $plan, $smsOptIn, $minutes);
+            $this->attachDrivers($reservation, $hold, $customer, $quote);
             $hold->update(['reservation_id' => $reservation->id]);
 
             return $reservation;
@@ -183,6 +188,46 @@ final class StartBookingPayment
         }
 
         return $reservation->setRelation('customer', $customer);
+    }
+
+    /**
+     * One driver record per person on this booking, each waiting for staff approval, with the
+     * license photos from checkout moved onto it. Photos are kept for Policy 4 after the return.
+     */
+    private function attachDrivers(Reservation $reservation, ReservationHold $hold, Customer $customer, Quote $quote): void
+    {
+        $details = $hold->details ?? [];
+        $extra = array_values(array_filter((array) ($details['drivers'] ?? []), 'is_array'));
+        $feeLine = $quote->line(LineKind::AdditionalDriver);
+        $fee = $feeLine && $extra !== [] ? intdiv((int) $feeLine->amountCents, count($extra)) : 0;
+        $days = $this->policy->value('drivers.license_image_retention_days');
+        $purgeAfter = is_numeric($days) ? $reservation->return_at->addDays((int) $days) : null;
+
+        $people = [['renter', (array) $details['renter'], 'primary', $customer->id, 0]];
+        foreach ($extra as $d) {
+            $people[] = [(string) ($d['key'] ?? ''), $d, 'additional', null, $fee];
+        }
+
+        foreach ($people as [$slot, $person, $role, $customerId, $feeCents]) {
+            $name = preg_split('/\s+/', trim((string) ($person['full_name'] ?? ''))) ?: [];
+            $last = count($name) > 1 ? (string) array_pop($name) : '';
+            $driver = Driver::create([
+                'customer_id' => $customerId,
+                'first_name' => mb_substr(implode(' ', $name), 0, 80),
+                'last_name' => mb_substr($last, 0, 80),
+                'email' => ($person['email'] ?? '') !== '' ? mb_strtolower(trim((string) $person['email'])) : null,
+                'date_of_birth' => (string) ($person['dob'] ?? ''),
+                'license_state' => mb_substr(trim((string) ($person['license_region'] ?? '')), 0, 80) ?: null,
+                'license_expires_on' => ($person['license_expires'] ?? '') !== '' ? $person['license_expires'] : null,
+                'approval_status' => DriverApprovalStatus::Pending,
+            ]);
+            $reservation->drivers()->attach($driver->id, ['role' => $role, 'fee_cents' => $feeCents]);
+
+            if ($slot !== '') {
+                LicenseImage::where('reservation_hold_id', $hold->id)->where('slot', $slot)->whereNull('purged_at')
+                    ->update(['driver_id' => $driver->id, 'purge_after' => $purgeAfter]);
+            }
+        }
     }
 
     /** @return array<string, array{value: mixed, status: string}> the rules this booking was made under */

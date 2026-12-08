@@ -4,10 +4,12 @@ use App\Domain\Booking\HoldQuote;
 use App\Domain\Booking\LineKind;
 use App\Livewire\Booking\DriversStep;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
 beforeEach(function () {
+    Storage::fake('local');
     $this->fleet = siteFleet();
     $this->hold = ownedHold($this->fleet['sedan']);
 });
@@ -23,7 +25,7 @@ function fillRenter(Testable $page, array $overrides = []): Testable
         $page->set("renter.{$key}", $value);
     }
 
-    return $page->set('consent', true)->set('ageConfirmed', true);
+    return $page->set('photos.renter.front', licensePhoto())->set('consent', true)->set('ageConfirmed', true);
 }
 
 it('keeps the driver details encrypted on the hold and moves to review', function () {
@@ -67,7 +69,9 @@ it('adds additional drivers up to the limit and charges the fee', function () {
         ->assertHasErrors(['drivers'])
         ->assertCount('drivers', 1)
         ->set('drivers.0.full_name', 'Sam Sample')->set('drivers.0.dob', '1988-09-09')
-        ->set('drivers.0.license_region', 'Alabama')->set('drivers.0.license_expires', '2029-05-01')
+        ->set('drivers.0.license_region', 'Alabama')->set('drivers.0.license_expires', '2029-05-01');
+    $key = $page->get('drivers')[0]['key'];
+    $page->set("photos.{$key}.front", licensePhoto())->set("photos.{$key}.back", licensePhoto())
         ->call('save')
         ->assertHasNoErrors();
 

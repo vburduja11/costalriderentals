@@ -68,6 +68,11 @@ final class PolicyCatalog
                 key: 'system.checkout_hold_minutes', group: G::System, type: T::Duration, unit: 'minutes', max: 120,
                 label: 'How long a car is kept while a customer checks out', initialValue: 15,
             ),
+            // Spec I8 retention table: license photos uploaded at checkout that never became a booking.
+            new SettingDefinition(
+                key: 'system.abandoned_license_upload_days', group: G::System, type: T::Duration, unit: 'days', max: 90,
+                label: 'Delete license photos from unfinished checkouts after', initialValue: 7,
+            ),
         ];
     }
 

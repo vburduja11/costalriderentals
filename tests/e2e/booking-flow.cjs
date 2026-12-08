@@ -41,6 +41,9 @@ async function run(label, viewport, cls) {
     'renter-phone': '(850) 555-0100', 'renter-address_line1': '123 Example Street', 'renter-city': 'Fort Walton Beach',
     'renter-region': 'Florida', 'renter-zip': '32548', 'renter-license_region': 'Florida, United States', 'renter-license_expires': '2030-01-01' };
   for (const [k, v] of Object.entries(fields)) await page.locator(`[data-test=${k}]`).fill(v);
+  await page.locator('#upload-renter-front').setInputFiles(__dirname + '/fixtures/sample-license.jpg');
+  await page.getByText('Front of license uploaded').waitFor({ timeout: 20000 });
+  ok(`${label}: license photo uploads`, true);
   await page.locator('[data-test=consent]').check();
   await page.locator('[data-test=age-confirmed]').check();
   await shot('4-step3-drivers');

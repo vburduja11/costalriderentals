@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -127,6 +128,12 @@ class Reservation extends Model
     public function lines(): HasMany
     {
         return $this->hasMany(ReservationLine::class)->orderBy('sort');
+    }
+
+    /** @return BelongsToMany<Driver, $this> */
+    public function drivers(): BelongsToMany
+    {
+        return $this->belongsToMany(Driver::class, 'reservation_drivers')->withPivot(['role', 'fee_cents'])->withTimestamps();
     }
 
     /** @return HasMany<Payment, $this> */

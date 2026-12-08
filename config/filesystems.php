@@ -30,6 +30,13 @@ return [
 
     'disks' => [
 
+        // Livewire's test uploads (only defined under tests, so they survive between test requests).
+        ...(env('APP_ENV') === 'testing' ? ['tmp-for-tests' => [
+            'driver' => 'local',
+            'root' => storage_path('framework/testing/disks/tmp-for-tests'),
+            'throw' => false,
+        ]] : []),
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),

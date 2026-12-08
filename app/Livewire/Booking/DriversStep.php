@@ -4,22 +4,40 @@ namespace App\Livewire\Booking;
 
 use App\Domain\Booking\LineKind;
 use App\Domain\Booking\RentalRequirements;
+use App\Domain\Drivers\LicenseVault;
 use App\Domain\Settings\Policy;
+use App\Enums\LicenseSide;
 use App\Livewire\Booking\Concerns\ContinuesHold;
+use App\Models\LicenseImage;
 use App\Models\ReservationHold;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 use Throwable;
 
 /**
  * Booking step 3 — who's driving (Figma 83:3108). Details are kept encrypted on
- * the hold until the booking is paid. License photos arrive in Phase 6.
+ * the hold until the booking is paid. License photos go straight to the encrypted
+ * private store (LicenseVault) as soon as they are chosen.
  */
 class DriversStep extends Component
 {
-    use ContinuesHold;
+    use ContinuesHold, WithFileUploads;
+
+    /**
+     * Files being uploaded, keyed [slot][side]; emptied once stored.
+     *
+     * @var array<string, array<string, mixed>>
+     */
+    public array $photos = [];
 
     /** @var array<string, string> */
     public array $renter = [
@@ -43,6 +61,11 @@ class DriversStep extends Component
         $details = $hold->details ?? [];
         $this->renter = array_merge($this->renter, array_map('strval', array_filter((array) ($details['renter'] ?? []), 'is_scalar')));
         $this->drivers = array_values(array_map(fn ($d) => array_merge(self::blankDriver(), array_map('strval', array_filter((array) $d, 'is_scalar'))), (array) ($details['drivers'] ?? [])));
+        foreach ($this->drivers as $i => $d) {
+            if (! preg_match('/^[a-z0-9]{8}$/', $d['key'])) {
+                $this->drivers[$i]['key'] = self::newKey();
+            }
+        }
         $this->consent = (bool) ($details['consent'] ?? false);
         $this->ageConfirmed = (bool) ($details['age_confirmed'] ?? false);
     }
@@ -50,7 +73,82 @@ class DriversStep extends Component
     /** @return array<string, string> */
     public static function blankDriver(): array
     {
-        return ['full_name' => '', 'dob' => '', 'email' => '', 'license_region' => '', 'license_expires' => ''];
+        return ['key' => self::newKey(), 'full_name' => '', 'dob' => '', 'email' => '', 'license_region' => '', 'license_expires' => ''];
+    }
+
+    /** Stable id for an additional driver, so photos stay with the right person when others are removed. */
+    public static function newKey(): string
+    {
+        return Str::lower(Str::random(8));
+    }
+
+    /** Florida licenses need the front only; others need both sides (copy on Figma 83:3108). */
+    public static function needsBack(string $region): bool
+    {
+        $r = mb_strtolower(trim($region));
+
+        return $r !== '' && ! preg_match('/\b(florida|fl)\b/', $r);
+    }
+
+    /** Called by Livewire when a photo finishes uploading: photos.{slot}.{side}. */
+    public function updatedPhotos(mixed $file, string $key): void
+    {
+        [$slot, $side] = array_pad(explode('.', $key), 2, '');
+        $side = LicenseSide::tryFrom($side);
+        $error = "photos.{$slot}.".($side === null ? 'front' : $side->value);
+        $valid = $side && ($slot === 'renter' || in_array($slot, array_column($this->drivers, 'key'), true));
+
+        try {
+            if (! $valid || ! $file instanceof UploadedFile || ! $this->ensureLive()) {
+                return;
+            }
+            $limit = 'license-upload:'.$this->hold->id;
+            if (RateLimiter::tooManyAttempts($limit, 30)) {
+                $this->addError($error, 'Too many uploads. Please wait a few minutes and try again.');
+
+                return;
+            }
+            RateLimiter::hit($limit, 600);
+
+            // Size and type are checked from the file itself, not its name or the browser's claim.
+            $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer((string) $file->get());
+            if ($file->getSize() > 10 * 1024 * 1024) {
+                $this->addError($error, 'That photo is over 10 MB. Please upload a smaller one.');
+
+                return;
+            }
+            if (! in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+                $this->addError($error, 'Please upload a JPG or PNG photo.');
+
+                return;
+            }
+            app(LicenseVault::class)->storeForHold($file, $this->hold, $slot, $side);
+            $this->resetErrorBag($error);
+        } catch (InvalidArgumentException $e) {
+            $this->addError($error, $e->getMessage());
+        } finally {
+            if ($file instanceof TemporaryUploadedFile) {
+                $file->delete();
+            }
+            unset($this->photos[$slot]);
+        }
+    }
+
+    /**
+     * What is already stored for this checkout: [slot][side] => uploaded at.
+     *
+     * @return array<string, array<string, string>>
+     */
+    public function uploaded(): array
+    {
+        $out = [];
+        LicenseImage::where('reservation_hold_id', $this->hold->id)->whereNull('purged_at')
+            ->get(['slot', 'side', 'uploaded_at'])
+            ->each(function (LicenseImage $i) use (&$out) {
+                $out[(string) $i->slot][$i->side->value] = $i->uploaded_at->timezone(config('app.timezone'))->format('M j, g:i A');
+            });
+
+        return $out;
     }
 
     public function maxDrivers(): ?int
@@ -78,7 +176,12 @@ class DriversStep extends Component
 
     public function removeDriver(int $index): void
     {
+        $key = $this->drivers[$index]['key'] ?? null;
         array_splice($this->drivers, $index, 1);
+        if ($key !== null) {
+            LicenseImage::where('reservation_hold_id', $this->hold->id)->where('slot', $key)->get()
+                ->each(fn (LicenseImage $i) => app(LicenseVault::class)->destroy($i));
+        }
     }
 
     public function save(): void
@@ -89,6 +192,7 @@ class DriversStep extends Component
 
         $this->renter['email'] = trim($this->renter['email']);
         $this->validate();
+        $this->checkPhotos();
 
         $this->hold->update(['details' => [
             ...($this->hold->details ?? []),
@@ -101,9 +205,29 @@ class DriversStep extends Component
         $this->redirectRoute('book.review', ['hold' => $this->hold->public_id]);
     }
 
+    /** Every driver needs the front, and the back unless the license is from Florida. */
+    private function checkPhotos(): void
+    {
+        $have = $this->uploaded();
+        $people = [['renter', $this->renter['license_region']], ...array_map(fn (array $d) => [$d['key'], $d['license_region']], $this->drivers)];
+        $errors = [];
+        foreach ($people as [$slot, $region]) {
+            if (! isset($have[$slot]['front'])) {
+                $errors["photos.{$slot}.front"] = 'Upload a photo of the front of the license.';
+            }
+            if (self::needsBack($region) && ! isset($have[$slot]['back'])) {
+                $errors["photos.{$slot}.back"] = 'Upload the back too — it’s needed for licenses from outside Florida.';
+            }
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
     public function render(): View
     {
         return view('livewire.booking.drivers-step', [
+            'uploaded' => $this->uploaded(),
             'requirement' => app(RentalRequirements::class)->find('age', $this->hold->vehicleClass),
             'driverFee' => $this->quote->line(LineKind::AdditionalDriver),
         ])->layout('components.site.layout', ['step' => 3, 'title' => 'Drivers']);
@@ -132,6 +256,7 @@ class DriversStep extends Component
             'drivers' => ['array', ...($max === null ? [] : ["max:{$max}"])],
             ...$person('drivers.*'),
             'drivers.*.email' => ['nullable', 'email:rfc', 'max:160'],
+            'drivers.*.key' => ['required', 'regex:/^[a-z0-9]{8}$/', 'distinct'],
             'consent' => ['accepted'],
             'ageConfirmed' => ['accepted'],
         ];
