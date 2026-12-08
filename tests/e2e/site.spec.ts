@@ -146,3 +146,33 @@ for (const path of ['/about', '/contact', '/faq', '/rental-terms']) {
     await expect(band.getByRole('heading', { level: 1 })).toBeVisible();
   });
 }
+
+// Home hero, desktop: the trust row ("Delivery & Pickup Options" … "24/7 Customer Support")
+// sits on one line with room between the items, and the navy address strip starts below it.
+test('home hero trust row has room and the address strip never covers it', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop widths are set in the test');
+  for (const width of [1024, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await page.waitForTimeout(1200); // entrance animations
+    const items = await page.locator('#hero ul li').evaluateAll(els => els.map(e => e.getBoundingClientRect().toJSON()));
+    expect(items, `${width}: four items`).toHaveLength(4);
+    const tops = items.map(r => Math.round(r.top));
+    expect(Math.max(...tops) - Math.min(...tops), `${width}: one row`).toBeLessThanOrEqual(2);
+    for (let i = 1; i < items.length; i++) {
+      expect(items[i].left - items[i - 1].right, `${width}: gap after item ${i}`).toBeGreaterThanOrEqual(0);
+    }
+    const textGaps = await page.locator('#hero ul li').evaluateAll(els => els.map(e => {
+      const icon = e.querySelector('svg')!.getBoundingClientRect();
+      const text = e.querySelector('span')!.getBoundingClientRect();
+      return { iconLeft: icon.left, textRight: text.right, lines: Math.round(text.height / parseFloat(getComputedStyle(e.querySelector('span')!).lineHeight)) };
+    }));
+    for (let i = 1; i < textGaps.length; i++) {
+      expect(textGaps[i].iconLeft - textGaps[i - 1].textRight, `${width}: space between item ${i} and ${i + 1}`).toBeGreaterThanOrEqual(40);
+    }
+    expect(Math.max(...textGaps.map(t => t.lines)), `${width}: at most 2 lines`).toBeLessThanOrEqual(2);
+    const rowBottom = Math.max(...items.map(r => r.bottom));
+    const strip = await page.locator('#hero img[src*="navy-wave"]').evaluate(e => e.parentElement!.getBoundingClientRect().toJSON());
+    expect(strip.top - rowBottom, `${width}: space above the address strip`).toBeGreaterThanOrEqual(24);
+  }
+});

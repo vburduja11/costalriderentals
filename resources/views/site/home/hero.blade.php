@@ -36,7 +36,7 @@
 <p class="flex items-center gap-2 bg-navy-900 px-6 py-3 t-caption text-white lg:hidden"><x-site.icon name="pin" class="size-[18px] text-aqua-400" />{{ $site['address_line1'] }}, {{ $site['address_city'] }}, {{ $site['address_region'] }} {{ $site['address_zip'] }}</p>
 
 {{-- Figma 24:3 "01 · Hero". The hero keeps its own nav; the sticky header slides in after it. --}}
-<section id="hero" class="relative isolate hidden overflow-hidden bg-[#bfe6f5] lg:block lg:h-[810px]">
+<section id="hero" class="relative isolate hidden overflow-hidden bg-[#bfe6f5] lg:block lg:h-[880px]">
     <picture>
         <source type="image/webp" srcset="{{ asset('images/site/hero-beach-768.webp') }} 768w, {{ asset('images/site/hero-beach-1280.webp') }} 1280w, {{ asset('images/site/hero-beach-1536.webp') }} 1536w" sizes="100vw">
         <img src="{{ asset('images/site/hero-beach-1280.webp') }}" alt="White sand beach with a pier and rental cars parked by the water" fetchpriority="high"
@@ -124,11 +124,11 @@
         </form>
 
         {{-- Trust row. "Delivery & Pickup Options" and "24/7 Customer Support" need client confirmation before launch (Figma note). --}}
-        <ul class="mt-4 grid grid-cols-2 gap-y-3 rounded-2xl bg-white/85 px-3 py-3 backdrop-blur lg:mt-[10px] lg:flex lg:justify-center lg:rounded-none lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
-            @foreach ([['key', 'Delivery &', 'Pickup Options'], ['shield', 'Clean & Reliable', 'Vehicles'], ['pin', 'Destin • Fort Walton Beach', 'and Surrounding Areas'], ['chat', '24/7 Customer Support', null]] as $i => [$icon, $l1, $l2])
-                <li style="--enter-delay: {{ 650 + $i * 80 }}ms" @class(['enter-up flex items-center gap-3 px-2 lg:px-9', 'lg:border-l-2 lg:border-ink-300' => $i > 0])>
-                    <x-site.icon :name="$icon" class="size-8 text-navy-900 lg:size-[46px]" stroke="1.5" />
-                    <span class="font-display text-[14px] leading-[18px] font-bold text-navy-900 lg:text-[19px] lg:leading-[26px]">{{ $l1 }}@if($l2)<br>{{ $l2 }}@endif</span>
+        <ul class="mt-4 grid grid-cols-2 gap-y-3 rounded-2xl bg-white/85 px-3 py-3 backdrop-blur lg:mt-5 lg:flex lg:justify-center lg:rounded-none lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+            @foreach ([['key', 'Delivery &', 'Pickup Options'], ['shield', 'Clean & Reliable', 'Vehicles'], ['pin', 'Destin • Fort Walton Beach', 'and Surrounding Areas'], ['chat', '24/7 Customer', 'Support']] as $i => [$icon, $l1, $l2])
+                <li style="--enter-delay: {{ 650 + $i * 80 }}ms" @class(['enter-up flex items-center gap-3 px-2 lg:px-6 xl:px-12', 'lg:border-l-2 lg:border-ink-300' => $i > 0])>
+                    <x-site.icon :name="$icon" class="size-8 shrink-0 text-navy-900 lg:size-9 xl:size-[46px]" stroke="1.5" />
+                    <span class="font-display text-[14px] leading-[18px] font-bold text-navy-900 lg:text-[15px] lg:leading-[21px] lg:whitespace-nowrap xl:text-[19px] xl:leading-[26px]">{{ $l1 }}@if($l2)<br>{{ $l2 }}@endif</span>
                 </li>
             @endforeach
         </ul>
