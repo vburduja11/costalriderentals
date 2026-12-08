@@ -22,6 +22,9 @@ Each item was built test-first and committed separately (`git log --oneline`). A
   - Next-step buttons on a booking waiting for online payment did nothing; Send pay link and Pay on this iPad now work there.
   - Saving rule 12 returned 404 because new settings never reached an existing database. A migration now syncs them.
   - The license issuing state is a dropdown of the US states, DC and "Outside the U.S.".
+- **Renter's own insurance is required:** provider, policy number and expiration date (valid through the return). It's asked online and on phone bookings, staff can add it on the booking, and signing and pickup wait for it.
+- **Agreement copies:** after pickup and after return, the agreement PDF is rebuilt with a "Vehicle handover" page (photos, mileage, fuel, damage). The renter and the business email (Settings › Business) each get a copy. The renter can also download it from Manage My Booking.
+- **Hosting:** PDFs and emails run on the queue. The scheduler processes the queue every minute, so ChimiCloud needs only the usual cron line: `* * * * * php /path/to/artisan schedule:run`. Locally, run `php artisan schedule:work` (or `composer dev`) next to `php artisan serve`.
 - **Awaiting client decision: Stripe Terminal card reader** (tap, chip or Apple Pay at the counter). Not built. It needs a reader the client buys (about $60–$250) and is a bigger piece of work.
 
 ## Update (Dec 8, 2026): full payment, the owner's legal terms, demo approval
