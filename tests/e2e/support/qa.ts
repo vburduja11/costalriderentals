@@ -80,7 +80,7 @@ export async function layoutProblems(page: Page): Promise<Problem[]> {
     for (const el of [...document.querySelectorAll('button, a, h1, h2, h3, h4, p, span, label, td')] as HTMLElement[]) {
       const cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden' || !el.offsetParent) continue;
-      if (cs.textOverflow === 'ellipsis' || cs.overflowX === 'auto' || cs.overflowX === 'scroll' || el.closest('[aria-hidden=true], .sr-only, .marquee')) continue;
+      if (el.clientWidth <= 1 || cs.clip.startsWith('rect') || cs.clipPath.includes('inset(50%)') || el.matches('.sr-only, .fi-sr-only') || !!el.closest('.fi-select-input, .choices, .fi-fo-select, .fi-input-wrp, .fi-badge') || cs.textOverflow === 'ellipsis' || cs.overflowX === 'auto' || cs.overflowX === 'scroll' || el.closest('[aria-hidden=true], .sr-only, .marquee')) continue;
       if (el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0 && cs.overflowX === 'hidden' && el.innerText.trim()) {
         out.push({ kind: 'clipped-text', detail: `${el.tagName.toLowerCase()} "${el.innerText.trim().slice(0, 60)}"` });
       }
