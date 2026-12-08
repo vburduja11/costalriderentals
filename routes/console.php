@@ -12,3 +12,4 @@ Schedule::command('holds:release-expired')->everyMinute()->withoutOverlapping();
 Schedule::command('bookings:expire-unpaid')->everyMinute()->withoutOverlapping();
 Schedule::command('licenses:purge')->dailyAt('03:15');
 Schedule::command('deposits:check')->hourly()->withoutOverlapping();
+Schedule::command('alerts:deposits')->hourlyAt(20)->withoutOverlapping();

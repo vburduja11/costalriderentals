@@ -3,6 +3,7 @@
 namespace App\Domain\Manage\Actions;
 
 use App\Domain\Drivers\LicenseVault;
+use App\Domain\Operations\StaffAlerts;
 use App\Enums\DriverApprovalStatus;
 use App\Enums\LicenseSide;
 use App\Models\Driver;
@@ -28,7 +29,7 @@ final class UpdateDriverLicense
             throw ValidationException::withMessages(['license' => 'Add a photo of the license.']);
         }
 
-        return DB::transaction(function () use ($driver, $photos) {
+        $driver = DB::transaction(function () use ($driver, $photos) {
             foreach ($photos as $side => $bytes) {
                 $side = LicenseSide::from($side);
                 $driver->licenseImages()->where('side', $side)->get()->each(fn ($old) => $this->vault->destroy($old));
@@ -39,6 +40,9 @@ final class UpdateDriverLicense
 
             return $driver;
         });
+        app(StaffAlerts::class)->licenseWaiting($reservation, $driver);
+
+        return $driver;
     }
 
     /**

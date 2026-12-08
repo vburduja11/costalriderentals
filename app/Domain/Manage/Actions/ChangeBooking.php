@@ -17,6 +17,7 @@ use App\Models\Addon;
 use App\Models\BookingChange;
 use App\Models\Driver;
 use App\Models\Reservation;
+use App\Models\User;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -141,14 +142,14 @@ final class ChangeBooking
      *
      * @param  array<string, mixed>  $params
      */
-    public function request(Reservation $reservation, BookingChangeType $type, array $params): BookingChange
+    public function request(Reservation $reservation, BookingChangeType $type, array $params, ?User $staff = null): BookingChange
     {
         $preview = $this->preview($reservation, $type, $params);
         if (! $preview->ok()) {
             throw ValidationException::withMessages(['change' => $preview->problems[0]]);
         }
 
-        return DB::transaction(function () use ($reservation, $type, $params, $preview) {
+        return DB::transaction(function () use ($reservation, $type, $params, $preview, $staff) {
             // A new request replaces an unpaid one of the same kind.
             $reservation->bookingChanges()->where('status', BookingChangeStatus::AwaitingPayment)->update(['status' => BookingChangeStatus::Abandoned]);
             $change = $reservation->bookingChanges()->create([
@@ -164,8 +165,10 @@ final class ChangeBooking
                 'new_total_cents' => $preview->newTotalCents,
                 'difference_cents' => $preview->differenceCents(),
                 'status' => BookingChangeStatus::AwaitingPayment,
+                'note' => $staff !== null ? "Made by {$staff->name}; any difference is on the balance." : null,
             ]);
-            if ($preview->differenceCents() <= 0) {
+            // Staff changes apply at once: a higher price simply goes on the balance to collect.
+            if ($staff !== null || $preview->differenceCents() <= 0) {
                 $this->apply($change);
             }
 

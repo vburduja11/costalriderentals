@@ -13,12 +13,12 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\URL;
 
-/** Booking confirmation with the payment receipt. Sent through our own SMTP server. */
+/** Booking confirmation, with the payment receipt when there is one (staff bookings may be paid later). Sent through our own SMTP server. */
 class BookingConfirmed extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public int $reservationId, public int $paymentId) {}
+    public function __construct(public int $reservationId, public ?int $paymentId) {}
 
     public function envelope(): Envelope
     {
@@ -33,7 +33,7 @@ class BookingConfirmed extends Mailable implements ShouldQueue
 
         return new Content(markdown: 'mail.booking-confirmed', with: [
             'reservation' => $reservation,
-            'payment' => Payment::findOrFail($this->paymentId),
+            'payment' => $this->paymentId !== null ? Payment::findOrFail($this->paymentId) : null,
             'site' => config('site'),
             'url' => URL::temporarySignedRoute('book.confirmation', now()->addDays(90), ['reservation' => $reservation->public_id]),
             'manageUrl' => app(BookingAccess::class)->link($reservation),

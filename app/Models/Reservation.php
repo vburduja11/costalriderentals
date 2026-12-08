@@ -7,7 +7,9 @@ use App\Enums\InspectionType;
 use App\Enums\PaymentPlan;
 use App\Enums\ReservationSource;
 use App\Enums\ReservationStatus;
+use App\Observers\ReservationObserver;
 use Database\Factories\ReservationFactory;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -65,9 +67,20 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property-read Collection<int, Deposit> $deposits
  * @property-read Collection<int, Refund> $refunds
  * @property-read Collection<int, BookingChange> $bookingChanges
+ * @property-read Collection<int, DeliveryJob> $deliveryJobs
+ * @property-read User|null $creator
+ * @property array<string, mixed>|null $pickup_address
+ * @property array<string, mixed>|null $return_address
+ * @property int|null $pickup_zone_id
+ * @property int|null $return_zone_id
+ * @property int|null $checked_out_by
+ * @property int|null $checked_in_by
+ * @property int|null $created_by
+ * @property Carbon $created_at
  * @property Carbon|null $checked_out_at
  * @property Carbon|null $checked_in_at
  */
+#[ObservedBy(ReservationObserver::class)]
 class Reservation extends Model
 {
     /** @use HasFactory<ReservationFactory> */
@@ -199,6 +212,18 @@ class Reservation extends Model
     }
 
     /** The deposit that is scheduled or still blocking money on the card. */
+    /** @return HasMany<DeliveryJob, $this> */
+    public function deliveryJobs(): HasMany
+    {
+        return $this->hasMany(DeliveryJob::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
     public function activeDeposit(): ?Deposit
     {
         return $this->deposits()->whereIn('status', ['scheduled', 'held', 'renewing'])->latest('id')->first();

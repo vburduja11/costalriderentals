@@ -10,12 +10,14 @@ use App\Domain\Deposits\Actions\SyncDeposit;
 use App\Domain\Deposits\DepositRules;
 use App\Domain\Inspections\Actions\ScheduleInspection;
 use App\Domain\Manage\Actions\ChangeBooking;
+use App\Domain\Operations\StaffAlerts;
 use App\Domain\Payments\Gateway\IntentData;
 use App\Domain\Refunds\Actions\RequestRefund;
 use App\Enums\InspectionType;
 use App\Enums\PaymentPurpose;
 use App\Enums\PaymentStatus;
 use App\Enums\RefundReason;
+use App\Enums\ReservationSource;
 use App\Enums\ReservationStatus;
 use App\Mail\BookingConfirmed;
 use App\Models\BookingChange;
@@ -102,8 +104,15 @@ final class RecordPayment
             }
         }
 
+        if ($payment !== null && $payment->status === PaymentStatus::RequiresPaymentMethod && $payment->failure_message !== null) {
+            app(StaffAlerts::class)->paymentFailed($payment);
+        }
+
         if ($confirmed && $payment !== null) {
             $reservation = $payment->reservation;
+            if ($reservation->source === ReservationSource::Web) {
+                app(StaffAlerts::class)->newOnlineBooking($reservation);
+            }
             if ($reservation->customer !== null) {
                 Mail::to($reservation->customer->email)->queue(new BookingConfirmed($reservation->id, $payment->id));
             }

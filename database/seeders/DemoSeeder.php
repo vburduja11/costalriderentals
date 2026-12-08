@@ -84,6 +84,49 @@ class DemoSeeder extends Seeder
         $this->sampleAgreements();
         $this->sampleInspections();
         $this->samplePayments();
+        $this->sampleToday();
+    }
+
+    /**
+     * Today at the counter (Figma 175:9332 / 154:3712): a pickup in two hours that still needs
+     * signing, a car that is an hour late back, and an evening delivery with no driver yet.
+     */
+    private function sampleToday(): void
+    {
+        if (Customer::where('email', 'jordan.reyes@example.com')->exists()) {
+            return;
+        }
+        $make = function (string $first, string $last, string $email, string $phone, string $unit, CarbonInterface $pickup, CarbonInterface $return, array $extra = []) {
+            $customer = Customer::create(['first_name' => $first, 'last_name' => $last, 'email' => $email, 'phone' => $phone, 'city' => 'Fort Walton Beach', 'state' => 'FL', 'zip' => '32548']);
+            $car = Vehicle::where('unit_number', $unit)->firstOrFail();
+            $days = max(1, (int) ceil($pickup->diffInHours($return) / 24));
+            $total = $car->vehicleClass->daily_rate_cents * $days;
+            $r = Reservation::factory()->create([
+                'number' => 'CR-'.NumberSequence::take('reservation', null, 10001), 'customer_id' => $customer->id,
+                'vehicle_class_id' => $car->vehicle_class_id, 'vehicle_id' => $car->id, 'pickup_at' => $pickup, 'return_at' => $return,
+                'billable_days' => $days, 'daily_rate_cents' => $car->vehicleClass->daily_rate_cents, 'subtotal_cents' => $total,
+                'total_cents' => $total, 'paid_cents' => $total, 'balance_cents' => 0, 'confirmed_at' => now()->subDays(6), ...$extra,
+            ]);
+            $r->lines()->create(['kind' => 'rental', 'description' => $car->vehicleClass->name.' · '.$days.' days × $'.number_format($car->vehicleClass->daily_rate_cents / 100, 2),
+                'quantity' => $days, 'unit_cents' => $car->vehicleClass->daily_rate_cents, 'amount_cents' => $total, 'taxable' => true, 'sort' => 0]);
+            $driver = Driver::create(['customer_id' => $customer->id, 'first_name' => $first, 'last_name' => $last, 'email' => $email, 'date_of_birth' => '1988-08-08',
+                'license_state' => 'Florida', 'license_expires_on' => now()->addYears(3)->toDateString(), 'approval_status' => DriverApprovalStatus::Approved, 'reviewed_at' => now()->subDay()]);
+            $r->drivers()->attach($driver->id, ['role' => 'primary', 'fee_cents' => 0]);
+
+            return $r;
+        };
+
+        $soon = now()->addHours(2)->startOfHour();
+        $jordan = $make('Jordan', 'Reyes', 'jordan.reyes@example.com', '(850) 555-0142', 'CRR-201', $soon, $soon->copy()->addDays(3));
+        app(PrepareAgreement::class)->run($jordan);
+        app(ScheduleInspection::class)->run($jordan, InspectionType::Pickup);
+
+        $make('Alex', 'Romero', 'alex.r@example.com', '(850) 555-0187', 'CRR-205', now()->subDays(4)->setTime(9, 0), now()->subHour()->startOfHour(),
+            ['status' => ReservationStatus::CheckedOut, 'checked_out_at' => now()->subDays(4)->setTime(9, 10)]);
+
+        $evening = now()->addHours(5)->startOfHour();
+        $make('Chris', 'Morgan', 'chris.m@example.com', '(850) 555-0121', 'CRR-208', $evening, $evening->copy()->addDays(2),
+            ['pickup_address' => ['line1' => '1 Sample Resort Dr, Destin', 'zip' => '32541'], 'customer_notes' => 'Please call when you are 10 minutes away.']);
     }
 
     /**
