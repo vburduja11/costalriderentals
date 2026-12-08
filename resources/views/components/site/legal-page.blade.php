@@ -44,7 +44,7 @@
                 @endif
                 {{ $slot }}
 
-                <div class="flex flex-col gap-5 rounded-[24px] bg-navy-900 p-7 text-white lg:flex-row lg:items-center lg:p-10" data-reveal>
+                <div class="flex flex-col gap-5 rounded-[24px] bg-navy-900 p-7 text-white lg:p-10 xl:flex-row xl:items-center" data-reveal>
                     <span class="grid size-14 shrink-0 place-items-center rounded-2xl bg-aqua-400 text-navy-900"><x-site.icon name="chat" class="size-7" /></span>
                     <div class="flex-1">
                         <h2 class="t-h3">Questions about this page?</h2>
