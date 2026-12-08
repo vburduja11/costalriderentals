@@ -58,7 +58,10 @@ it('lets staff page through bookings with photos quickly, but still limits photo
 it('keeps rate-limit counters out of the database, where parallel thumbnail loads deadlock', function () {
     // A page loads up to 16 photos at once; with the database cache each one does "insert ignore into cache"
     // on the same row and MySQL deadlocks some of them (500s). Counters live in their own file store.
-    expect(config('cache.limiter'))->toBe('limiter')
+    // Outside tests the default is the file store; tests use in-memory counters (phpunit.xml) so they never
+    // share counters with a running server.
+    expect(file_get_contents(config_path('cache.php')))->toContain("'limiter' => env('CACHE_LIMITER_STORE', 'limiter')")
+        ->and(config('cache.limiter'))->toBe('array')
         ->and(config('cache.stores.limiter.driver'))->toBe('file')
         ->and(config('cache.stores.limiter.path'))->toStartWith(storage_path('framework'));
 });

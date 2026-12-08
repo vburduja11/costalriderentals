@@ -19,7 +19,8 @@ return [
 
     // Rate-limit counters: their own file store. With the database store, a page loading many photos at
     // once makes parallel "insert ignore into cache" calls on one row, and MySQL deadlocks some (500s).
-    'limiter' => 'limiter',
+    // Tests use their own in-memory counters (phpunit.xml), never the files a running server uses.
+    'limiter' => env('CACHE_LIMITER_STORE', 'limiter'),
 
     /*
     |--------------------------------------------------------------------------
