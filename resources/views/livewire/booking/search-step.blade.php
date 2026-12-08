@@ -271,7 +271,7 @@
                                                 <p class="t-caption text-ink-500">{{ $row['next'] ? 'Next available: '.$row['next']->format('M j') : 'No openings in the next two weeks' }}</p>
                                             </div>
                                             @if ($row['next'])
-                                                <button type="button" wire:click="moveTo('{{ $row['next']->toDateString() }}')" class="btn-link text-[15px]">Change dates</button>
+                                                <button type="button" wire:click="moveTo('{{ $row['next']->toDateString() }}')" class="btn-link text-[15px] text-teal-700">Change dates</button>
                                             @endif
                                         </div>
                                     @endif

@@ -110,9 +110,10 @@
                     <a href="{{ route('contact') }}" class="btn-outline">Contact us</a>
                 </div>
             </div>
-            <a href="{{ $maps }}" target="_blank" rel="noopener" class="relative grid min-h-[260px] place-items-center bg-[radial-gradient(circle_at_30%_20%,#c9f1f4,transparent_55%),linear-gradient(135deg,#7fd8e2,#1a8c95)]" aria-label="Open our office in Maps">
+            <a href="{{ $maps }}" target="_blank" rel="noopener" class="relative grid min-h-[260px] place-items-center bg-[radial-gradient(circle_at_30%_20%,#c9f1f4,transparent_55%),linear-gradient(135deg,#7fd8e2,#1a8c95)]">
                 <span class="absolute inset-0 bg-[linear-gradient(90deg,rgba(255,255,255,.18)_1px,transparent_1px),linear-gradient(rgba(255,255,255,.18)_1px,transparent_1px)] bg-[size:44px_44px]" aria-hidden="true"></span>
                 <span class="relative flex flex-col items-center gap-3 text-center">
+                    <span class="sr-only">Open in Maps:</span>
                     <span class="grid size-16 place-items-center rounded-full bg-navy-900 text-white shadow-card-hover ring-8 ring-white/40"><x-site.icon name="pin" class="size-7" /></span>
                     <span class="rounded-2xl bg-white px-5 py-3 shadow-card"><span class="block t-label">{{ $site['name'] }}</span><span class="block t-caption text-ink-500">{{ $address }}</span></span>
                 </span>
