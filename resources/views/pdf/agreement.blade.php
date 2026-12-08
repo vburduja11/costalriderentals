@@ -14,7 +14,7 @@
     $signed = $agreement->isSigned();
     $fmt = fn ($at) => $at ? $at->tz($tz)->format('M j, Y g:i A T') : null;
     $verified = fn (bool $ok) => $ok ? '<span class="ok">✓ Verified</span>' : '';
-    $cell = fn (string $label, $value, string $extra = '') => '<span class="lbl">'.e($label).' '.$extra.'</span>'.e(($value === null || $value === '') ? '—' : $value);
+    $cell = fn (string $label, $value, string $extra = '') => '<span class="lbl">'.e($label).' '.$extra.'</span> '.e(($value === null || $value === '') ? '—' : $value);
     $termsByPage = [$terms['terms']]; // one flowing section, like page 2 of the paper form
 @endphp
 <!DOCTYPE html>
@@ -248,6 +248,47 @@
     </table>
 @else
     <p class="muted">Not signed yet.</p>
+@endif
+@if ($handover !== [])
+    <div class="page-break"></div>
+    <div class="header">
+        <table><tr>
+            <td><h1>Vehicle handover</h1><p class="muted">{{ $data['vehicle']['year_make'] ?? '' }} {{ $data['vehicle']['model_color'] ?? '' }} · Plate {{ $data['vehicle']['plate'] ?? '—' }} · Reservation #{{ $data['reservation_number'] }}</p></td>
+            <td class="doc-no" style="width: 150pt">No. {{ $data['number'] }}</td>
+        </tr></table>
+    </div>
+    <p class="muted">Recorded on the counter iPad and signed by the renter on the inspection record. Added after signing; it is not part of the agreement’s content hash.</p>
+    @foreach ($handover as $h)
+        @php $insp = $h['inspection']; @endphp
+        <h2>{{ $h['title'] }} · {{ $insp->completed_at->tz($tz)->format('M j, Y g:i A T') }}</h2>
+        <table class="grid"><tr>
+            <td>{!! $cell('Odometer', $insp->odometer !== null ? number_format($insp->odometer).' mi' : null) !!}</td>
+            <td>{!! $cell('Fuel', \App\Models\Inspection::fuelLabel($insp->fuel_eighths, true)) !!}</td>
+            <td>{!! $cell('Staff', $insp->performer?->name) !!}</td>
+            <td>{!! $cell('Renter signed', $h['renter']?->signer_name) !!}</td>
+        </tr></table>
+        <table class="thumbs" style="margin-top: 4pt">
+            @foreach (array_chunk($h['photos'], 4) as $row)
+                <tr>
+                    @foreach ($row as $ph)
+                        <td>@if ($ph['src'])<img src="{{ $ph['src'] }}" style="width: 118pt; height: 80pt" alt="">@else<div style="height: 80pt; border: .6pt dashed #c9d5e1"></div>@endif<br>{{ $ph['label'] }}</td>
+                    @endforeach
+                </tr>
+            @endforeach
+        </table>
+        @if ($h['damages'] === [])
+            <p class="muted" style="margin-top: 3pt">No damage marked.</p>
+        @else
+            <table class="grid" style="margin-top: 4pt">
+                @foreach ($h['damages'] as $dm)
+                    <tr>
+                        <td style="width: 64pt">@if ($dm['src'])<img src="{{ $dm['src'] }}" style="width: 58pt; height: 40pt" alt="">@endif</td>
+                        <td @class(['flag' => $dm['damage']->is_new])>{{ $dm['damage']->is_new ? 'NEW · ' : '' }}{{ $dm['damage']->summary() }}@if ($dm['damage']->charge_cents) · {{ \App\Support\Money::format($dm['damage']->charge_cents) }}@endif</td>
+                    </tr>
+                @endforeach
+            </table>
+        @endif
+    @endforeach
 @endif
 </body>
 </html>

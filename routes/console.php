@@ -8,6 +8,8 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+// ChimiCloud has cron but no always-on worker: every minute, work the queue (PDFs, emails) and stop when empty.
+Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')->everyMinute()->withoutOverlapping()->runInBackground();
 Schedule::command('holds:release-expired')->everyMinute()->withoutOverlapping();
 Schedule::command('bookings:expire-unpaid')->everyMinute()->withoutOverlapping();
 Schedule::command('licenses:purge')->dailyAt('03:15');

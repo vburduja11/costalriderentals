@@ -11,6 +11,7 @@ use App\Enums\ReservationStatus;
 use App\Enums\SignatureChannel;
 use App\Enums\SignatureRole;
 use App\Enums\VehicleStatus;
+use App\Jobs\GenerateAgreementPdf;
 use App\Jobs\GenerateInspectionPdf;
 use App\Models\Driver;
 use App\Models\Inspection;
@@ -76,6 +77,10 @@ final class CompleteInspection
                 $vehicle?->update(['status' => VehicleStatus::Available, 'odometer' => max((int) $vehicle->odometer, (int) $inspection->odometer)]);
             }
             GenerateInspectionPdf::dispatch($inspection->id, $staff->id)->afterCommit();
+            // The agreement PDF gets the handover page; the renter and the office get a copy.
+            if (($agreement = $reservation->currentAgreement()) !== null && $agreement->isSigned()) {
+                GenerateAgreementPdf::dispatch($agreement->id, $staff->id, $inspection->isReturn() ? 'return' : 'pickup')->afterCommit();
+            }
         });
 
         return $inspection->refresh();

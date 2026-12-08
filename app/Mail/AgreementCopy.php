@@ -12,21 +12,33 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-/** The renter's copy of the signed agreement, as a PDF attachment. */
+/**
+ * The signed agreement as a PDF attachment: the renter's copy, or the office copy.
+ * $stage: null (sent by staff), 'pickup' (car handed over) or 'return' (final, with the return condition).
+ */
 class AgreementCopy extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public int $agreementId) {}
+    public function __construct(public int $agreementId, public ?string $stage = null, public bool $office = false) {}
 
     private function agreement(): Agreement
     {
-        return Agreement::with(['reservation.customer', 'document'])->findOrFail($this->agreementId);
+        return Agreement::with(['reservation.customer', 'reservation.vehicle', 'document'])->findOrFail($this->agreementId);
     }
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Your rental agreement '.$this->agreement()->number);
+        $a = $this->agreement();
+        $when = match ($this->stage) {
+            'pickup' => ' · car handed over',
+            'return' => ' · final copy',
+            default => '',
+        };
+
+        return new Envelope(subject: $this->office
+            ? "Office copy: agreement {$a->number} · #{$a->reservation->number} · ".($a->reservation->customer?->fullName() ?? 'renter').$when
+            : "Your rental agreement {$a->number}{$when}");
     }
 
     public function content(): Content
@@ -37,6 +49,8 @@ class AgreementCopy extends Mailable implements ShouldQueue
             'agreement' => $agreement,
             'reservation' => $agreement->reservation,
             'site' => config('site'),
+            'stage' => $this->stage,
+            'office' => $this->office,
         ]);
     }
 

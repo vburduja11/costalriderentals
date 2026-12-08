@@ -4,10 +4,14 @@ namespace App\Domain\Agreements;
 
 use App\Domain\Documents\DocumentNotReady;
 use App\Domain\Documents\DocumentStore;
+use App\Domain\Inspections\InspectionPhotos;
 use App\Enums\DocumentType;
+use App\Enums\InspectionStatus;
+use App\Enums\PhotoAngle;
 use App\Enums\SignatureRole;
 use App\Models\Agreement;
 use App\Models\Document;
+use App\Models\Inspection;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 /**
@@ -23,6 +27,7 @@ final class AgreementPdf
         private AgreementView $view,
         private SignatureVault $signatures,
         private DocumentStore $documents,
+        private InspectionPhotos $photos,
     ) {}
 
     /** @return array<string, mixed> */
@@ -42,7 +47,31 @@ final class AgreementPdf
             'initials' => $agreement->initials->keyBy('term_key'),
             'initialsText' => $initials?->signer_name,
             'tz' => config('app.timezone'),
+            'handover' => $this->handover($agreement),
         ];
+    }
+
+    /**
+     * The car's condition at pickup and at return, from the finished iPad inspections: mileage, fuel,
+     * the 8 walk-around photos and damage marks. Each inspection is signed on its own record, so this
+     * page sits outside the agreement's content hash and fills in as the rental goes on.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function handover(Agreement $agreement): array
+    {
+        $thumb = fn ($photo) => $photo ? 'data:image/jpeg;base64,'.base64_encode($this->photos->read($photo)) : null;
+
+        return array_values($agreement->reservation->inspections()
+            ->where('status', InspectionStatus::Completed)->with(['photos', 'damages.photos', 'performer', 'signatures'])
+            ->orderBy('completed_at')->get()
+            ->map(fn (Inspection $i) => [
+                'inspection' => $i,
+                'title' => $i->isReturn() ? 'At return' : 'At pickup',
+                'renter' => $i->signature(SignatureRole::Renter),
+                'photos' => collect(PhotoAngle::required())->map(fn (PhotoAngle $a) => ['label' => $a->label(), 'src' => $thumb($i->photoFor($a))])->all(),
+                'damages' => $i->damages->map(fn ($d) => ['damage' => $d, 'src' => $thumb($d->photos->first())])->all(),
+            ])->all());
     }
 
     public function render(Agreement $agreement): string
