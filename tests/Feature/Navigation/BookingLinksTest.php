@@ -11,6 +11,7 @@ use App\Filament\Resources\Agreements\AgreementResource;
 use App\Filament\Resources\Customers\CustomerResource;
 use App\Filament\Resources\Inspections\InspectionResource;
 use App\Filament\Resources\Payments\PaymentResource;
+use App\Filament\Resources\Reservations\Pages\ViewReservation;
 use App\Filament\Resources\Reservations\ReservationResource;
 use App\Filament\Resources\Vehicles\VehicleResource;
 use App\Mail\AgreementCopy;
@@ -105,4 +106,24 @@ it('links the office copy email to the booking, and keeps admin links out of the
 
     expect((new AgreementCopy($agreement->id, office: true))->render())->toContain($this->booking)
         ->and((new AgreementCopy($agreement->id))->render())->not->toContain('/admin/');
+});
+
+it('opens Payments & deposits filtered to the booking, from the workspace link and the Refund action', function () {
+    $this->actingAs($this->owner);
+    $html = $this->get(ReservationResource::getUrl('view', ['record' => $this->reservation]))->assertOk()->getContent();
+    $expected = PaymentResource::getUrl('index', ['tab' => 'all', 'search' => $this->reservation->number]);
+
+    expect(html_entity_decode($html))->toContain($expected);
+    Livewire\Livewire::test(ViewReservation::class, ['record' => $this->reservation->id])
+        ->assertActionHasUrl('refund', $expected);
+});
+
+it('offers the way back to the booking on a Payments list filtered to a booking with nothing in it yet', function () {
+    $fresh = Reservation::factory()->create(['status' => ReservationStatus::Confirmed]);
+    $url = PaymentResource::getUrl('index', ['tab' => 'all', 'search' => $fresh->number]);
+
+    $this->actingAs($this->clerk)->get($url)->assertOk()
+        ->assertDontSee('#'.$this->reservation->number) // only the searched booking's rows
+        ->assertSee('Back to booking #'.$fresh->number)
+        ->assertSee(ReservationResource::getUrl('view', ['record' => $fresh]), false);
 });

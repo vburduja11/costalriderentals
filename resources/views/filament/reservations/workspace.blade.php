@@ -145,7 +145,7 @@
                 <a href="{{ \App\Filament\Resources\Agreements\AgreementResource::getUrl('view', ['record' => $agreement]) }}"><x-filament::icon icon="heroicon-o-pencil" />Agreement</a>
             @endif
             @if (auth()->user()?->can(\App\Enums\StaffPermission::TakePayments->value))
-                <a href="{{ \App\Filament\Resources\Payments\PaymentResource::getUrl('index', ['tab' => 'all', 'tableSearch' => $r->number]) }}"><x-filament::icon icon="heroicon-o-currency-dollar" />Payments</a>
+                <a href="{{ \App\Filament\Resources\Payments\PaymentResource::getUrl('index', ['tab' => 'all', 'search' => $r->number]) }}"><x-filament::icon icon="heroicon-o-currency-dollar" />Payments</a>
             @endif
             @if ($c)
                 <a href="{{ \App\Filament\Resources\Customers\CustomerResource::getUrl('view', ['record' => $c]) }}"><x-filament::icon icon="heroicon-o-user" />Customer & licenses</a>

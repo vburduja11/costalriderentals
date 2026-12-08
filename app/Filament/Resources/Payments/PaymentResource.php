@@ -20,6 +20,7 @@ use App\Filament\Forms\MoneyInput;
 use App\Filament\Resources\Payments\Pages\ListPayments;
 use App\Filament\Resources\Reservations\ReservationResource;
 use App\Models\Payment;
+use App\Models\Reservation;
 use App\Models\User;
 use App\Support\Money;
 use BackedEnum;
@@ -81,6 +82,14 @@ class PaymentResource extends Resource
         return $n > 0 ? (string) $n : null;
     }
 
+    /** The booking whose number is in the search box, if any. */
+    private static function searchedBooking(ListPayments $livewire): ?Reservation
+    {
+        $number = ltrim(trim((string) $livewire->getTableSearch()), '#');
+
+        return $number === '' ? null : Reservation::where('number', $number)->first();
+    }
+
     public static function table(Table $table): Table
     {
         return $table
@@ -101,6 +110,14 @@ class PaymentResource extends Resource
             ])
             // A row opens its booking: the workspace shows every payment, deposit and refund together.
             ->recordUrl(fn (Payment $record) => ReservationResource::getUrl('view', ['record' => $record->reservation_id]))
+            // Opened from a booking that has no payments yet: the way back to it.
+            ->emptyStateActions([
+                Action::make('backToBooking')
+                    ->label(fn (ListPayments $livewire) => 'Back to booking #'.self::searchedBooking($livewire)?->number)
+                    ->icon(Heroicon::OutlinedArrowUturnLeft)
+                    ->visible(fn (ListPayments $livewire) => self::searchedBooking($livewire) !== null)
+                    ->url(fn (ListPayments $livewire) => ReservationResource::getUrl('view', ['record' => self::searchedBooking($livewire)])),
+            ])
             ->recordActions([
                 self::sendRefundAction(),
                 self::depositAction(),
