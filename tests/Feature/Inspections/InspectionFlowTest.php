@@ -267,3 +267,11 @@ it('fills odometer and fuel out on the agreement from the pickup inspection', fu
     expect($data['mileage']['odometer_out'])->toBe('27,845')
         ->and($data['fuel']['out'])->toBe('¾');
 });
+
+it('puts the Coastal Ride logo at the top of the inspection PDF, like the other documents', function () {
+    $inspection = runInspection($this->reservation, InspectionType::Pickup, $this->clerk, 27_845, 8);
+    $html = view('pdf.inspection', app(InspectionPdf::class)->viewData($inspection))->render();
+
+    expect(str($html)->after('<div class="header">')->before('</div>')->toString())
+        ->toContain('<img src="data:image/png;base64,');
+});

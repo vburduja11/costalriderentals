@@ -7,6 +7,8 @@
     $mark = fn ($res, string $want) => $res?->result === $want ? '■' : '□';
     $money = fn (?int $c) => $c ? \App\Support\Money::format($c) : '—';
     $byView = collect(['left' => 'Left side', 'right' => 'Right side', 'front' => 'Front', 'rear' => 'Rear', 'top' => 'Top']);
+    // The same logo as the booking and money PDFs (Figma Documents & PDFs 02).
+    $logo = is_file(public_path('images/site/logo-email.png')) ? 'data:image/png;base64,'.base64_encode((string) file_get_contents(public_path('images/site/logo-email.png'))) : null;
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -37,6 +39,7 @@
 <div class="header">
     <table><tr>
         <td>
+            @if ($logo)<img src="{{ $logo }}" alt="{{ $business['name'] ?: 'Coastal Ride Rentals' }}" style="height: 30pt; margin-bottom: 6pt"><br>@endif
             <h1>Vehicle inspection</h1>
             <p class="muted">{{ $business['legal_name'] }} · {{ $business['address'] }} · {{ $business['phone'] }}</p>
         </td>
