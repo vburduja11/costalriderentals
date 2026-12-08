@@ -179,7 +179,11 @@ class ManageBooking extends Component
 
             return;
         }
-        $this->startPayment(app(StartManagePayment::class)->forChange($change), $change->type->label());
+        try {
+            $this->startPayment(app(StartManagePayment::class)->forChange($change), $change->type->label());
+        } catch (ValidationException $e) {
+            $this->addError('change', (string) collect($e->errors())->flatten()->first());
+        }
     }
 
     /** "Pay part of the balance": an amount in dollars, so the renter can use several cards. */

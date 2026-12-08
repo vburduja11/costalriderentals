@@ -31,9 +31,10 @@ final class StripePaymentGateway implements PaymentGateway
             return $existingId;
         }
 
+        $params = array_filter(['email' => $email, 'name' => $name, 'phone' => $phone]);
+
         return $this->call(fn (StripeClient $s) => $s->customers->create(
-            array_filter(['email' => $email, 'name' => $name, 'phone' => $phone]),
-            ['idempotency_key' => $idempotencyKey],
+            $params, ['idempotency_key' => self::scopedKey($idempotencyKey, $params)],
         ))->id;
     }
 
@@ -70,7 +71,7 @@ final class StripePaymentGateway implements PaymentGateway
             unset($params['setup_future_usage']);
         }
 
-        return $this->map($this->call(fn (StripeClient $s) => $s->paymentIntents->create($params, ['idempotency_key' => $request->idempotencyKey])));
+        return $this->map($this->call(fn (StripeClient $s) => $s->paymentIntents->create($params, ['idempotency_key' => self::scopedKey($request->idempotencyKey, $params)])));
     }
 
     public function updateAmount(string $intentId, int $amountCents): IntentData
@@ -91,15 +92,16 @@ final class StripePaymentGateway implements PaymentGateway
     public function captureIntent(string $intentId, int $amountCents, string $idempotencyKey): IntentData
     {
         return $this->map($this->call(fn (StripeClient $s) => $s->paymentIntents->capture(
-            $intentId, ['amount_to_capture' => $amountCents], ['idempotency_key' => $idempotencyKey],
+            $intentId, ['amount_to_capture' => $amountCents], ['idempotency_key' => self::scopedKey($idempotencyKey, [$intentId, $amountCents])],
         )));
     }
 
     public function refund(string $intentId, int $amountCents, string $idempotencyKey, array $metadata = []): RefundData
     {
+        $params = ['payment_intent' => $intentId, 'amount' => $amountCents, 'metadata' => $metadata];
+
         return $this->mapRefund($this->call(fn (StripeClient $s) => $s->refunds->create(
-            ['payment_intent' => $intentId, 'amount' => $amountCents, 'metadata' => $metadata],
-            ['idempotency_key' => $idempotencyKey],
+            $params, ['idempotency_key' => self::scopedKey($idempotencyKey, $params)],
         )));
     }
 
@@ -125,6 +127,20 @@ final class StripePaymentGateway implements PaymentGateway
      * @param  callable(StripeClient): T  $fn
      * @return T
      */
+    /**
+     * Our keys are built from row ids (customer:10, res:42:booking:1). Every database that shares a
+     * Stripe account (dev, QA, a fresh migrate) reuses those ids for different people and amounts,
+     * and Stripe refuses a key it saw with other parameters. Adding a hash of the parameters keeps
+     * a retry of the same request on the same key (so it is never charged twice) and gives a
+     * different request its own key.
+     *
+     * @param  array<mixed>  $params
+     */
+    public static function scopedKey(string $key, array $params): string
+    {
+        return $key.':'.substr(hash('sha256', (string) json_encode($params)), 0, 16);
+    }
+
     private function call(callable $fn): mixed
     {
         try {

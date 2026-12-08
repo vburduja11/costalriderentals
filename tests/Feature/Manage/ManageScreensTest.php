@@ -158,3 +158,25 @@ it('pays a balance', function () {
 it('does not let another browser use the payment return page', function () {
     $this->get(route('manage.paid', ['reservation' => $this->reservation->public_id, 'payment_intent' => 'pi_x']))->assertRedirect('/manage');
 });
+
+it('tells the renter when Stripe can not start the payment, instead of an error page', function () {
+    $this->reservation->update(['paid_cents' => 10256, 'balance_cents' => 30766]);
+    $this->reservation->customer->update(['stripe_customer_id' => null]);
+    $this->gateway->failCreates = "Keys for idempotent requests can only be used with the same parameters they were first used with. Try using a key other than 'customer:10'.";
+    $before = $this->reservation->payments()->count();
+
+    openBooking()->call('payBalance')
+        ->assertHasErrors(['change' => 'We could not start the payment just now. Please try again in a minute, or call us.'])
+        ->assertNotDispatched('manage-pay');
+    expect($this->reservation->payments()->count())->toBe($before); // nothing half-made
+});
+
+it('tells the renter when Stripe can not start the payment for a change', function () {
+    $booster = $this->fleet['booster'];
+    $this->gateway->failCreates = 'Stripe is having a moment.';
+
+    openBooking()->call('open', 'extras')->set("addonQty.{$booster->id}", 1)
+        ->call('confirmChange')
+        ->assertHasErrors(['change' => 'We could not start the payment just now. Please try again in a minute, or call us.'])
+        ->assertNotDispatched('manage-pay');
+});

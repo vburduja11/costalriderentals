@@ -4,6 +4,7 @@ namespace App\Domain\Manage\Actions;
 
 use App\Domain\Payments\Gateway\IntentRequest;
 use App\Domain\Payments\Gateway\PaymentGateway;
+use App\Domain\Payments\Gateway\PaymentGatewayException;
 use App\Domain\Payments\PaymentSession;
 use App\Enums\BookingChangeStatus;
 use App\Enums\BookingChangeType;
@@ -58,7 +59,7 @@ final class StartManagePayment
     {
         $customer = $reservation->customer ?? throw ValidationException::withMessages(['payment' => 'This booking has no renter.']);
         if ($customer->stripe_customer_id === null) {
-            $customer->update(['stripe_customer_id' => $this->gateway->customer(null, $customer->email, $customer->fullName(), $customer->phone, "customer:{$customer->id}")]);
+            $customer->update(['stripe_customer_id' => $this->stripe(fn () => $this->gateway->customer(null, $customer->email, $customer->fullName(), $customer->phone, "customer:{$customer->id}"))]);
         }
         $key ??= "balance:{$reservation->balance_cents}";
 
@@ -68,29 +69,48 @@ final class StartManagePayment
             ->whereIn('status', [PaymentStatus::RequiresPaymentMethod, PaymentStatus::RequiresConfirmation, PaymentStatus::RequiresAction])
             ->latest('id')->first();
         if ($open?->stripe_payment_intent_id !== null) {
-            $intent = $this->gateway->retrieveIntent($open->stripe_payment_intent_id);
+            $intent = $this->stripe(fn () => $this->gateway->retrieveIntent((string) $open->stripe_payment_intent_id));
             if (! $intent->status->isInFlight()) {
                 return new PaymentSession($open, (string) $intent->clientSecret);
             }
         }
 
         $attempt = $reservation->payments()->count() + 1;
-        $payment = Payment::create([
-            'reservation_id' => $reservation->id, 'customer_id' => $customer->id, 'purpose' => $purpose,
-            'amount_cents' => $amount, 'idempotency_key' => "res:{$reservation->id}:{$key}:{$attempt}",
-            'card_saved' => true,
-        ]);
-        $intent = $this->gateway->createIntent(new IntentRequest(
+        $idempotencyKey = "res:{$reservation->id}:{$key}:{$attempt}";
+        // Stripe first: if it fails, nothing is saved and the renter can simply try again.
+        $intent = $this->stripe(fn () => $this->gateway->createIntent(new IntentRequest(
             amountCents: $amount,
             customerId: (string) $customer->stripe_customer_id,
-            idempotencyKey: $payment->idempotency_key,
+            idempotencyKey: $idempotencyKey,
             description: $description,
             metadata: ['reservation' => $reservation->number, 'purpose' => $purpose->value, 'environment' => (string) app()->environment()],
             // Saved to the renter's Stripe customer, so the same card can carry the deposit hold at pickup.
             saveCard: true,
-        ));
-        $payment->update(['stripe_payment_intent_id' => $intent->id, 'status' => $intent->status]);
+        )));
+        $payment = Payment::create([
+            'reservation_id' => $reservation->id, 'customer_id' => $customer->id, 'purpose' => $purpose,
+            'amount_cents' => $amount, 'idempotency_key' => $idempotencyKey, 'card_saved' => true,
+            'stripe_payment_intent_id' => $intent->id, 'status' => $intent->status,
+        ]);
 
         return new PaymentSession($payment, (string) $intent->clientSecret);
+    }
+
+    /**
+     * A Stripe error becomes a plain message for the renter, not an error page. The details go to the log.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $call
+     * @return T
+     */
+    private function stripe(callable $call): mixed
+    {
+        try {
+            return $call();
+        } catch (PaymentGatewayException $e) {
+            report($e);
+            throw ValidationException::withMessages(['payment' => 'We could not start the payment just now. Please try again in a minute, or call us.']);
+        }
     }
 }
