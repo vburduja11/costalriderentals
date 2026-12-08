@@ -3,8 +3,8 @@
 namespace App\Filament\Resources\Documents\Pages;
 
 use App\Filament\Resources\Documents\DocumentResource;
-use Filament\Resources\Pages\ListRecords;
 use App\Models\Document;
+use Filament\Resources\Pages\ListRecords;
 use Illuminate\Database\Eloquent\Builder;
 
 class ListDocuments extends ListRecords
