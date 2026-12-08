@@ -50,8 +50,11 @@ final class AvailabilityService
                 ->overlapping($window->pickupAt, $window->returnAt, $buffer)->exists();
     }
 
-    /** Units of an extra free for the whole trip; null when it has no stock to count. */
-    public function freeUnits(Addon $addon, TripWindow $window): ?int
+    /**
+     * Units of an extra free for the whole trip; null when it has no stock to count.
+     * $ignoreHold leaves out the customer's own hold when they change their extras.
+     */
+    public function freeUnits(Addon $addon, TripWindow $window, ?ReservationHold $ignoreHold = null): ?int
     {
         if (! $addon->tracks_units) {
             return null;
@@ -69,6 +72,7 @@ final class AvailabilityService
             ->sum('quantity');
 
         $held = ReservationHold::live()->overlapping($window->pickupAt, $window->returnAt, $buffer)
+            ->when($ignoreHold, fn (Builder $query) => $query->whereKeyNot($ignoreHold?->id))
             ->whereNotNull('addons')->get()
             ->sum(fn (ReservationHold $hold) => (int) ($hold->addons[$addon->id] ?? 0));
 

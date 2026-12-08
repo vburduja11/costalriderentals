@@ -1,0 +1,59 @@
+<?php
+
+use Database\Seeders\DemoSeeder;
+use Database\Seeders\SettingsSeeder;
+use Illuminate\Support\Facades\Artisan;
+
+beforeEach(function () {
+    $this->seed(SettingsSeeder::class);
+    Artisan::call('zips:import');
+    $this->seed(DemoSeeder::class);
+});
+
+/** Steps 1–4 with the demo fleet, from the homepage to the review step. */
+function bookToReview(mixed $page, string $shots, string $search): mixed
+{
+    $page->assertSee('Find Your Perfect Coastal Ride')
+        ->assertNoJavaScriptErrors()
+        ->screenshot(fullPage: true, filename: "{$shots}-home")
+        ->click("@{$search}")
+        ->assertSee('Find your ride for the coast')
+        ->assertSee('Toyota Sienna')
+        ->screenshot(fullPage: true, filename: "{$shots}-step1")
+        ->click('@select-minivan')
+        ->assertSee('Enhance your trip')
+        ->assertSee('Vehicle held for you')
+        ->click('@add-booster-seat')
+        ->assertSee('Added × 1')
+        ->screenshot(fullPage: true, filename: "{$shots}-step2")
+        ->click('@continue')
+        ->assertSee('Who’s driving?');
+
+    foreach ([
+        'renter-full_name' => 'Jordan Sample', 'renter-dob' => '1990-04-02', 'renter-email' => 'jordan@example.com',
+        'renter-phone' => '(850) 555-0100', 'renter-address_line1' => '123 Example Street', 'renter-city' => 'Fort Walton Beach',
+        'renter-region' => 'Florida', 'renter-zip' => '32548', 'renter-license_region' => 'Florida, United States',
+        'renter-license_expires' => now()->addYears(3)->toDateString(),
+    ] as $field => $value) {
+        $page->type("@{$field}", $value);
+    }
+
+    return $page->check('@consent')
+        ->check('@age-confirmed')
+        ->screenshot(fullPage: true, filename: "{$shots}-step3")
+        ->click('@continue')
+        ->assertSee('Review your trip')
+        ->assertSee('Jordan Sample (primary)')
+        ->assertSee('Booster seat')
+        ->assertSee('Rental requirements')
+        ->assertNoJavaScriptErrors()
+        ->screenshot(fullPage: true, filename: "{$shots}-step4");
+}
+
+it('books on desktop up to the review step', function () {
+    bookToReview(visit('/')->resize(1440, 900), 'phase4-desktop', 'search-desktop');
+});
+
+it('books on a phone up to the review step', function () {
+    bookToReview(visit('/')->resize(390, 844), 'phase4-mobile', 'search-phone');
+});

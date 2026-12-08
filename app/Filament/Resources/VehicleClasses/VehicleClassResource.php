@@ -12,6 +12,7 @@ use App\Models\VehicleClass;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -63,6 +64,7 @@ class VehicleClassResource extends Resource
                     TextInput::make('seats')->integer()->required()->minValue(1)->maxValue(15),
                     TextInput::make('bags')->integer()->required()->minValue(0)->maxValue(15)->default(0),
                     TextInput::make('doors')->integer()->required()->minValue(2)->maxValue(6)->default(4),
+                    Select::make('transmission')->options(['Automatic' => 'Automatic', 'Manual' => 'Manual'])->default('Automatic')->required()->native(false),
                 ]),
             Section::make('Prices')
                 ->columns(2)

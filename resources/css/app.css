@@ -2,8 +2,80 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../../app/Livewire/**/*.php';
+
+/* Customer site tokens — Figma "Coastal Ride" variables. */
+@theme inline {
+    --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    --font-logo: var(--font-lobster), cursive;
+    --font-script: var(--font-kaushan), cursive;
+}
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --color-navy-900: #071c3d;
+    --color-navy-800: #0e2a52;
+    --color-navy-700: #1a3a66;
+    --color-teal-500: #008fa5;
+    --color-teal-600: #007c8f;
+    --color-teal-700: #006f80;
+    --color-aqua-100: #e3f6f8;
+    --color-aqua-400: #42c7d5;
+    --color-sand-100: #fbf3e4;
+    --color-sand-400: #e8b96a;
+    --color-ink-0: #ffffff;
+    --color-ink-50: #f5f9fb;
+    --color-ink-200: #dce6ee;
+    --color-ink-300: #b8c7d9;
+    --color-ink-500: #4a5b73;
+    --color-success-100: #e6f6ec;
+    --color-success-700: #1f7a45;
+    --color-warning-100: #fdf0dc;
+    --color-warning-700: #9a5b00;
+    --color-danger-100: #fde8e8;
+    --color-danger-700: #b42318;
+    --color-violet-100: #f1ecfd;
+    --color-violet-700: #5b3fb8;
+
+    --shadow-card: 0 2px 6px 0 rgb(7 28 61 / 0.06), 0 12px 32px -4px rgb(7 28 61 / 0.07);
+    --shadow-card-hover: 0 4px 10px 0 rgb(7 28 61 / 0.08), 0 24px 48px -8px rgb(7 28 61 / 0.14);
+
+    --container-site: 1248px;
 }
+
+@layer base {
+    html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+    body { @apply bg-ink-0 font-sans text-navy-900 antialiased; }
+    :focus-visible { outline: 3px solid var(--color-navy-900); outline-offset: 2px; }
+    [x-cloak] { display: none !important; }
+}
+
+@utility site-container { @apply mx-auto w-full max-w-site px-5 sm:px-8 xl:px-0; }
+/* Type scale */
+@utility t-display { @apply font-display text-[36px] leading-[44px] font-extrabold tracking-[-1px] md:text-[56px] md:leading-[64px] md:tracking-[-1.5px]; }
+@utility t-h2 { @apply font-display text-[30px] leading-[38px] font-extrabold tracking-[-0.5px] md:text-[44px] md:leading-[52px] md:tracking-[-1px]; }
+@utility t-h3 { @apply font-display text-[22px] leading-[30px] font-bold tracking-[-0.25px]; }
+@utility t-h4 { @apply font-display text-[18px] leading-[26px] font-bold; }
+@utility t-price { @apply font-display text-[26px] leading-[32px] font-extrabold tracking-[-0.5px]; }
+@utility t-body-lg { @apply text-[18px] leading-[30px]; }
+@utility t-body { @apply text-[16px] leading-[26px]; }
+@utility t-small { @apply text-[14px] leading-[22px]; }
+@utility t-label { @apply text-[14px] leading-[20px] font-semibold; }
+@utility t-caption { @apply text-[12px] leading-[16px] font-medium tracking-[0.06px]; }
+@utility t-eyebrow { @apply text-[13px] leading-[16px] font-semibold tracking-[1.56px] uppercase; }
+/* Buttons — 52px pill (Figma "Button") */
+@utility btn { @apply inline-flex h-13 items-center justify-center gap-2.5 rounded-full px-6 font-display text-[16px] leading-6 font-bold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:bg-ink-200 disabled:text-ink-500 disabled:border-ink-200; }
+@utility btn-primary { @apply btn bg-teal-600 text-white hover:bg-teal-700; }
+@utility btn-outline { @apply btn border-[1.5px] border-navy-900 bg-white text-navy-900 hover:bg-ink-50; }
+@utility btn-aqua { @apply btn bg-aqua-400 text-navy-900 hover:bg-[#5fd2de]; }
+@utility btn-ghost-light { @apply btn border-[1.5px] border-white text-white hover:bg-white/10; }
+@utility btn-link { @apply inline-flex items-center gap-2.5 font-display text-[16px] leading-6 font-bold text-teal-600 hover:text-teal-700; }
+@utility card { @apply rounded-[20px] border border-ink-200 bg-white shadow-card; }
+@utility chip { @apply inline-flex items-center rounded-full border border-ink-200 bg-white px-4 py-[9px] t-label text-navy-900 hover:border-ink-300; }
+.chip[aria-pressed='true'] { background: var(--color-navy-900); border-color: var(--color-navy-900); color: #fff; }
+@utility pill { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-[5px] t-caption whitespace-nowrap; }
+@utility field-label { @apply mb-1.5 block t-label text-navy-900; }
+@utility field { @apply block h-12 w-full rounded-[10px] border border-ink-300 bg-white px-3.5 text-[15px] text-navy-900 placeholder:text-ink-500/70 focus:border-teal-600 focus:ring-2 focus:ring-teal-600/25 focus:outline-none; }
+@utility field-error { @apply mt-1.5 text-[13px] leading-[18px] text-danger-700; }
+@utility field-hint { @apply mt-1.5 text-[12px] leading-4 text-ink-500; }

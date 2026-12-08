@@ -19,10 +19,20 @@ use Illuminate\Support\Carbon;
  * @property int|null $vehicle_id
  * @property Carbon $pickup_at
  * @property Carbon $return_at
+ * @property int|null $pickup_location_id
+ * @property int|null $return_location_id
+ * @property string|null $pickup_zip
+ * @property string|null $return_zip
+ * @property string|null $pickup_address
+ * @property string|null $return_address
  * @property array<int, int>|null $addons addon id => quantity
+ * @property array<string, mixed>|null $details renter and drivers typed on step 3 (encrypted)
  * @property Carbon $expires_at
  * @property int|null $reservation_id
  * @property Carbon|null $released_at
+ * @property-read VehicleClass $vehicleClass
+ * @property-read Location|null $pickupPlace
+ * @property-read Location|null $returnPlace
  */
 class ReservationHold extends Model
 {
@@ -45,6 +55,7 @@ class ReservationHold extends Model
             'expires_at' => 'datetime',
             'released_at' => 'datetime',
             'addons' => 'array',
+            'details' => 'encrypted:array',
         ];
     }
 
@@ -52,6 +63,29 @@ class ReservationHold extends Model
     public function vehicleClass(): BelongsTo
     {
         return $this->belongsTo(VehicleClass::class);
+    }
+
+    /** @return BelongsTo<Location, $this> */
+    public function pickupPlace(): BelongsTo
+    {
+        return $this->belongsTo(Location::class, 'pickup_location_id');
+    }
+
+    /** @return BelongsTo<Location, $this> */
+    public function returnPlace(): BelongsTo
+    {
+        return $this->belongsTo(Location::class, 'return_location_id');
+    }
+
+    /** @return array<int, int> addon id => quantity */
+    public function addonQuantities(): array
+    {
+        return array_map('intval', $this->addons ?? []);
+    }
+
+    public function minutesLeft(): int
+    {
+        return max(0, (int) ceil(now()->diffInSeconds($this->expires_at, false) / 60));
     }
 
     public function isLive(): bool

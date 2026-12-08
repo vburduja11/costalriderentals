@@ -25,8 +25,11 @@ final class PlaceHold
         private readonly Policy $policy,
     ) {}
 
-    /** @param  array<int, int>  $addons  addon id => quantity */
-    public function run(VehicleClass $class, TripWindow $window, array $addons = []): ReservationHold
+    /**
+     * @param  array<int, int>  $addons  addon id => quantity
+     * @param  array<string, mixed>  $trip  where the customer picks up and returns (place ids, ZIPs, addresses)
+     */
+    public function run(VehicleClass $class, TripWindow $window, array $addons = [], array $trip = []): ReservationHold
     {
         $addons = array_filter(array_map('intval', $addons), fn (int $qty) => $qty > 0);
         ksort($addons);
@@ -36,7 +39,7 @@ final class PlaceHold
             throw new LogicException('Set the checkout hold time (system.checkout_hold_minutes).');
         }
 
-        return DB::transaction(function () use ($class, $window, $addons, $minutes) {
+        return DB::transaction(function () use ($class, $window, $addons, $minutes, $trip) {
             $locked = VehicleClass::whereKey($class->id)->lockForUpdate()->firstOrFail();
             $extras = Addon::whereIn('id', array_keys($addons))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
 
@@ -61,6 +64,7 @@ final class PlaceHold
             $this->pauseForRaceTest();
 
             return ReservationHold::create([
+                ...array_intersect_key($trip, array_flip(['pickup_location_id', 'return_location_id', 'pickup_zip', 'return_zip', 'pickup_address', 'return_address'])),
                 'vehicle_class_id' => $locked->id,
                 'pickup_at' => $window->pickupAt,
                 'return_at' => $window->returnAt,

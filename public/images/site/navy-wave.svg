@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="1440" height="110" viewBox="0 0 1440 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Navy strip / Wave edge" clip-path="url(#clip0_0_92)">
+<path id="Vector" d="M0 40C300 10 560 60 860 44C1100 30 1280 6 1440 18V110H0V40Z" fill="#071C3D"/>
+<path id="Vector_2" d="M0 36C300 6 560 56 860 40C1100 26 1280 2 1440 14" stroke-width="6" stroke="#42C7D5"/>
+<path id="Vector_3" opacity="0.8" d="M0 46C320 20 600 66 880 52C1110 40 1290 18 1440 28" stroke-width="3" stroke="#008FA5"/>
+</g>
+<defs>
+<clipPath id="clip0_0_92">
+<rect width="1440" height="110" fill="white"/>
+</clipPath>
+</defs>
+</svg>
