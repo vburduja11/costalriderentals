@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\StaffRole;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -40,6 +41,29 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
+        ]);
+    }
+
+    /** A staff member with this role (roles must be seeded first). */
+    public function withRole(StaffRole $role): static
+    {
+        return $this->afterCreating(fn (User $user) => $user->assignRole($role->value));
+    }
+
+    public function inactive(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_active' => false,
+            'deactivated_at' => now(),
+        ]);
+    }
+
+    /** Multi-factor already set up with an authenticator app (fake secret). */
+    public function withAppMfa(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'app_authentication_secret' => collect(range(1, 32))
+                ->map(fn () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[random_int(0, 31)])->implode(''),
         ]);
     }
 }

@@ -1,0 +1,147 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+@import url('https://fonts.bunny.net/css?family=plus-jakarta-sans:600,700,800&display=swap');
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+/*
+ * Coastal Ride Rentals admin theme. Tokens from the Figma file
+ * ("Coastal" brand + "Coastal / Admin Accents" collections).
+ */
+@theme {
+    --font-heading: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+
+    --color-navy-900: #071c3d;
+    --color-teal-500: #008fa5;
+    --color-teal-700: #006f80;
+    --color-aqua-100: #e3f6f8;
+    --color-canvas: #f5f9fb;
+    --color-line: #dce6ee;
+    --color-text-strong: #0b1b33;
+    --color-text-muted: #5b6b82;
+
+    --color-coral: #f0643f;
+    --color-coral-soft: #ffe9e3;
+    --color-gold: #f2b33d;
+    --color-gold-ink: #7a4e00;
+    --color-gold-soft: #fff4da;
+    --color-blue: #2f6fe4;
+    --color-blue-soft: #e8f0ff;
+    /* Violet is only for "Needs client approval" style policy labels. */
+    --color-violet: #6e4fd8;
+    --color-violet-soft: #f1edff;
+}
+
+/* Page canvas and cards */
+.fi-body {
+    background-color: var(--color-canvas);
+    color: var(--color-text-strong);
+}
+
+.fi-section,
+.fi-wi-stats-overview-stat,
+.fi-ta-ctn {
+    border-radius: 1.25rem;
+}
+
+/* Headings in Plus Jakarta Sans, page titles 34 px */
+.fi-header-heading,
+.fi-section-header-heading,
+.fi-simple-header-heading,
+.fi-wi-stats-overview-stat-value {
+    font-family: var(--font-heading);
+    letter-spacing: -0.01em;
+}
+
+.fi-header-heading {
+    font-size: 2.125rem;
+    line-height: 1.15;
+}
+
+/* Navy sidebar with teal active item (Figma: Sidebar 264 px, rail 88 px on iPad) */
+.fi-sidebar {
+    background: linear-gradient(180deg, #0a2550 0%, var(--color-navy-900) 100%);
+}
+
+.fi-sidebar .fi-sidebar-header {
+    background: transparent;
+    box-shadow: none;
+    border-color: rgb(255 255 255 / 0.08);
+}
+
+.fi-sidebar .fi-sidebar-group-label {
+    color: rgb(255 255 255 / 0.55);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-size: 0.6875rem;
+}
+
+.fi-sidebar .fi-sidebar-item-btn {
+    color: rgb(255 255 255 / 0.86);
+    border-radius: 0.75rem;
+}
+
+.fi-sidebar .fi-sidebar-item-btn > .fi-icon,
+.fi-sidebar .fi-sidebar-item-label {
+    color: inherit;
+}
+
+.fi-sidebar .fi-sidebar-item-btn:hover {
+    background-color: rgb(255 255 255 / 0.08);
+}
+
+.fi-sidebar .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background: linear-gradient(90deg, var(--color-teal-500), #19b3c4);
+    color: #fff;
+    box-shadow: 0 6px 16px -6px rgb(0 143 165 / 0.6);
+}
+
+.fi-sidebar .fi-sidebar-item.fi-active .fi-sidebar-item-label,
+.fi-sidebar .fi-sidebar-item.fi-active .fi-icon {
+    color: #fff;
+}
+
+/* Buttons: rounded like Figma; lg = 52 px touch target on iPad screens */
+.fi-btn {
+    border-radius: 0.875rem;
+    font-weight: 600;
+}
+
+.fi-btn.fi-size-lg {
+    min-height: 3.25rem;
+    padding-inline: 1.5rem;
+    font-size: 1rem;
+}
+
+/* Wordmark */
+.crr-brand {
+    display: flex;
+    flex-direction: column;
+    line-height: 1;
+}
+
+.crr-brand__name {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-style: italic;
+    font-size: 1.5rem;
+    color: var(--color-navy-900);
+}
+
+.crr-brand__sub {
+    margin-top: 0.25rem;
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: var(--color-teal-500);
+}
+
+/* Inside the navy sidebar the wordmark turns white, as in Figma */
+.fi-sidebar .crr-brand__name {
+    color: #fff;
+}
+
+.fi-sidebar .crr-brand__sub {
+    color: #42c7d5;
+}
