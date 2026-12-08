@@ -1,16 +1,6 @@
 <?php
 
-namespace Tests\Unit;
-
-use PHPUnit\Framework\TestCase;
-
-class ExampleTest extends TestCase
-{
-    /**
-     * A basic test example.
-     */
-    public function test_that_true_is_true(): void
-    {
-        $this->assertTrue(true);
-    }
-}
+it('stores dates in UTC and displays them in Central Time', function () {
+    expect(config('app.timezone'))->toBe('UTC')
+        ->and(config('app.display_timezone'))->toBe('America/Chicago');
+});

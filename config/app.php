@@ -65,7 +65,10 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => 'UTC', // storage: always UTC (spec I1)
+
+    // Timezone used to show dates to staff and customers (Fort Walton Beach, FL).
+    'display_timezone' => env('APP_DISPLAY_TIMEZONE', 'America/Chicago'),
 
     /*
     |--------------------------------------------------------------------------
