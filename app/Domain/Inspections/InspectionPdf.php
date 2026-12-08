@@ -33,7 +33,7 @@ final class InspectionPdf
     {
         $inspection->loadMissing(['reservation.customer', 'vehicle.vehicleClass', 'results.item', 'damages.photos', 'photos', 'signatures', 'performer']);
         $renter = $inspection->signature(SignatureRole::Renter);
-        $thumb = fn ($photo) => $photo ? 'data:image/jpeg;base64,'.base64_encode($this->photos->read($photo)) : null;
+        $thumb = fn ($photo) => $photo ? $this->photos->thumbDataUrl($photo) : null;
         $results = $inspection->results->keyBy(fn ($r) => $r->item->key);
 
         return [

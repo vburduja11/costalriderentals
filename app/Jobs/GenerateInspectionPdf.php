@@ -18,6 +18,7 @@ class GenerateInspectionPdf implements ShouldQueue
 
     public function handle(InspectionPdf $pdf): void
     {
+        ini_set('memory_limit', '256M'); // dompdf with photos; shared hosting defaults to 128M
         $pdf->generate(Inspection::query()->findOrFail($this->inspectionId), $this->userId);
     }
 }

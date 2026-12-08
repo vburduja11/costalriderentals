@@ -15,11 +15,17 @@ class GenerateAgreementPdf implements ShouldQueue
 
     public int $tries = 3;
 
-    /** @param  ?string  $copies  'pickup' or 'return': email the new PDF to the renter and the office */
-    public function __construct(public int $agreementId, public ?int $userId = null, public ?string $copies = null) {}
+    /** 'pickup' or 'return': email the new PDF to the renter and the office. Defaulted so jobs queued before it existed still run. */
+    public ?string $copies = null;
+
+    public function __construct(public int $agreementId, public ?int $userId = null, ?string $copies = null)
+    {
+        $this->copies = $copies;
+    }
 
     public function handle(AgreementPdf $pdf): void
     {
+        ini_set('memory_limit', '256M'); // dompdf with photos; shared hosting defaults to 128M
         $agreement = Agreement::query()->findOrFail($this->agreementId);
         $pdf->generate($agreement, $this->userId);
         if ($this->copies !== null && $agreement->isSigned()) {

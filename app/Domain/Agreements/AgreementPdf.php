@@ -60,7 +60,7 @@ final class AgreementPdf
      */
     private function handover(Agreement $agreement): array
     {
-        $thumb = fn ($photo) => $photo ? 'data:image/jpeg;base64,'.base64_encode($this->photos->read($photo)) : null;
+        $thumb = fn ($photo) => $photo ? $this->photos->thumbDataUrl($photo) : null;
 
         return array_values($agreement->reservation->inspections()
             ->where('status', InspectionStatus::Completed)->with(['photos', 'damages.photos', 'performer', 'signatures'])

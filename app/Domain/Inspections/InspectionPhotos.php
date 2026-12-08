@@ -57,6 +57,21 @@ final class InspectionPhotos
         return (string) Storage::disk($photo->disk)->get($photo->path);
     }
 
+    /**
+     * A small JPEG data URL for PDFs (agreement handover page, inspection record). Full 1600px photos
+     * make dompdf run out of memory on shared hosting; 360px is plenty at print size.
+     */
+    public function thumbDataUrl(InspectionPhoto $photo, int $edge = 360): ?string
+    {
+        try {
+            $jpeg = (string) ImageManager::gd()->read($this->read($photo))->scaleDown($edge, $edge)->toJpeg(72);
+        } catch (Throwable) {
+            return null;
+        }
+
+        return 'data:image/jpeg;base64,'.base64_encode($jpeg);
+    }
+
     public function url(InspectionPhoto $photo): string
     {
         return URL::temporarySignedRoute('admin.inspection-photo', now()->addMinutes(10), ['photo' => $photo->id]);
