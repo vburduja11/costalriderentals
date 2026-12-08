@@ -153,11 +153,11 @@ async function tableChecks(page: Page, prefix: string): Promise<Problem[]> {
  */
 async function openEveryAction(page: Page, path: string, prefix: string): Promise<Problem[]> {
   const out: Problem[] = [];
-  const selector = 'main .fi-header-actions-ctn .fi-btn, main .fi-ac .fi-btn, main .fi-section-header .fi-btn, main .fi-ac-btn-action';
+  const selector = '.fi-main :is(.fi-btn, .fi-link):not([href^="tel:"]):not([href^="mailto:"]):not([href^="sms:"])';
   const labels = (await page.locator(selector).allInnerTexts()).map(t => t.trim()).filter(Boolean);
   const seen = new Set<string>();
   for (const label of labels) {
-    if (seen.has(label) || /^(delete|log ?out|sign out)$/i.test(label)) continue;
+    if (seen.has(label) || /^(delete|log ?out|sign out|call)$/i.test(label)) continue;
     seen.add(label);
     const btn = page.locator(selector).filter({ hasText: label }).first();
     if (!await btn.isVisible().catch(() => false) || !await btn.isEnabled().catch(() => false)) continue;

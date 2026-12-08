@@ -44,7 +44,16 @@ export function record(info: TestInfo, area: string, page: string, problems: Pro
 
 export async function shot(page: Page, path: string) {
   mkdirSync(dirname(path), { recursive: true });
-  await page.evaluate(() => document.fonts?.ready);
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await page.evaluate(() => document.fonts?.ready);
+      break;
+    } catch (e) {
+      // A redirect landed mid-shot: wait for the new page, then try again.
+      if (attempt > 3 || !/context was destroyed|navigat/i.test(String(e))) throw e;
+      await page.waitForLoadState('load');
+    }
+  }
   await page.screenshot({ path, fullPage: true, animations: 'disabled' });
 }
 

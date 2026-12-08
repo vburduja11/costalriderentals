@@ -3,6 +3,8 @@
 namespace Database\Seeders;
 
 use App\Domain\Booking\LineKind;
+use App\Domain\Settings\Policy;
+use App\Domain\Settings\SettingStatus;
 use App\Enums\DepositStatus;
 use App\Enums\DriverApprovalStatus;
 use App\Enums\LocationType;
@@ -18,6 +20,7 @@ use App\Models\Location;
 use App\Models\NumberSequence;
 use App\Models\Payment;
 use App\Models\Reservation;
+use App\Models\Setting;
 use App\Models\User;
 use App\Models\Vehicle;
 use Carbon\CarbonInterface;
@@ -49,6 +52,14 @@ final class QaSeeder extends Seeder
             throw new RuntimeException("The QA seeder only runs on a *_test database (this is {$database}).");
         }
 
+        // Stripe idempotency keys contain our ids (res:{id}:booking:1, deposit-capture-{id},
+        // refund-{id}, customer:{id}). A fresh QA database would reuse ids from an earlier run,
+        // and Stripe would answer with that run's object, so every run, seeded rows included,
+        // starts from ids no earlier run has used.
+        foreach (['reservations', 'deposits', 'refunds', 'customers', 'payments'] as $table) {
+            DB::statement("ALTER TABLE {$table} AUTO_INCREMENT = ".(time() - 1_700_000_000));
+        }
+
         $this->call(DatabaseSeeder::class);
         $owner = User::firstOrCreate(['email' => self::OWNER_EMAIL], ['name' => 'Quinn Owner', 'password' => self::PASSWORD, 'is_active' => true]);
         $owner->syncRoles([StaffRole::Owner->value]);
@@ -57,12 +68,11 @@ final class QaSeeder extends Seeder
 
         $this->call(DemoSeeder::class); // with an owner present it also approves every rule for the demo
 
-        $this->bookings($staff);
+        // The counter takes cash in the QA run, so "Record cash payment" can be tested (the client decides this rule for real).
+        Setting::where('key', 'money.cash_enabled')->update(['value' => json_encode(true), 'status' => SettingStatus::Approved, 'approved_by' => $owner->id, 'approved_at' => now()]);
+        Policy::flush();
 
-        // Stripe idempotency keys contain the reservation id (res:{id}:booking:1). A fresh QA
-        // database would reuse ids from an earlier run, and Stripe would answer with that run's
-        // PaymentIntent, so new bookings in each run start from an id no earlier run has used.
-        DB::statement('ALTER TABLE reservations AUTO_INCREMENT = '.(time() - 1_700_000_000));
+        $this->bookings($staff);
     }
 
     private function bookings(User $staff): void

@@ -7,9 +7,11 @@ import { OWNER, STAFF, AUTH } from './support/qa';
 // Fresh QA database (coastal_ride_test only: the QaSeeder refuses anything else), then a saved
 // login for the owner and for counter staff.
 setup('migrate and seed the QA database', async () => {
+  // QA_KEEP_DB=1 reuses the last QA database (quicker reruns while writing a spec).
+  if (process.env.QA_KEEP_DB) return;
   const env = { ...process.env, ...QA_DB_ENV };
-  execSync('php artisan migrate:fresh --force --no-interaction', { env, stdio: 'inherit' });
-  execSync('php artisan db:seed --class=QaSeeder --force --no-interaction', { env, stdio: 'inherit' });
+  execSync('php artisan migrate:fresh --force --no-interaction', { env, stdio: 'pipe' });
+  execSync('php artisan db:seed --class=QaSeeder --force --no-interaction', { env, stdio: 'pipe' });
   for (const dir of ['qa/screenshots', 'qa/findings']) rmSync(dir, { recursive: true, force: true });
   mkdirSync('qa/findings', { recursive: true });
 });
