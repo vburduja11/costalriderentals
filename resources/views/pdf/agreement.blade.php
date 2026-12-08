@@ -6,6 +6,9 @@
     $b = $data['business'];
     $r = $data['renter'];
     $c = $data['contact'];
+    // Section 2 prints only when the renter gave a local contact, employer or referral (it is optional).
+    $hasContact = collect($c)->filter(fn ($v) => filled($v))->isNotEmpty();
+    $no = 0; // page 1 cards are numbered in order, without a gap when section 2 is left out
     $ins = $data['insurance'];
     $v = $data['vehicle'];
     $t = $data['trip'];
@@ -74,7 +77,7 @@
 <td style="width: 300pt; padding-right: 10pt">
 {{-- 1 Renter --}}
     <div class="card">
-        <div class="card-head"><table class="hd"><tr><td class="hd-no"><div class="no">1</div></td> <td class="card-title">Renter</td><td class="hd-chip">@if ($r['verified'])<span class="chip chip-green">ID CHECKED BY STAFF</span>@else<span class="chip chip-amber">ID NOT CHECKED YET</span>@endif</td></tr></table></div>
+        <div class="card-head"><table class="hd"><tr><td class="hd-no"><div class="no">{{ ++$no }}</div></td> <td class="card-title">Renter</td><td class="hd-chip">@if ($r['verified'])<span class="chip chip-green">ID CHECKED BY STAFF</span>@else<span class="chip chip-amber">ID NOT CHECKED YET</span>@endif</td></tr></table></div>
         <div class="card-body"><table class="fields">
             <colgroup><col style="width: 25%"><col style="width: 25%"><col style="width: 25%"><col style="width: 25%"></colgroup>
             <tr><td><div class="f-l">First name</div><div class="f-v">{{ $val($r['first_name'] ?? null) }}</div></td>
@@ -90,27 +93,11 @@
                     @if ($r['verified'])<span class="verified">{!! $tick !!} Verified in person{{ ! empty($r['verified_by']) ? ' by '.$r['verified_by'] : '' }}</span>@else<div class="f-v soft">At the counter</div>@endif</td></tr>
         </table></div>
     </div>
-</td>
-<td>
-{{-- 5 Vehicle --}}
-    <div class="card">
-        <div class="card-head"><table class="hd"><tr><td class="hd-no"><div class="no">5</div></td> <td class="card-title">Vehicle</td></tr></table></div>
-        <div class="card-body"><table class="fields">
-            <tr><td style="width: 50%"><div class="f-l">Vehicle #</div><div class="f-v mono">{{ $v['unit'] ?? 'Assigned at pickup' }}</div></td>
-                <td><div class="f-l">Year / make</div><div class="f-v">{{ $val($v['year_make'] ?? null) }}</div></td></tr>
-            <tr><td><div class="f-l">Model / color</div><div class="f-v">{{ $val(isset($v['model_color']) ? str_replace(' / ', ' · ', $v['model_color']) : null) }}</div></td>
-                <td><div class="f-l">License plate</div><div class="f-v mono">{{ $val($v['plate'] ?? null) }}</div></td></tr>
-            <tr><td><div class="f-l">VIN</div><div class="f-v mono">{{ $val($v['vin'] ?? null) }}</div></td>
-                <td><div class="f-l">Max payload</div><div @class(['f-v', 'soft' => empty($v['max_payload'])])>{{ $val($v['max_payload'] ?? null) }}</div></td></tr>
-        </table></div>
-    </div>
-</td>
-</tr></table>
-<table class="cols"><tr>
-<td style="width: 300pt; padding-right: 10pt">
+{{-- One two-column block, so page 1 uses the space under the short Vehicle card and stays one sheet. --}}
 {{-- 2 Local contact, employer & referral --}}
+@if ($hasContact)
     <div class="card">
-        <div class="card-head"><table class="hd"><tr><td class="hd-no"><div class="no">2</div></td> <td class="card-title">Local contact, employer &amp; referral</td></tr></table></div>
+        <div class="card-head"><table class="hd"><tr><td class="hd-no"><div class="no">{{ ++$no }}</div></td> <td class="card-title">Local contact, employer &amp; referral</td></tr></table></div>
         <div class="card-body"><table class="fields">
             <tr><td style="width: 50%"><div class="f-l">Local contact</div><div @class(['f-v', 'soft' => ! $c['local_contact']])>{{ $c['local_contact'] ? trim($c['local_contact'].($c['local_contact_phone'] ? ' · '.$c['local_contact_phone'] : '')) : 'Not provided (optional)' }}</div></td>
                 <td><div class="f-l">Referred by</div><div @class(['f-v', 'soft' => ! $c['referred_by']])>{{ $val($c['referred_by']) }}</div></td></tr>
@@ -118,9 +105,10 @@
                 <td><div class="f-l">Employer address · phone</div><div @class(['f-v', 'soft' => ! $c['employer_address'] && ! $c['employer_phone']])>{{ $val(trim(($c['employer_address'] ?? '').($c['employer_phone'] ? ' · '.$c['employer_phone'] : ''), ' ·')) }}</div></td></tr>
         </table></div>
     </div>
+@endif
 {{-- 3 Renter's own insurance --}}
     <div class="card">
-        <div class="card-head"><table class="hd"><tr><td class="hd-no"><div class="no">3</div></td> <td class="card-title">Renter’s own insurance</td><td class="hd-chip">@if ($ins['company'] && $ins['policy'])<span class="chip chip-green">ON FILE</span>@else<span class="chip chip-red">REQUIRED</span>@endif</td></tr></table></div>
+        <div class="card-head"><table class="hd"><tr><td class="hd-no"><div class="no">{{ ++$no }}</div></td> <td class="card-title">Renter’s own insurance</td><td class="hd-chip">@if ($ins['company'] && $ins['policy'])<span class="chip chip-green">ON FILE</span>@else<span class="chip chip-red">REQUIRED</span>@endif</td></tr></table></div>
         <div class="card-body"><table class="fields">
             <tr><td style="width: 40%"><div class="f-l">Insurance provider</div><div class="f-v">{{ $val($ins['company']) }}</div></td>
                 <td style="width: 34%"><div class="f-l">Policy #</div><div class="f-v mono">{{ $val($ins['policy']) }}</div></td>
@@ -129,7 +117,7 @@
     </div>
 {{-- 4 Additional drivers --}}
     <div class="card">
-        <div class="card-head"><table class="hd"><tr><td class="hd-no"><div class="no">4</div></td> <td class="card-title">Additional drivers</td></tr></table></div>
+        <div class="card-head"><table class="hd"><tr><td class="hd-no"><div class="no">{{ ++$no }}</div></td> <td class="card-title">Additional drivers</td></tr></table></div>
         <div class="card-body">
             <p class="muted" style="font-size: 6pt; line-height: 8.4pt; margin-bottom: 6pt">Only the persons named below are authorized as additional drivers. If none, “NONE” is printed and initialed by the renter.</p>
             @if ($data['drivers'] === [])
@@ -153,31 +141,46 @@
     <div class="note note-teal"><div class="x">@if (str_starts_with($terms['florida_note'], 'Florida Note: '))<b>Florida Note:</b> {{ \Illuminate\Support\Str::after($terms['florida_note'], 'Florida Note: ') }}@else{{ $terms['florida_note'] }}@endif</div></div>
 </td>
 <td>
+{{-- 5 Vehicle --}}
+    <div class="card">
+        <div class="card-head"><table class="hd"><tr><td class="hd-no"><div class="no">{{ ++$no }}</div></td> <td class="card-title">Vehicle</td></tr></table></div>
+        <div class="card-body"><table class="fields">
+            {{-- Two rows of three keep page 1 on one sheet. --}}
+            <colgroup><col style="width: 30%"><col style="width: 28%"><col style="width: 42%"></colgroup>
+            <tr><td><div class="f-l">Vehicle #</div><div class="f-v mono">{{ $v['unit'] ?? 'At pickup' }}</div></td>
+                <td><div class="f-l">Year / make</div><div class="f-v">{{ $val($v['year_make'] ?? null) }}</div></td>
+                <td><div class="f-l">Model / color</div><div class="f-v">{{ $val(isset($v['model_color']) ? str_replace(' / ', ' · ', $v['model_color']) : null) }}</div></td></tr>
+            <tr><td><div class="f-l">License plate</div><div class="f-v mono">{{ $val($v['plate'] ?? null) }}</div></td>
+                <td><div class="f-l">Max payload</div><div @class(['f-v', 'soft' => empty($v['max_payload'])])>{{ $val($v['max_payload'] ?? null) }}</div></td>
+                <td><div class="f-l">VIN</div><div class="f-v mono">{{ $val($v['vin'] ?? null) }}</div></td></tr>
+        </table></div>
+    </div>
 {{-- 6 Trip, miles & fuel --}}
     <div class="card">
-        <div class="card-head"><table class="hd"><tr><td class="hd-no"><div class="no">6</div></td> <td class="card-title">Trip, miles &amp; fuel</td></tr></table></div>
+        <div class="card-head"><table class="hd"><tr><td class="hd-no"><div class="no">{{ ++$no }}</div></td> <td class="card-title">Trip, miles &amp; fuel</td></tr></table></div>
         <div class="card-body"><table class="fields">
+            {{-- Three rows of three keep page 1 on one sheet. --}}
+            <colgroup><col style="width: 33%"><col style="width: 33%"><col style="width: 34%"></colgroup>
             <tr><td><div class="f-l">Odometer out</div>@if ($m['odometer_out'])<div class="f-v mono">{{ $m['odometer_out'] }}</div>@else<div class="f-v soft">At pickup</div>@endif</td>
-                <td><div class="f-l">Odometer in</div>@if ($m['odometer_in'])<div class="f-v mono">{{ $m['odometer_in'] }}</div>@else<div class="f-v soft">At return</div>@endif</td></tr>
-            <tr><td><div class="f-l">Miles driven</div><div class="f-v soft">{{ $m['driven'] ?? 'At return' }}</div></td>
-                <td><div class="f-l">Miles allowed</div><div class="f-v"><x-agreement.value :v="$m['allowed']" pdf /></div></td></tr>
-            <tr><td><div class="f-l">Chargeable miles</div><div class="f-v soft">At return</div>
-                    <div class="f-l" style="margin-top: 4pt">Per extra mile</div><div class="f-v"><x-agreement.value :v="$m['overage_per_mile']" pdf /></div></td>
-                <td><div class="f-l">Fuel out (E ¼ ½ ¾ F)</div>
-                    <table class="fuel" style="width: 85pt; margin-top: 2pt"><tr>
+                <td><div class="f-l">Odometer in</div>@if ($m['odometer_in'])<div class="f-v mono">{{ $m['odometer_in'] }}</div>@else<div class="f-v soft">At return</div>@endif</td>
+                <td><div class="f-l">Miles driven</div><div class="f-v soft">{{ $m['driven'] ?? 'At return' }}</div></td></tr>
+            <tr><td><div class="f-l">Miles allowed</div><div class="f-v"><x-agreement.value :v="$m['allowed']" pdf /></div></td>
+                <td><div class="f-l">Chargeable miles</div><div class="f-v soft">At return</div></td>
+                <td><div class="f-l">Per extra mile</div><div class="f-v"><x-agreement.value :v="$m['overage_per_mile']" pdf /></div></td></tr>
+            <tr><td colspan="2"><div class="f-l">Fuel out (E ¼ ½ ¾ F)</div>
+                    <table class="fuel" style="width: 110pt; margin-top: 2pt"><tr>
                         @foreach ($fuelSteps as $i => $step)
                             @if ($i > 0)<td class="gap"></td>@endif
                             <td @class(['on' => $fuelOut === $step])>{{ $step }}</td>
                         @endforeach
                     </tr></table>
-                    @if ($fuelOut && ! in_array($fuelOut, $fuelSteps, true))<div class="f-v" style="margin-top: 2pt">{{ $fuelOut }}</div>@endif
-                    <div class="f-l" style="margin-top: 4pt">Fuel in</div><div @class(['f-v', 'soft' => empty($data['fuel']['in'])])>{{ $data['fuel']['in'] ?? 'At return' }}</div>
-                </td></tr>
+                    @if ($fuelOut && ! in_array($fuelOut, $fuelSteps, true))<div class="f-v" style="margin-top: 2pt">{{ $fuelOut }}</div>@endif</td>
+                <td><div class="f-l">Fuel in</div><div @class(['f-v', 'soft' => empty($data['fuel']['in'])])>{{ $data['fuel']['in'] ?? 'At return' }}</div></td></tr>
         </table></div>
     </div>
 {{-- 7 Charges --}}
-    <div class="card">
-        <div class="card-head"><table class="hd"><tr><td class="hd-no"><div class="no">7</div></td> <td class="card-title">Charges</td></tr></table></div>
+    <div class="card" style="margin-bottom: 0">
+        <div class="card-head"><table class="hd"><tr><td class="hd-no"><div class="no">{{ ++$no }}</div></td> <td class="card-title">Charges</td></tr></table></div>
         <div class="rates-note">Rates do not include fuel</div>
         <table class="charges">
             <tr><td>{{ $ch['rental'] }} *</td><td class="amt">{{ $ch['rental_amount'] }}</td></tr>
@@ -185,10 +188,11 @@
                 <tr><td>{{ $line['label'] }}</td><td class="amt">{{ $line['amount'] }}</td></tr>
             @endforeach
             @php $approved = fn ($f) => ! is_array($f) || \App\Domain\Settings\SettingStatus::from($f['status'])->isApproved(); @endphp
-            @unless ($approved($ch['extras']) && in_array($ch['extras']['value'] ?? $ch['extras'], ['None', null, ''], true))
+            {{-- Each extra and extra driver is already a line above; the summary row only shows "None" or a price still awaiting approval. --}}
+            @unless ($approved($ch['extras']) && (in_array($ch['extras']['value'] ?? $ch['extras'], ['None', null, ''], true) || ($ch['has_addon_lines'] ?? false)))
                 <tr><td>Extras</td><td class="amt"><x-agreement.value :v="$ch['extras']" pdf /></td></tr>
             @endunless
-            @if ($ch['additional_drivers'] !== 'N/A')<tr><td>Additional drivers</td><td class="amt">{{ $ch['additional_drivers'] }}</td></tr>@endif
+            @if ($ch['additional_drivers'] !== 'N/A' && ! ($ch['has_driver_lines'] ?? false))<tr><td>Additional drivers</td><td class="amt">{{ $ch['additional_drivers'] }}</td></tr>@endif
             {{-- The surcharge is listed above as a line when it applies; the tag still shows while it's unapproved. --}}
             @unless ($approved($ch['surcharge']) && collect($ch['lines'])->contains(fn ($l) => str_contains(strtolower($l['label']), 'surcharge')))
                 <tr><td>Government daily surcharge</td><td class="amt"><x-agreement.value :v="$ch['surcharge']" pdf empty="None" /></td></tr>

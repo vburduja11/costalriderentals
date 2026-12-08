@@ -203,6 +203,9 @@ final class AgreementSnapshot
             'lines' => $lines->sortBy('sort')->reject(fn (ReservationLine $l) => in_array($l->kind, [LineKind::Rental, LineKind::Tax], true))
                 ->map(fn (ReservationLine $l) => ['label' => $l->description, 'amount' => Money::format($l->amount_cents)])->values()->all(),
             'additional_drivers' => $has(LineKind::AdditionalDriver) ? Money::format($sum(LineKind::AdditionalDriver)) : 'N/A',
+            // The lines above already list each extra and extra driver, so the PDF does not repeat their totals.
+            'has_addon_lines' => $has(LineKind::Addon),
+            'has_driver_lines' => $has(LineKind::AdditionalDriver),
             'surcharge' => ['value' => $has(LineKind::Surcharge) ? Money::format($sum(LineKind::Surcharge)) : null, 'policy' => 13, 'status' => $taxStatus],
             'extras' => ['value' => $has(LineKind::Addon) ? Money::format($sum(LineKind::Addon)) : 'None', 'policy' => 25, 'status' => $has(LineKind::Addon) ? $this->policy->ruleStatus(25)->value : 'approved'],
             'fuel_per' => $this->field(16, $this->money('trip.refuel_fee_per_eighth', ' per ⅛ tank')),

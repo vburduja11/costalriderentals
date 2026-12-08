@@ -79,8 +79,8 @@
     .fuel td.gap { border: 0; width: 2.5pt; padding: 0; }
 
     /* Charges table */
-    .charges td { padding: 1.9pt 8pt; border-bottom: .75pt solid #dce4ea; font-size: 6.8pt; line-height: 9.5pt; vertical-align: middle; }
-    .charges td.amt { width: 78pt; text-align: right; white-space: nowrap; font-family: 'Plex Mono', 'DejaVu Sans Mono', monospace; font-weight: 500; }
+    .charges td { padding: 1.3pt 8pt; border-bottom: .75pt solid #dce4ea; font-size: 6.8pt; line-height: 9pt; vertical-align: middle; }
+    .charges td.amt { width: 66pt; text-align: right; white-space: nowrap; font-family: 'Plex Mono', 'DejaVu Sans Mono', monospace; font-weight: 500; }
     .charges .sub td { background: #f5f9fb; font-weight: 700; }
     .charges .sub td.amt { font-weight: 700; }
     .charges .paid td { color: #1e8e5a; }
@@ -142,9 +142,9 @@
     .mini th { font-weight: 600; font-size: 5.2pt; letter-spacing: .3pt; color: #5b6b7f; text-transform: uppercase; background: #f5f9fb; }
 
     /* Handover */
-    .thumbs td { padding: 0 6pt 6pt 0; width: 25%; font-size: 5.8pt; color: #5b6b7f; }
-    .thumbs img { width: 124pt; height: 84pt; border-radius: 3pt; }
-    .thumbs .none { height: 84pt; border: .75pt dashed #c9d4dd; border-radius: 3pt; }
+    .thumbs td { padding: 0 6pt 4pt 0; width: 25%; font-size: 5.8pt; color: #5b6b7f; }
+    .thumbs img { width: 106pt; height: 72pt; border-radius: 3pt; }
+    .thumbs .none { height: 72pt; border: .75pt dashed #c9d4dd; border-radius: 3pt; }
     .flag { color: #c2412d; font-weight: 700; }
 
     .draft { position: fixed; top: 300pt; left: 60pt; font-size: 56pt; font-weight: 700; color: #f1ecff; transform: rotate(-30deg); z-index: -1; }
