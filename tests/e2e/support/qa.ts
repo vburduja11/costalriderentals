@@ -153,8 +153,8 @@ export async function complete3ds(page: Page) {
   const deadline = Date.now() + 45_000;
   while (Date.now() < deadline) {
     for (const f of page.frames()) {
-      const btn = f.locator('#test-source-authorize-3ds, button:has-text("Complete")');
-      if (await btn.count().catch(() => 0)) { await btn.first().click(); return; }
+      const btn = f.locator('#test-source-authorize-3ds, button:has-text("Complete")').first();
+      if (await btn.isVisible().catch(() => false)) { await btn.click(); return; }
     }
     await page.waitForTimeout(500);
   }

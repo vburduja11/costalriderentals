@@ -58,6 +58,11 @@ final class QaSeeder extends Seeder
         $this->call(DemoSeeder::class); // with an owner present it also approves every rule for the demo
 
         $this->bookings($staff);
+
+        // Stripe idempotency keys contain the reservation id (res:{id}:booking:1). A fresh QA
+        // database would reuse ids from an earlier run, and Stripe would answer with that run's
+        // PaymentIntent, so new bookings in each run start from an id no earlier run has used.
+        DB::statement('ALTER TABLE reservations AUTO_INCREMENT = '.(time() - 1_700_000_000));
     }
 
     private function bookings(User $staff): void
