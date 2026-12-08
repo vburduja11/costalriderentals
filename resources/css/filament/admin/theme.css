@@ -28,7 +28,7 @@
     --color-line: #dce6ee;
     --color-neutral-500: #4a5b73;
     --color-text-strong: #0b1b33;
-    --color-text-muted: #5b6b82;
+    --color-text-muted: #56647b; /* AA on tinted panels */
 
     --color-coral: #f0643f;
     --color-coral-soft: #ffe9e3;
@@ -129,8 +129,9 @@
         display: flex;
     }
 
-    /* The wordmark lives in the sidebar, not the top bar. */
-    .fi-topbar .fi-topbar-start .fi-logo {
+    /* The wordmark lives in the sidebar, not the top bar (hide the whole link so it is not an empty tab stop). */
+    .fi-topbar .fi-topbar-start .fi-logo,
+    .fi-topbar .fi-topbar-start > a:has(.fi-logo) {
         display: none;
     }
 }
@@ -1408,9 +1409,9 @@
 .crr-extra__row-label { flex: 1; font-size: 15px; color: var(--color-text-muted); }
 .crr-extra__row-value { font-size: 15px; font-weight: 700; color: var(--color-navy-900); }
 .crr-set-btn--block { width: 100%; }
-.crr-tone--coral { --tone: #c2410c; background-color: #ffe9e3; color: #c2410c; }
+.crr-tone--coral { --tone: #b23d0e; background-color: #ffe9e3; color: #b23d0e; }
 .crr-tone--gold { --tone: #8a5300; background-color: #fff4da; color: #8a5300; }
-.crr-tone--teal { --tone: #00798a; background-color: var(--color-aqua-100); color: var(--color-teal-700); }
+.crr-tone--teal { --tone: #006d7b; background-color: var(--color-aqua-100); color: var(--color-teal-700); }
 .crr-tone--indigo { --tone: #4f46e5; background-color: #eef0ff; color: #4f46e5; }
 .crr-tone--red { --tone: #b42318; background-color: #fdecea; color: #b42318; }
 .crr-tone--green { --tone: #13795b; background-color: #e3f7ee; color: #13795b; }
@@ -1747,7 +1748,7 @@
 .crr-cal__legend li { display: inline-flex; align-items: center; gap: 8px; }
 .crr-cal__legend li::before { content: ''; width: 12px; height: 12px; border-radius: 3px; background: var(--dot); }
 .crr-cal__legend .is-pickup, .crr-cal-chip.is-pickup, .crr-cal-bar.is-pickup { --dot: #0a8fa0; --bg: #e3f6f8; --fg: #006f80; }
-.crr-cal__legend .is-return, .crr-cal-chip.is-return { --dot: #f0643f; --bg: #ffece6; --fg: #c2410c; }
+.crr-cal__legend .is-return, .crr-cal-chip.is-return { --dot: #f0643f; --bg: #ffece6; --fg: #b23d0e; }
 .crr-cal__legend .is-rental, .crr-cal-chip.is-rental, .crr-cal-bar.is-rental { --dot: #2f6fe4; --bg: #e8f0ff; --fg: #2f5fc4; }
 .crr-cal__legend .is-maintenance, .crr-cal-chip.is-maintenance, .crr-cal-bar.is-maintenance { --dot: #f2b33d; --bg: #fff4da; --fg: #7a4e00; }
 .crr-cal__legend .is-overdue, .crr-cal-chip.is-overdue, .crr-cal-bar.is-overdue { --dot: #b42318; --bg: #fdecea; --fg: #b42318; }
@@ -1759,7 +1760,7 @@
 .crr-cal-month__day:nth-child(7n) { border-right: 0; }
 .crr-cal-month__day.is-today { background: #f3fbfc; }
 .crr-cal-month__num { align-self: flex-start; min-width: 28px; padding: 2px 8px; border-radius: 999px; font-size: 16px; font-weight: 700; color: var(--color-navy-900); }
-.crr-cal-month__day.is-out .crr-cal-month__num { color: #c3ccd7; }
+.crr-cal-month__day.is-out .crr-cal-month__num { color: #66758a; }
 .crr-cal-month__day.is-today .crr-cal-month__num { background: var(--color-teal-500); color: #fff; }
 .crr-cal-chip { display: block; padding: 4px 8px; border-radius: 6px; border-left: 3px solid var(--dot); background: var(--bg); color: var(--fg); font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
 .crr-cal-chip.is-more { --dot: #f0643f; --bg: #ffece6; --fg: #c2410c; }
@@ -1794,7 +1795,7 @@
 .crr-counter-row__time { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 78px; height: 64px; border-radius: 14px; background: var(--color-aqua-100);
     font-family: var(--font-heading); font-size: 20px; font-weight: 800; color: var(--color-teal-700); line-height: 1; }
 .crr-counter-row__time small { font-size: 12px; font-weight: 700; margin-top: 4px; }
-.crr-counter-row__time.is-return { background: #ffece6; color: #c2410c; }
+.crr-counter-row__time.is-return { background: #ffece6; color: #b23d0e; }
 .crr-counter-row__photo { width: 84px; height: 56px; border-radius: 10px; overflow: hidden; background: var(--color-neutral-50); flex-shrink: 0; }
 .crr-counter-row__photo img { width: 100%; height: 100%; object-fit: cover; }
 .crr-counter-row__who { flex: 1 1 180px; min-width: 0; }
@@ -1880,3 +1881,6 @@
 .crr-rep-watch strong { color: #c2410c; } .crr-rep-watch p { font-size: 14px; color: #4a5a70; margin-top: 4px; }
 .crr-rep__note { display: flex; align-items: center; gap: 8px; padding: 14px 18px; border-radius: 14px; background: #f4f7fa; font-size: 14px; color: var(--color-text-muted); }
 .crr-rep__note svg { width: 18px; height: 18px; }
+
+/* Phase 13 accessibility: Filament's light gray labels sit just under 4.5:1 on white. */
+.fi-input-wrp-label, .fi-pagination-overview { color: var(--color-text-muted); }

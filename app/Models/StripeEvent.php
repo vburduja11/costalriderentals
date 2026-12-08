@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
@@ -21,6 +23,8 @@ use Illuminate\Support\Carbon;
  */
 class StripeEvent extends Model
 {
+    use MassPrunable;
+
     protected $guarded = ['id'];
 
     protected function casts(): array
@@ -39,5 +43,15 @@ class StripeEvent extends Model
         $id = data_get($this->payload, 'data.object.id');
 
         return is_string($id) ? $id : null;
+    }
+
+    /**
+     * Spec I8 retention: webhook payloads are kept 90 days (Stripe keeps its own record).
+     *
+     * @return Builder<static>
+     */
+    public function prunable(): Builder
+    {
+        return $this->newQuery()->where('received_at', '<', now()->subDays(90))->whereNotNull('processed_at');
     }
 }

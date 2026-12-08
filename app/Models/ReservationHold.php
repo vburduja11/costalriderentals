@@ -6,6 +6,7 @@ use Database\Factories\ReservationHoldFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -38,6 +39,8 @@ class ReservationHold extends Model
 {
     /** @use HasFactory<ReservationHoldFactory> */
     use HasFactory, HasUlids;
+
+    use MassPrunable;
 
     protected $guarded = ['id'];
 
@@ -108,5 +111,17 @@ class ReservationHold extends Model
     {
         $query->where('pickup_at', '<', Carbon::instance($until)->addMinutes($bufferMinutes))
             ->where('return_at', '>', Carbon::instance($from)->subMinutes($bufferMinutes));
+    }
+
+    /**
+     * Spec I8 retention: expired holds that never became a booking go after a day. A hold whose license
+     * photos are still waiting for the abandoned-upload purge stays until those are gone.
+     *
+     * @return Builder<static>
+     */
+    public function prunable(): Builder
+    {
+        return $this->newQuery()->whereNull('reservation_id')->where('expires_at', '<', now()->subDay())
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('license_images')->whereColumn('license_images.reservation_hold_id', 'reservation_holds.id'));
     }
 }

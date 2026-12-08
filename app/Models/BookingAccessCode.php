@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -18,6 +20,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class BookingAccessCode extends Model
 {
+    use MassPrunable;
+
     protected $guarded = ['id'];
 
     protected $hidden = ['code_hash'];
@@ -31,5 +35,15 @@ class BookingAccessCode extends Model
     public function reservation(): BelongsTo
     {
         return $this->belongsTo(Reservation::class);
+    }
+
+    /**
+     * Manage My Booking codes last 10 minutes; the rows go after a day.
+     *
+     * @return Builder<static>
+     */
+    public function prunable(): Builder
+    {
+        return $this->newQuery()->where('expires_at', '<', now()->subDay());
     }
 }

@@ -19,7 +19,7 @@
     --color-navy-800: #0e2a52;
     --color-navy-700: #1a3a66;
     --color-teal-500: #008fa5;
-    --color-teal-600: #007c8f;
+    --color-teal-600: #00788a; /* 4.6:1 on aqua and sand panels (WCAG AA) */
     --color-teal-700: #006f80;
     --color-aqua-100: #e3f6f8;
     --color-aqua-400: #42c7d5;

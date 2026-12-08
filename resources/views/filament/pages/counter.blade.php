@@ -22,6 +22,10 @@
     ];
 @endphp
 <x-filament-panels::page>
+    {{-- Shared iPad: lock after a few quiet minutes (spec I8). --}}
+    <div x-data="{ t: null, reset() { clearTimeout(this.t); this.t = setTimeout(() => $wire.lock(), {{ \App\Filament\Pages\Counter::LOCK_AFTER_MINUTES }} * 60000) } }"
+         x-init="reset()" x-on:pointerdown.window="reset()" x-on:keydown.window="reset()" hidden></div>
+
     <div class="crr-counter">
         <div class="crr-counter__tiles">
             @foreach ($tiles as $t)

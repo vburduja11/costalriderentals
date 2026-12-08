@@ -138,7 +138,7 @@
     <div class="relative mt-6 lg:absolute lg:inset-x-0 lg:bottom-0 lg:mt-0 lg:h-[110px]">
         <img src="{{ asset('images/site/navy-wave.svg') }}" alt="" aria-hidden="true" class="absolute inset-0 -z-10 hidden size-full lg:block">
         <div class="mx-auto flex max-w-[1440px] flex-col items-center gap-3 bg-navy-900 px-5 py-6 lg:h-full lg:flex-row lg:justify-between lg:bg-transparent lg:px-[24px] lg:pt-[34px] lg:pb-0">
-            <p class="flex items-center gap-4 text-white lg:gap-6">
+            <p class="flex items-center gap-4 bg-navy-900 text-white lg:gap-6">
                 <span class="hidden h-0.5 w-[70px] bg-white lg:block" aria-hidden="true"></span>
                 <x-site.icon name="pin" class="size-6 lg:size-8" />
                 <span class="font-display text-[18px] font-bold lg:text-[32px] lg:leading-10">{{ $site['address_line1'] }}, {{ $site['address_city'] }}, {{ $site['address_region'] }} {{ $site['address_zip'] }}</span>

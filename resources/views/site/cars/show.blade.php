@@ -33,17 +33,17 @@
                         <a href="{{ route('book', ['class' => $class->slug]) }}" class="btn-primary flex-1">Check Availability</a>
                         <a href="tel:{{ config('site.phone_e164') }}" class="btn-outline flex-1"><x-site.icon name="phone" />Call or Text</a>
                     </div>
-                    <dl class="grid w-full gap-3 rounded-2xl border border-ink-200 bg-white p-5">
+                    <ul class="grid w-full gap-3 rounded-2xl border border-ink-200 bg-white p-5" role="list">
                         @foreach ([$age, $deposit] as $item)
                             @if ($item)
-                                <div class="flex items-start gap-3">
+                                <li class="flex items-start gap-3">
                                     <x-site.icon :name="$item['icon']" class="mt-0.5 text-teal-600" />
-                                    <div class="flex-1"><dt class="t-label">{{ $item['title'] }}</dt><dd class="t-small text-ink-500">{{ $item['text'] }}</dd></div>
+                                    <div class="flex-1"><p class="t-label">{{ $item['title'] }}</p><p class="t-small text-ink-500">{{ $item['text'] }}</p></div>
                                     <x-site.policy-label :status="$item['status']" />
-                                </div>
+                                </li>
                             @endif
                         @endforeach
-                    </dl>
+                    </ul>
                 </div>
             </div>
         </div>

@@ -15,6 +15,7 @@ use App\Models\Deposit;
 use App\Models\Reservation;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Enums\Size;
@@ -57,9 +58,26 @@ class Counter extends Page
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('lock')->label('Lock')->icon(Heroicon::OutlinedLockClosed)->size(Size::Large)->color('gray')
+                ->extraAttributes(['data-test' => 'lock'])
+                ->action(fn () => $this->lock()),
             Action::make('new')->label('New booking')->icon(Heroicon::OutlinedPlus)->size(Size::Large)
                 ->extraAttributes(['class' => 'crr-btn crr-btn--primary'])->url(ReservationResource::getUrl('create')),
         ];
+    }
+
+    /**
+     * Spec I8: the shared counter iPad has a "lock" button (and locks itself after LOCK_AFTER_MINUTES
+     * without a touch) that signs the staff member out and returns to the login screen.
+     */
+    public const LOCK_AFTER_MINUTES = 10;
+
+    public function lock(): void
+    {
+        Filament::auth()->logout();
+        session()->invalidate();
+        session()->regenerateToken();
+        $this->redirect(Filament::getLoginUrl() ?? '/admin/login');
     }
 
     public function board(): TodayBoard

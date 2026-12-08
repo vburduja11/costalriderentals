@@ -37,6 +37,15 @@ return [
             'throw' => false,
         ]] : []),
 
+        // Nightly backups (spec I8). Add an off-site disk to BACKUP_DISKS once the client picks a destination.
+        'backups' => [
+            'driver' => 'local',
+            'root' => storage_path('app/backups'),
+            'serve' => false,
+            'throw' => false,
+            'report' => false,
+        ],
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),

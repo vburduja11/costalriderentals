@@ -2,11 +2,13 @@
 
 namespace App\Filament\Resources\Customers\Pages;
 
+use App\Domain\Customers\Actions\CustomerDataRequest;
 use App\Domain\Drivers\Actions\ReviewDriver;
 use App\Domain\Drivers\DriverQueue;
 use App\Domain\Settings\Policy;
 use App\Domain\Settings\SettingStatus;
 use App\Enums\StaffPermission;
+use App\Enums\StaffRole;
 use App\Filament\Resources\Customers\CustomerResource;
 use App\Http\Controllers\Admin\LicenseImageController;
 use App\Models\Customer;
@@ -15,12 +17,14 @@ use App\Models\LicenseImage;
 use App\Models\Reservation;
 use App\Models\User;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Enums\Size;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /**
@@ -85,6 +89,36 @@ class ViewCustomer extends ViewRecord
                 ->extraAttributes(['class' => 'crr-btn crr-btn--primary'])
                 ->visible($pending->count() === 1 && $this->canReview())
                 ->action(fn () => $this->approve((int) $pending->first()?->id)),
+            ActionGroup::make([
+                Action::make('exportData')->label('Export their data')->icon(Heroicon::OutlinedArrowDownTray)
+                    ->action(function () {
+                        /** @var User $owner */
+                        $owner = auth()->user();
+                        $json = (string) json_encode(app(CustomerDataRequest::class)->export($this->record, $owner), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+                        return response()->streamDownload(fn () => print ($json), 'customer-'.$this->record->id.'-data.json', ['Content-Type' => 'application/json']);
+                    }),
+                Action::make('anonymise')->label('Remove their personal data')->icon(Heroicon::OutlinedUserMinus)->color('danger')
+                    ->requiresConfirmation()
+                    ->modalHeading('Remove this customer\'s personal data?')
+                    ->modalDescription('Name, contact details, address, insurance, license numbers and license photos are removed for good. Bookings, payments, invoices and signed agreements are kept for your tax and legal records. This cannot be undone.')
+                    ->modalSubmitActionLabel('Remove personal data')
+                    ->action(function (Action $action) {
+                        /** @var User $owner */
+                        $owner = auth()->user();
+                        try {
+                            app(CustomerDataRequest::class)->anonymise($this->record, $owner);
+                        } catch (ValidationException $e) {
+                            Notification::make()->title(collect($e->errors())->flatten()->first())->danger()->send();
+                            $action->halt();
+
+                            return;
+                        }
+                        Notification::make()->title('Personal data removed. Financial records kept.')->success()->send();
+                        $this->redirect(CustomerResource::getUrl('view', ['record' => $this->record]));
+                    }),
+            ])->label('Data request')->icon(Heroicon::OutlinedShieldCheck)->button()->color('gray')
+                ->visible(fn () => (bool) auth()->user()?->hasRole(StaffRole::Owner->value)),
         ];
     }
 

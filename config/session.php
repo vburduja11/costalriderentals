@@ -169,7 +169,7 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    'secure' => env('SESSION_SECURE_COOKIE', env('APP_ENV') === 'production'), // spec I8: HTTPS-only cookies in production
 
     /*
     |--------------------------------------------------------------------------
