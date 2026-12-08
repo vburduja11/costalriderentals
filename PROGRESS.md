@@ -1,5 +1,43 @@
 # Coastal Ride Rentals — build progress
 
+## ☀️ Morning summary (Dec 8, 2026)
+
+**What got built overnight:** all 14 phases of the Notion build plan (0–13), one local commit each (`git log --oneline`), not pushed or deployed.
+- **Customer site:** homepage, fleet pages, About / FAQ / Contact, a 5-step booking flow (search, extras, drivers with license photos, review, Stripe payment), a confirmation page and Manage My Booking (change dates, extend, add extras or drivers, pay the balance, sign online, cancel).
+- **Admin (Filament, built for the iPad):**
+  - dashboard, reservations and the per-booking workspace, calendar and the Counter page
+  - customers and driver approval, agreements with drawn signatures, the 5-step inspection wizard
+  - payments, deposits and refunds, reports, and settings for the 27 business rules
+- **Emails and documents:** customer emails with PDFs attached (confirmation, receipt, deposit, charges, release, refund, agreement, inspection), pickup reminders and an email log.
+- **Hardening:** security headers, retention jobs, encrypted nightly backups, Owner-only customer data export / removal, a lock button on the counter iPad, accessibility fixes. **LAUNCH.md** is the go-live checklist.
+- **Rules kept:**
+  - Florida only, America/Chicago time.
+  - Stripe is the only paid service. Stripe test keys only.
+  - Every price, deposit, tax or fee the client hasn't set is a placeholder marked "Needs client approval" in Settings.
+  - License photos are encrypted on the private disk.
+  - Sample data is fictional.
+
+**Test status:** 535 / 535 Pest tests pass, including the browser tests (Playwright) and the accessibility checks. Pint is clean, Larastan reports no errors, `npm run build` works, and `composer audit` / `npm audit` find nothing.
+
+**Run it locally:**
+1. `docker start coastal-ride-mysql` (MySQL on port 3307; `.env` already points at it).
+2. To start from a clean database: `php artisan migrate:fresh --seed && php artisan zips:import && php artisan db:seed --class=DemoSeeder` (fictional sample fleet, bookings and "today" data).
+3. `php artisan staff:create --name="Vadim" --email=you@example.com --role=owner` (needed: the dev database was reset).
+4. `composer run dev` (web server, queue worker, logs and Vite together), or `npm run build` then `php artisan serve`.
+5. Open http://localhost:8000 for the site and http://localhost:8000/admin for staff.
+6. For payments, put Stripe **test** keys in `.env` (`STRIPE_KEY`, `STRIPE_SECRET`, `STRIPE_WEBHOOK_SECRET`), then run `stripe listen --forward-to localhost:8000/stripe/webhook`. Test card: 4242 4242 4242 4242.
+7. Emails go to `storage/logs/laravel.log` (`MAIL_MAILER=log`). Scheduled jobs: `php artisan schedule:work`.
+8. Tests: `php artisan test`. Run them one after another, not with `--parallel`, because the database user can't create databases.
+
+**Most important open questions** (the full list is under "Blocked / questions for Vadim" below):
+1. The client must answer and approve the **27 business rules**. Prices, the deposit, fees, taxes, the cancellation refund and retention all show "Needs client approval" until then.
+2. A lawyer must review the **agreement wording**. The agreement PDF won't generate in production until it's approved.
+3. Which **staff charges are taxed** under Florida sales tax? I also need the **seller tax ID**.
+4. **Staff emails and Stripe disputes** aren't built; staff alerts appear only in the admin bell. Who should get staff emails?
+5. Customers get their Manage My Booking code **by email only**. SMS would need a paid service.
+6. **Backup restore test:** run it on the server, because this Mac has no `mysqldump`.
+
+
 Plan: Notion "I10. Phased build plan". Each phase ends with passing tests and a local commit (no push, no deploy).
 
 ## Phases
