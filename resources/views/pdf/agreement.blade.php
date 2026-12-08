@@ -17,13 +17,19 @@
     $val = fn ($x, string $empty = '—') => ($x === null || $x === '') ? $empty : $x;
     $copyLabel = $signed ? 'SIGNED · RENTER COPY' : 'NOT SIGNED YET';
     $renterName = trim(($r['first_name'] ?? '').' '.($r['last_name'] ?? ''));
-    $tick = '<span class="tick sym">✓</span>';
+    // Drawn, not typed: the bundled fonts have no check-mark glyph.
+    $tick = '<img class="tick" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOCIgaGVpZ2h0PSIxOCIgdmlld0JveD0iMCAwIDE4IDE4Ij48Y2lyY2xlIGN4PSI5IiBjeT0iOSIgcj0iOSIgZmlsbD0iIzFlOGU1YSIvPjxwYXRoIGQ9Ik01IDkuNGwyLjYgMi42TDEzIDYuNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPg==" alt="">';
+    // ⅛ and friends aren't in the bundled fonts either; print them as plain fractions.
+    $plainFractions = fn ($v) => is_array($v)
+        ? array_merge($v, ['value' => strtr((string) ($v['value'] ?? ''), ['⅛' => '1/8', '⅜' => '3/8', '⅝' => '5/8', '⅞' => '7/8'])])
+        : strtr((string) $v, ['⅛' => '1/8', '⅜' => '3/8', '⅝' => '5/8', '⅞' => '7/8']);
+    $ch['fuel_per'] = $plainFractions($ch['fuel_per']);
     $allTerms = $terms['terms'];
     // Figma: page 2 = terms 1–4 (1–2 left, 3–4 right), page 3 = terms 5–10 (5–6 left, 7–10 right).
     // Rows of [left, right] so each row stays short enough for the page to break between them.
     $pages = [
-        ['label' => 'Terms 1–4 of '.count($allTerms), 'rows' => [[[1], [3]], [[2], [4]]]],
-        ['label' => 'Terms 5–'.count($allTerms).' of '.count($allTerms), 'rows' => [[[5], [7, 8]], [[6], range(9, max(9, count($allTerms)))]]],
+        ['label' => 'Terms 1–4 of '.count($allTerms), 'rows' => [[[1, 2], [3, 4]]]],
+        ['label' => 'Terms 5–'.count($allTerms).' of '.count($allTerms), 'rows' => [[[5, 6], range(7, max(7, count($allTerms)))]]],
     ];
     $byNumber = collect($allTerms)->keyBy('number');
     $fuelSteps = ['E', '¼', '½', '¾', 'F'];
@@ -53,7 +59,12 @@
 {!! $header('RENTAL AGREEMENT', 'No. '.$data['number'].' · Reservation #'.$data['reservation_number'].' · '.$t['out']) !!}
 
 <table class="facts"><tr>
-    <td style="width: 150pt"><span class="age">No driver under <x-agreement.value :v="$data['min_age']" pdf /></span></td>
+    @php $ageField = $data['min_age']; $ageApproved = ! is_array($ageField) || \App\Domain\Settings\SettingStatus::from($ageField['status'])->isApproved(); @endphp
+    <td style="width: 150pt">
+        {{-- Unapproved: the tag sits under the chip instead of inside it. --}}
+        <span class="age">No driver under{{ $ageApproved ? ' '.(is_array($ageField) ? $ageField['value'] : $ageField) : '' }}</span>
+        @unless ($ageApproved)<div style="margin-top: 3pt"><x-agreement.value :v="$ageField" pdf /></div>@endunless
+    </td>
     <td style="width: 112pt"><div class="k">Date and time out</div><div class="v">{{ $t['out'] }}</div>@if (! empty($t['pickup_place']))<div class="p">{{ $t['pickup_place'] }}</div>@endif</td>
     <td style="width: 150pt"><div class="k">Date due (contract expires)</div><div class="v">{{ $t['due'] }}</div>@if (! empty($t['return_place']))<div class="p">{{ $t['return_place'] }}</div>@endif</td>
     <td class="right" style="vertical-align: middle"><span class="chip chip-teal">{{ $copyLabel }}</span></td>
@@ -63,18 +74,18 @@
 <td style="width: 300pt; padding-right: 10pt">
 {{-- 1 Renter --}}
     <div class="card">
-        <div class="card-head">@if ($r['verified'])<span class="chip chip-green">ID CHECKED BY STAFF</span>@else<span class="chip chip-amber">ID NOT CHECKED YET</span>@endif<span class="no">1</span><span class="card-title">Renter</span></div>
+        <div class="card-head"><table class="hd"><tr><td class="hd-no"><div class="no">1</div></td> <td class="card-title">Renter</td><td class="hd-chip">@if ($r['verified'])<span class="chip chip-green">ID CHECKED BY STAFF</span>@else<span class="chip chip-amber">ID NOT CHECKED YET</span>@endif</td></tr></table></div>
         <div class="card-body"><table class="fields">
-            <colgroup><col style="width: 50%"><col style="width: 25%"><col style="width: 25%"></colgroup>
-            <tr><td><table><tr><td style="width: 50%; padding: 0"><div class="f-l">First name</div><div class="f-v">{{ $val($r['first_name'] ?? null) }}</div></td>
-                    <td style="padding: 0"><div class="f-l">Last name</div><div class="f-v">{{ $val($r['last_name'] ?? null) }}</div></td></tr></table></td>
+            <colgroup><col style="width: 25%"><col style="width: 25%"><col style="width: 25%"><col style="width: 25%"></colgroup>
+            <tr><td><div class="f-l">First name</div><div class="f-v">{{ $val($r['first_name'] ?? null) }}</div></td>
+                <td><div class="f-l">Last name</div><div class="f-v">{{ $val($r['last_name'] ?? null) }}</div></td>
                 <td colspan="2"><div class="f-l">Home phone</div><div class="f-v">{{ $val($r['phone']) }}</div></td></tr>
-            <tr><td><div class="f-l">Home address</div><div class="f-v">{{ $val($r['address']) }}</div></td>
+            <tr><td colspan="2"><div class="f-l">Home address</div><div class="f-v">{{ $val($r['address']) }}</div></td>
                 <td colspan="2"><div class="f-l">City, state, ZIP</div><div class="f-v">{{ $val(trim(($r['city'] ?? '').', '.($r['state'] ?? '').' '.($r['zip'] ?? ''), ', ')) }}</div></td></tr>
-            <tr><td><div class="f-l">Driver’s license #</div><div class="f-v mono">{{ $val($r['license'] ?? null) }}</div></td>
+            <tr><td colspan="2"><div class="f-l">Driver’s license #</div><div class="f-v mono">{{ $val($r['license'] ?? null) }}</div></td>
                 <td><div class="f-l">License state</div><div class="f-v">{{ $val($r['license_state']) }}</div></td>
                 <td><div class="f-l">Expires</div><div class="f-v">{{ $val($r['license_expires']) }}</div></td></tr>
-            <tr><td><div class="f-l">Date of birth</div><div class="f-v">{{ $val(trim(($r['dob'] ?? '').(! empty($r['age_note']) ? ' · '.$r['age_note'] : ''), ' ·')) }}</div></td>
+            <tr><td colspan="2"><div class="f-l">Date of birth</div><div class="f-v">{{ $val(trim(($r['dob'] ?? '').(! empty($r['age_note']) ? ' · '.$r['age_note'] : ''), ' ·')) }}</div></td>
                 <td colspan="2"><div class="f-l">License check</div>
                     @if ($r['verified'])<span class="verified">{!! $tick !!} Verified in person{{ ! empty($r['verified_by']) ? ' by '.$r['verified_by'] : '' }}</span>@else<div class="f-v soft">At the counter</div>@endif</td></tr>
         </table></div>
@@ -83,7 +94,7 @@
 <td>
 {{-- 5 Vehicle --}}
     <div class="card">
-        <div class="card-head"><span class="no">5</span><span class="card-title">Vehicle</span></div>
+        <div class="card-head"><table class="hd"><tr><td class="hd-no"><div class="no">5</div></td> <td class="card-title">Vehicle</td></tr></table></div>
         <div class="card-body"><table class="fields">
             <tr><td style="width: 50%"><div class="f-l">Vehicle #</div><div class="f-v mono">{{ $v['unit'] ?? 'Assigned at pickup' }}</div></td>
                 <td><div class="f-l">Year / make</div><div class="f-v">{{ $val($v['year_make'] ?? null) }}</div></td></tr>
@@ -99,7 +110,7 @@
 <td style="width: 300pt; padding-right: 10pt">
 {{-- 2 Local contact, employer & referral --}}
     <div class="card">
-        <div class="card-head"><span class="no">2</span><span class="card-title">Local contact, employer &amp; referral</span></div>
+        <div class="card-head"><table class="hd"><tr><td class="hd-no"><div class="no">2</div></td> <td class="card-title">Local contact, employer &amp; referral</td></tr></table></div>
         <div class="card-body"><table class="fields">
             <tr><td style="width: 50%"><div class="f-l">Local contact</div><div @class(['f-v', 'soft' => ! $c['local_contact']])>{{ $c['local_contact'] ? trim($c['local_contact'].($c['local_contact_phone'] ? ' · '.$c['local_contact_phone'] : '')) : 'Not provided (optional)' }}</div></td>
                 <td><div class="f-l">Referred by</div><div @class(['f-v', 'soft' => ! $c['referred_by']])>{{ $val($c['referred_by']) }}</div></td></tr>
@@ -109,7 +120,7 @@
     </div>
 {{-- 3 Renter's own insurance --}}
     <div class="card">
-        <div class="card-head">@if ($ins['company'] && $ins['policy'])<span class="chip chip-green">ON FILE</span>@else<span class="chip chip-red">REQUIRED</span>@endif<span class="no">3</span><span class="card-title">Renter’s own insurance</span></div>
+        <div class="card-head"><table class="hd"><tr><td class="hd-no"><div class="no">3</div></td> <td class="card-title">Renter’s own insurance</td><td class="hd-chip">@if ($ins['company'] && $ins['policy'])<span class="chip chip-green">ON FILE</span>@else<span class="chip chip-red">REQUIRED</span>@endif</td></tr></table></div>
         <div class="card-body"><table class="fields">
             <tr><td style="width: 40%"><div class="f-l">Insurance provider</div><div class="f-v">{{ $val($ins['company']) }}</div></td>
                 <td style="width: 34%"><div class="f-l">Policy #</div><div class="f-v mono">{{ $val($ins['policy']) }}</div></td>
@@ -118,7 +129,7 @@
     </div>
 {{-- 4 Additional drivers --}}
     <div class="card">
-        <div class="card-head"><span class="no">4</span><span class="card-title">Additional drivers</span></div>
+        <div class="card-head"><table class="hd"><tr><td class="hd-no"><div class="no">4</div></td> <td class="card-title">Additional drivers</td></tr></table></div>
         <div class="card-body">
             <p class="muted" style="font-size: 6pt; line-height: 8.4pt; margin-bottom: 6pt">Only the persons named below are authorized as additional drivers. If none, “NONE” is printed and initialed by the renter.</p>
             @if ($data['drivers'] === [])
@@ -144,7 +155,7 @@
 <td>
 {{-- 6 Trip, miles & fuel --}}
     <div class="card">
-        <div class="card-head"><span class="no">6</span><span class="card-title">Trip, miles &amp; fuel</span></div>
+        <div class="card-head"><table class="hd"><tr><td class="hd-no"><div class="no">6</div></td> <td class="card-title">Trip, miles &amp; fuel</td></tr></table></div>
         <div class="card-body"><table class="fields">
             <tr><td><div class="f-l">Odometer out</div>@if ($m['odometer_out'])<div class="f-v mono">{{ $m['odometer_out'] }}</div>@else<div class="f-v soft">At pickup</div>@endif</td>
                 <td><div class="f-l">Odometer in</div>@if ($m['odometer_in'])<div class="f-v mono">{{ $m['odometer_in'] }}</div>@else<div class="f-v soft">At return</div>@endif</td></tr>
@@ -166,7 +177,7 @@
     </div>
 {{-- 7 Charges --}}
     <div class="card">
-        <div class="card-head"><span class="no">7</span><span class="card-title">Charges</span></div>
+        <div class="card-head"><table class="hd"><tr><td class="hd-no"><div class="no">7</div></td> <td class="card-title">Charges</td></tr></table></div>
         <div class="rates-note">Rates do not include fuel</div>
         <table class="charges">
             <tr><td>{{ $ch['rental'] }} *</td><td class="amt">{{ $ch['rental_amount'] }}</td></tr>
@@ -184,7 +195,7 @@
             @endunless
             <tr class="sub"><td>Subtotal · mileage &amp; rental charges</td><td class="amt">{{ $ch['subtotal'] }}</td></tr>
             <tr><td>Mileage overage</td><td class="amt">{{ $ch['mileage_overage'] }}</td></tr>
-            <tr><td>Fuel charge if not returned as given</td><td class="amt"><span style="font-family: 'DejaVu Sans'; font-size: 6.2pt"><x-agreement.value :v="$ch['fuel_per']" pdf /></span></td></tr>
+            <tr><td>Fuel charge if not returned as given</td><td class="amt"><x-agreement.value :v="$ch['fuel_per']" pdf /></td></tr>
             <tr><td>Sales tax</td><td class="amt"><x-agreement.value :v="$ch['tax']" pdf /></td></tr>
             <tr><td>Less credits · Other charges (tolls, tickets)</td><td class="amt">{{ $ch['credits'] }} · {{ $ch['other'] }}</td></tr>
             <tr class="sub"><td>Total charges</td><td class="amt">{{ $ch['total'] }}</td></tr>
@@ -204,7 +215,7 @@
     <div class="page-break"></div>
     {!! $header('TERMS AND CONDITIONS', 'Agreement No. '.$data['number'].' · '.$page['label']) !!}
     @if ($p === 0)
-        <div class="intro">Rentor hereby rents to the Rentee identified on page 1 the vehicle described, subject to all the terms and provisions of this Agreement. “Rentor” means {{ $b['legal_name'] }}. “Rentee” means the renter named on page 1.
+        <div class="intro">Rentor hereby rents to the Rentee identified on page 1 the vehicle described, subject to all the terms and provisions of this Agreement. “Rentor” means {{ rtrim((string) $b['legal_name'], '.') }}. “Rentee” means the renter named on page 1.
             @if (! $agreement->template->isApproved()) <span class="tag">Needs client approval</span>@endif</div>
     @endif
     @foreach ($page['rows'] as $row)
@@ -216,7 +227,7 @@
                     @continue($term === null)
                     @php $parts = \App\Domain\Agreements\AgreementPdf::termParts($term['body']); $mark = $initials->get('term_'.$term['number']); @endphp
                     <div class="term">
-                        <div><span class="term-no">{{ $term['number'] }}</span> <span class="term-title">{{ $term['title'] }}</span></div>
+                        <table class="hd"><tr><td class="hd-no"><div class="term-no">{{ $term['number'] }}</div></td> <td class="term-title">{{ $term['title'] }}</td></tr></table>
                         @if ($parts['intro'] !== '')<div class="term-text">{{ $parts['intro'] }}</div>@endif
                         @if ($parts['items'] !== [])
                             <div class="term-items">
@@ -262,7 +273,7 @@
 </td>
 <td style="width: 50%; padding-left: 5pt">
     <div class="card">
-        <div class="card-head"><span class="card-title">Extensions</span></div>
+        <div class="card-head"><table class="hd"><tr><td class="card-title">Extensions</td></tr></table></div>
         <div class="card-body">
             <table class="mini">
                 <tr><th>Extend to</th><th>Extra deposit</th><th>Date</th><th>Initials</th></tr>
@@ -276,12 +287,12 @@
 <table class="cols"><tr>
 <td style="width: 50%; padding-right: 5pt">
     <div class="card">
-        <div class="card-head"><span class="card-title">Renter acknowledges</span></div>
+        <div class="card-head"><table class="hd"><tr><td class="card-title">Renter acknowledges</td></tr></table></div>
         <div class="card-body"><table class="acks">
             @foreach ($terms['acknowledgements'] as $ack)
                 @php $mark = $initials->get($ack['key']); @endphp
                 <tr>
-                    <td style="width: 15pt"><span @class(['check sym', 'off' => ! $mark])>{{ $mark ? '✓' : '' }}</span></td>
+                    <td style="width: 15pt">@if ($mark)<img class="check-img" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOCIgaGVpZ2h0PSIxOCIgdmlld0JveD0iMCAwIDE4IDE4Ij48cmVjdCB3aWR0aD0iMTgiIGhlaWdodD0iMTgiIHJ4PSI0IiBmaWxsPSIjMDA4ZmE1Ii8+PHBhdGggZD0iTTQuOCA5LjRsMi44IDIuOEwxMy4yIDYuNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+" alt="Initialed">@else<span class="check off"></span>@endif</td>
                     <td>{{ $ack['text'] }}</td>
                     <td class="right muted mono" style="width: 44pt; font-size: 5.4pt">{{ $mark ? $initialsText.' · '.$mark->initialed_at->tz($tz)->format('g:i A') : '' }}</td>
                 </tr>
@@ -291,7 +302,7 @@
 </td>
 <td style="width: 50%; padding-left: 5pt">
     <div class="card">
-        <div class="card-head"><span class="card-title">Check-out and check-in</span></div>
+        <div class="card-head"><table class="hd"><tr><td class="card-title">Check-out and check-in</td></tr></table></div>
         <div class="card-body"><table class="fields">
             <tr><td style="width: 55%"><div class="f-l">Checked out by</div>
                     @if ($pickupInsp)<div class="f-v">{{ $pickupInsp['inspection']->performer?->name ?? '—' }} · {{ $pickupInsp['inspection']->completed_at->tz($tz)->format('D, M j, Y g:i A') }}</div>
@@ -310,7 +321,7 @@
 <table class="cols"><tr>
 <td style="width: 50%; padding-right: 5pt">
     <div class="card">
-        <div class="card-head"><span class="card-title">Payment card on file</span></div>
+        <div class="card-head"><table class="hd"><tr><td class="card-title">Payment card on file</td></tr></table></div>
         <div class="card-body">
             <table class="fields">
                 <tr><td style="width: 34%"><div class="f-l">Card company</div><div class="f-v">{{ $card['brand'] ?? '—' }}</div></td>
@@ -325,8 +336,7 @@
 </td>
 <td style="width: 50%; padding-left: 5pt">
     <div class="lawbox">
-        <div class="h">ATTENTION LAW ENFORCEMENT</div>
-        <div class="x">{{ \Illuminate\Support\Str::after($terms['law_enforcement_notice'], 'Attention law enforcement: ') }} {{ $b['legal_name'] }}: {{ $b['phone'] }}.</div>
+        <div class="h">ATTENTION LAW ENFORCEMENT:</div> <div class="x">{{ preg_replace('/^attention law enforcement:\s*/i', '', $terms['law_enforcement_notice']) }} {{ $b['legal_name'] }}: {{ $b['phone'] }}.</div>
     </div>
 
     <div class="auth">
@@ -340,7 +350,7 @@
     <div class="h">BEFORE YOU RETURN THE CAR</div>
     <table><tr>
         <td><div class="f-l">When &amp; where</div><div class="f-v" style="font-size: 6.6pt; line-height: 9pt">{{ $t['due'] }}{{ ! empty($t['return_place']) ? ' at '.$t['return_place'] : '' }}.</div></td>
-        <td><div class="f-l">Fuel</div><div class="f-v" style="font-size: 6.6pt; line-height: 9pt">Bring it back with the fuel it went out with to avoid a refuel charge of <span style="font-family: 'DejaVu Sans'; font-size: 6.2pt"><x-agreement.value :v="$ch['fuel_per']" pdf /></span>.</div></td>
+        <td><div class="f-l">Fuel</div><div class="f-v" style="font-size: 6.6pt; line-height: 9pt">Bring it back with the fuel it went out with to avoid a refuel charge of <x-agreement.value :v="$ch['fuel_per']" pdf />.</div></td>
         <td><div class="f-l">Belongings &amp; sand</div><div class="f-v" style="font-size: 6.6pt; line-height: 9pt">Check seats, trunk and glove box. Heavy sand or pet hair may add a cleaning fee.</div></td>
         <td><div class="f-l">Questions</div><div class="f-v" style="font-size: 6.6pt; line-height: 9pt">Call or text {{ $b['phone'] }} before you drop it off.</div></td>
     </tr></table>
@@ -367,7 +377,7 @@
     <td class="k">E-SIGNATURE RECORD</td>
     <td class="x">
         @if ($renterSignature)
-            Signed {{ $renterSignature->channel->label() }}{{ $renterSignature->device_label ? ' on the '.$renterSignature->device_label : '' }} · {{ $fmt($renterSignature->signed_at) }} · IP {{ $renterSignature->ip }} · Agreement version {{ $agreement->template->version }} · Document {{ $data['number'] }}-v{{ $agreement->version }}<br>
+            Signed {{ $renterSignature->device_label ? 'on the '.lcfirst($renterSignature->device_label) : $renterSignature->channel->label() }} · {{ $fmt($renterSignature->signed_at) }} · IP {{ $renterSignature->ip }} · Agreement version {{ $agreement->template->version }} · Document {{ $data['number'] }}-v{{ $agreement->version }}<br>
             SHA-256 {{ $agreement->content_hash }}<br>
             “{{ $renterSignature->consent_text }}”
         @else
@@ -384,7 +394,7 @@
     @foreach ($handover as $h)
         @php $insp = $h['inspection']; @endphp
         <div class="card">
-            <div class="card-head"><span class="chip {{ $insp->isReturn() ? 'chip-teal' : 'chip-green' }}">{{ $data['reservation_number'] }}-{{ $insp->isReturn() ? 'IN' : 'OUT' }}</span><span class="card-title">{{ $h['title'] }} · {{ $insp->completed_at->tz($tz)->format('D, M j, Y g:i A T') }}</span></div>
+            <div class="card-head"><table class="hd"><tr><td class="card-title">{{ $h['title'] }} · {{ $insp->completed_at->tz($tz)->format('D, M j, Y g:i A T') }}</td><td class="hd-chip"><span class="chip {{ $insp->isReturn() ? 'chip-teal' : 'chip-green' }}">{{ $data['reservation_number'] }}-{{ $insp->isReturn() ? 'IN' : 'OUT' }}</span></td></tr></table></div>
             <div class="card-body">
                 <table class="fields" style="margin-bottom: 8pt"><tr>
                     <td style="width: 25%"><div class="f-l">Odometer</div><div class="f-v mono">{{ $insp->odometer !== null ? number_format($insp->odometer).' mi' : '—' }}</div></td>

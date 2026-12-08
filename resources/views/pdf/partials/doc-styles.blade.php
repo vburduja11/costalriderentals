@@ -54,9 +54,15 @@
 
     /* Card with numbered head */
     .card { border: .75pt solid #dce4ea; border-radius: 5pt; margin-bottom: 7pt; }
-    .card-head { background: #f5f9fb; padding: 4pt 8pt; border-radius: 5pt 5pt 0 0; height: 12pt; }
-    .card-head .chip { float: right; margin-top: 1pt; }
-    .no { float: left; width: 12pt; height: 12pt; background: #071c3d; color: #fff; border-radius: 6pt; font-weight: 700; font-size: 6pt; line-height: 12pt; text-align: center; margin-right: 5pt; }
+    .card-head { background: #f5f9fb; padding: 4pt 8pt; border-radius: 5pt 5pt 0 0; }
+    .hd td { padding: 0; vertical-align: middle; }
+    .hd td.card-title, .hd td.term-title { line-height: 9pt; padding-bottom: 1pt; }
+    .hd td.hd-no { width: 17pt; }
+    .hd td.hd-chip { text-align: right; white-space: nowrap; }
+    /* Number badges: a fixed box whose line box equals its height, so the digit sits in the middle. */
+    .no, .term-no { width: 12pt; padding: 3pt 0; font-size: 6pt; line-height: 6pt; background: #071c3d; color: #fff; font-weight: 700; text-align: center; }
+    .no { border-radius: 6pt; }
+    .term-no { border-radius: 2pt; }
     .card-title { font-weight: 700; font-size: 6.4pt; line-height: 12pt; letter-spacing: .38pt; text-transform: uppercase; color: #071c3d; }
     .card-body { padding: 6pt 8pt 6pt; }
     .fields td { padding: 0 8pt 4.5pt 0; }
@@ -65,7 +71,7 @@
     .f-v { font-weight: 500; font-size: 7.2pt; line-height: 9.6pt; color: #0f1b2d; }
     .f-v.soft { font-weight: 400; color: #5b6b7f; }
     .verified { color: #1e8e5a; font-weight: 600; font-size: 6.2pt; }
-    .tick { display: inline-block; width: 9pt; height: 9pt; border-radius: 4.5pt; background: #1e8e5a; color: #fff; font-size: 6pt; line-height: 9pt; text-align: center; }
+    .tick { width: 7pt; height: 7pt; vertical-align: -1pt; margin-right: 2pt; }
 
     /* Fuel gauge */
     .fuel td { width: 15pt; height: 13pt; border: .75pt solid #c9d4dd; border-radius: 3pt; text-align: center; vertical-align: middle; font-weight: 700; font-size: 6.8pt; color: #5b6b7f; }
@@ -93,8 +99,7 @@
     /* Terms */
     .intro { background: #f5f9fb; border: .75pt solid #dce4ea; border-radius: 5pt; padding: 6pt 9pt; font-size: 6.4pt; line-height: 8.8pt; margin-bottom: 8pt; }
     .term { margin-bottom: 9pt; page-break-inside: avoid; }
-    .term-no { float: left; width: 12pt; height: 12pt; background: #071c3d; color: #fff; border-radius: 2pt; font-weight: 700; font-size: 6pt; line-height: 12pt; text-align: center; margin-right: 5pt; }
-    .term-title { font-weight: 700; font-size: 6.8pt; line-height: 12pt; letter-spacing: .4pt; text-transform: uppercase; color: #071c3d; }
+        .term-title { font-weight: 700; font-size: 6.8pt; line-height: 12pt; letter-spacing: .4pt; text-transform: uppercase; color: #071c3d; }
     .term-text { font-size: 6.4pt; line-height: 8.7pt; color: #0f1b2d; margin-top: 4pt; }
     .term-items { margin-top: 3pt; }
     .item { font-size: 6.4pt; line-height: 8.5pt; padding: .5pt 0 .5pt 16pt; text-indent: -12pt; }
@@ -111,22 +116,23 @@
     .warnbox ul { margin: 5pt 8pt 4pt 18pt; padding: 0; }
     .warnbox li { font-weight: 600; font-size: 6.4pt; line-height: 8.6pt; margin-bottom: 2pt; color: #0f1b2d; }
     .check { display: inline-block; width: 9pt; height: 9pt; border-radius: 2pt; background: #008fa5; color: #fff; font-size: 6.4pt; line-height: 9pt; text-align: center; }
+    .check-img { width: 9pt; height: 9pt; }
     .check.off { background: #fff; border: .75pt solid #c9d4dd; }
-    .acks td { font-size: 6.2pt; line-height: 8.4pt; padding-bottom: 4pt; }
+    .acks td { font-size: 6.2pt; line-height: 8.2pt; padding-bottom: 2.5pt; }
     .lawbox { border: 1.2pt solid #c2412d; border-radius: 5pt; padding: 7pt 9pt; margin-bottom: 7pt; }
     .lawbox .h { font-family: 'Jakarta', 'Inter', sans-serif; font-weight: 800; font-size: 9pt; color: #c2412d; margin-bottom: 3pt; }
     .lawbox .x { font-weight: 700; font-size: 6.4pt; line-height: 9pt; }
     .auth { background: #071c3d; border-radius: 5pt; padding: 7pt 9pt; color: #fff; margin-bottom: 7pt; }
     .auth .h { color: #42c7d5; font-weight: 700; font-size: 5.4pt; letter-spacing: .4pt; margin-bottom: 2pt; }
     .auth .x { font-weight: 600; font-size: 6.4pt; line-height: 9pt; }
-    .before { background: #e6f7f9; border-radius: 5pt; padding: 8pt 10pt 8pt; margin-bottom: 8pt; page-break-inside: avoid; }
+    .before { background: #e6f7f9; border-radius: 5pt; padding: 6pt 10pt 6pt; margin-bottom: 6pt; page-break-inside: avoid; }
     .before .h { color: #00707f; font-weight: 700; font-size: 6.4pt; letter-spacing: .38pt; margin-bottom: 6pt; }
     .before td { padding-right: 10pt; width: 25%; }
-    .sigs { background: #f5f9fb; border-radius: 5pt; padding: 8pt 14pt 8pt; margin-bottom: 7pt; page-break-inside: avoid; }
-    .sig-line { border-bottom: 1pt solid #071c3d; height: 34pt; }
-    .sig-line img { height: 32pt; }
+    .sigs { background: #f5f9fb; border-radius: 5pt; padding: 6pt 14pt 6pt; margin-bottom: 6pt; page-break-inside: avoid; }
+    .sig-line { border-bottom: 1pt solid #071c3d; height: 28pt; }
+    .sig-line img { height: 26pt; }
     .sig-x { font-size: 9pt; color: #5b6b7f; }
-    .sig-name { font-family: 'Lobster Two', cursive; font-style: italic; font-weight: 700; font-size: 17pt; color: #071c3d; }
+    .sig-name { font-family: 'Lobster Two', cursive; font-style: italic; font-weight: 700; font-size: 14pt; line-height: 18pt; color: #071c3d; }
     .sig-l { font-weight: 700; font-size: 5.8pt; letter-spacing: .3pt; text-transform: uppercase; color: #071c3d; padding-top: 3pt; }
     .esig { border: .75pt solid #dce4ea; border-radius: 5pt; padding: 5pt 9pt; }
     .esig td { vertical-align: middle; }
