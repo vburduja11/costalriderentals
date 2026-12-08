@@ -17,11 +17,11 @@ it('uses the Figma teal as the primary colour', function () {
     expect($primary)->toBeArray()->toHaveKey(500);
 });
 
-it('groups navigation the way the spec lists it', function () {
+it('groups navigation the way the Figma side menu does', function () {
     $groups = collect(Filament::getPanel('admin')->getNavigationGroups())
         ->map(fn ($g) => is_string($g) ? $g : $g->getLabel())->all();
 
-    expect($groups)->toBe(['Operations', 'Fleet & customers', 'Money', 'Settings']);
+    expect($groups)->toBe(['Operations', 'Fleet & customers', 'Finance & system']);
 });
 
 it('keeps white text readable on primary buttons (WCAG AA)', function () {

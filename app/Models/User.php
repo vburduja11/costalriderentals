@@ -63,6 +63,32 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             && $this->hasAnyRole(StaffRole::values());
     }
 
+    /** "Sarah Tran" → "Sarah T." as in the Figma top bar. */
+    public function shortName(): string
+    {
+        $parts = preg_split('/\s+/', trim($this->name)) ?: [];
+        $first = $parts[0] ?? '';
+        $last = count($parts) > 1 ? end($parts) : '';
+
+        return $last === '' ? $first : $first.' '.mb_substr($last, 0, 1).'.';
+    }
+
+    public function initials(): string
+    {
+        $parts = preg_split('/\s+/', trim($this->name)) ?: [];
+        $first = $parts[0] ?? '';
+        $last = count($parts) > 1 ? end($parts) : '';
+
+        return mb_strtoupper(mb_substr($first, 0, 1).mb_substr($last, 0, 1));
+    }
+
+    public function roleLabel(): string
+    {
+        $role = StaffRole::tryFrom((string) $this->getRoleNames()->first());
+
+        return $role?->label() ?? 'Staff';
+    }
+
     public function deactivate(): void
     {
         $this->forceFill(['is_active' => false, 'deactivated_at' => now()])->save();
