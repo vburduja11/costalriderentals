@@ -115,3 +115,18 @@ const fingerprint = (page: Page) => page.evaluate(() => {
   const aria = [...document.querySelectorAll('[aria-expanded],[aria-selected],[aria-pressed],details')].map(e => (e.getAttribute('aria-expanded') ?? '') + (e.getAttribute('aria-selected') ?? '') + (e.getAttribute('aria-pressed') ?? '') + ((e as HTMLDetailsElement).open ?? '')).join('');
   return `${location.href}|${visible}|${aria}|${document.body.innerHTML.length}|${window.scrollY}`;
 });
+
+// The "Ready to Drive the Coast Your Way?" banner sits at the foot of home, cars and about.
+// It is a closing call to action, not a hero: compact on every viewport.
+for (const path of ['/', '/cars', '/about']) {
+  test(`call-to-action banner is compact on ${path}`, async ({ page }, info) => {
+    await page.goto(path);
+    const banner = page.locator('section[aria-labelledby="cta-title"]');
+    await banner.scrollIntoViewIfNeeded();
+    const box = await banner.boundingBox();
+    const max = info.project.name === 'mobile' ? 380 : 420;
+    expect(box!.height, `banner height at ${info.project.name}`).toBeLessThanOrEqual(max);
+    await expect(banner.getByRole('link', { name: /Browse Available Vehicles/ })).toBeVisible();
+    await expect(banner.getByRole('link', { name: /Call or Text/ })).toBeVisible();
+  });
+}
