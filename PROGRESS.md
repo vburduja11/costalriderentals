@@ -1,5 +1,29 @@
 # Coastal Ride Rentals — build progress
 
+## Update (Dec 8, 2026): payment rules at the counter
+
+Each item was built test-first and committed separately (`git log --oneline`). All 578 Pest tests pass; Pint, Larastan and the build are clean. Stripe is still the only payment provider.
+
+1. **No pickup until paid.** The check-out can't start while the booking balance is above $0. The booking shows "Balance $X due" with Pay on this iPad, Send pay link and Record cash payment.
+   - **Owner override:** "Start pickup anyway" needs a reason. Who, when, the amount owed and the reason are saved on the booking, logged, and shown on the booking page. It only covers that amount; if the balance grows, pickup is blocked again.
+   - Staff never see the override.
+2. **Cash at the counter (rule 12 "Take cash at the counter", off by default).** Only the owner can turn it on, because turning it on needs the owner's approval.
+   - **Recording cash:** amount up to the balance, received by the current user, optional note. The receipt PDF says "Paid in cash" and is emailed to the renter.
+   - **Unpaid online bookings:** cash confirms one only for the full total.
+   - **Mistakes:** only the owner can edit or void a cash payment (on Payments). A void needs a reason, is logged, and is left out of reports.
+3. **Split the balance across cards.** Manage My Booking and "Pay on this iPad" have "Pay part of the balance": any amount from $1 up to the balance.
+   - Each card is its own Stripe PaymentIntent, with its own receipt. A receipt lists every payment on the booking with card brand and last 4.
+   - The booking counts as paid at $0. The webhook is idempotent and locks the booking row; if two payments land together and pay too much, the extra is put on Refunds to send for the card that went over.
+   - Online checkout is unchanged: one card for the full total.
+4. **Deposit on another card.** "Use another card for the deposit" opens a Stripe card form on the iPad (a hold, not a charge). Once the hold is on, the booking-card hold is released.
+   - Keep, release and refund work on whichever card holds the deposit, and long-rental renewals use that card.
+   - **Card-name check:** if more than one card was used (payments or deposit), staff must tick "Every card is in the renter's or a listed driver's name" before the pickup starts.
+- **Fixes:**
+  - Next-step buttons on a booking waiting for online payment did nothing; Send pay link and Pay on this iPad now work there.
+  - Saving rule 12 returned 404 because new settings never reached an existing database. A migration now syncs them.
+  - The license issuing state is a dropdown of the US states, DC and "Outside the U.S.".
+- **Awaiting client decision: Stripe Terminal card reader** (tap, chip or Apple Pay at the counter). Not built. It needs a reader the client buys (about $60–$250) and is a bigger piece of work.
+
 ## Update (Dec 8, 2026): full payment, the owner's legal terms, demo approval
 
 - **Full payment only (owner decision).** The "pay part now" option is gone. Customers pay the full rental total when they book; the security deposit stays separate. Rule 12 records the decision; the part-payment settings, FAQ answer and tests were removed.
