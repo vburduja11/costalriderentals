@@ -17,6 +17,7 @@ use App\Enums\AddonUnitStatus;
 use App\Enums\DepositStatus;
 use App\Enums\DriverApprovalStatus;
 use App\Enums\FeePer;
+use App\Enums\InspectionStatus;
 use App\Enums\InspectionType;
 use App\Enums\LicenseSide;
 use App\Enums\LocationFeeType;
@@ -129,8 +130,11 @@ class DemoSeeder extends Seeder
         app(PrepareAgreement::class)->run($jordan);
         app(ScheduleInspection::class)->run($jordan, InspectionType::Pickup);
 
-        $make('Alex', 'Romero', 'alex.r@example.com', '(850) 555-0187', 'CRR-205', now()->subDays(4)->setTime(9, 0), now()->subHour()->startOfHour(),
+        $alex = $make('Alex', 'Romero', 'alex.r@example.com', '(850) 555-0187', 'CRR-205', now()->subDays(4)->setTime(9, 0), now()->subHour()->startOfHour(),
             ['status' => ReservationStatus::CheckedOut, 'checked_out_at' => now()->subDays(4)->setTime(9, 10)]);
+        // Out on the road: it left with a pickup record (mileage and fuel), so the return can be checked in.
+        $alex->inspections()->create(['type' => InspectionType::Pickup, 'vehicle_id' => $alex->vehicle_id, 'status' => InspectionStatus::Completed,
+            'odometer' => (int) $alex->vehicle?->odometer, 'fuel_eighths' => 8, 'started_at' => $alex->checked_out_at, 'completed_at' => $alex->checked_out_at]);
 
         $evening = now()->addHours(5)->startOfHour();
         $make('Chris', 'Morgan', 'chris.m@example.com', '(850) 555-0121', 'CRR-208', $evening, $evening->copy()->addDays(2),

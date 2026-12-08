@@ -88,6 +88,11 @@ class Dashboard extends BaseDashboard
 
                     return redirect(ReservationResource::getUrl('view', ['record' => $r]));
                 }
+                if ($type === InspectionType::Return && ! $r->inspection(InspectionType::Pickup)?->isCompleted()) {
+                    Notification::make()->warning()->title('Add the pickup mileage and fuel first')->body('This car went out without a pickup inspection. Enter them on the booking, then check it in.')->send();
+
+                    return redirect(ReservationResource::getUrl('view', ['record' => $r]));
+                }
                 if ($type === InspectionType::Pickup && $r->cardNamesToCheck()) {
                     Notification::make()->warning()->title('Check the cards first')->body('More than one card paid. Open the booking and tick that every card is in the renter’s or a listed driver’s name.')->send();
 

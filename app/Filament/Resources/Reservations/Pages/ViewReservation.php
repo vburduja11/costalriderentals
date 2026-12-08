@@ -11,6 +11,7 @@ use App\Domain\Delivery\Actions\UpdateDeliveryJob;
 use App\Domain\Documents\MoneyDocuments;
 use App\Domain\Inspections\Actions\ConfirmCardNames;
 use App\Domain\Inspections\Actions\OverridePickupBalance;
+use App\Domain\Inspections\Actions\RecordMissedPickup;
 use App\Domain\Inspections\Actions\ScheduleInspection;
 use App\Domain\Inspections\Actions\StartInspection;
 use App\Domain\Manage\Actions\CancelBooking;
@@ -43,6 +44,7 @@ use App\Http\Controllers\Admin\DocumentController;
 use App\Mail\BookingConfirmed;
 use App\Mail\PayLink;
 use App\Models\DeliveryJob;
+use App\Models\Inspection;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -399,9 +401,42 @@ class ViewReservation extends Page
             });
     }
 
+    /** A car that went out without the iPad pickup: type the mileage and fuel it left with, then check it in. */
+    public function missedPickupAction(): Action
+    {
+        return Action::make('missedPickup')->label('Add pickup mileage and fuel')->icon(Heroicon::OutlinedClipboardDocumentList)->size(Size::Large)
+            ->extraAttributes(['class' => 'crr-btn crr-btn--primary'])
+            ->visible(fn () => $this->needsPickupReading() && (bool) auth()->user()?->can(StaffPermission::ManageBookings->value))
+            ->modalHeading('Mileage and fuel when the car went out')
+            ->modalDescription('No pickup inspection was done on the iPad. Copy them from the paper form, or use the last known reading. They are used for extra miles and refuel at return.')
+            ->fillForm(fn () => ['odometer' => $this->record->vehicle?->odometer, 'fuel' => 8])
+            ->schema([
+                TextInput::make('odometer')->label('Odometer at pickup (miles)')->integer()->minValue(0)->required(),
+                Select::make('fuel')->label('Fuel at pickup')->required()->native(false)
+                    ->options(collect(range(8, 0))->mapWithKeys(fn (int $e) => [$e => Inspection::fuelLabel($e, true)])->all()),
+            ])
+            ->modalSubmitActionLabel('Save and start check-in')
+            ->action(function (array $data, Action $action) {
+                try {
+                    app(RecordMissedPickup::class)->run($this->record, $this->staff(), $data['odometer'], $data['fuel']);
+                } catch (ValidationException|AuthorizationException $e) {
+                    $this->fail($e, $action);
+                }
+                Notification::make()->success()->title('Pickup reading saved')->send();
+
+                return redirect(InspectionResource::getUrl('run', ['record' => app(ScheduleInspection::class)->run($this->record->refresh(), InspectionType::Return)]));
+            });
+    }
+
+    public function needsPickupReading(): bool
+    {
+        return $this->record->status === ReservationStatus::CheckedOut && ! $this->record->inspection(InspectionType::Pickup)?->isCompleted();
+    }
+
     public function checkInAction(): Action
     {
-        return $this->inspectionAction('checkIn', 'Start check-in', InspectionType::Return, ReservationStatus::CheckedOut)->icon(Heroicon::OutlinedArrowUturnLeft);
+        return $this->inspectionAction('checkIn', 'Start check-in', InspectionType::Return, ReservationStatus::CheckedOut)->icon(Heroicon::OutlinedArrowUturnLeft)
+            ->hidden(fn () => $this->needsPickupReading());
     }
 
     private function inspectionAction(string $name, string $label, InspectionType $type, ReservationStatus $status): Action

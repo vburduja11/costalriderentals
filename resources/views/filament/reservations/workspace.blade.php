@@ -48,7 +48,7 @@
                     'pay-link' => [$this->payLinkAction, $this->payHereAction, $this->recordCashAction, $this->overridePickupAction],
                     'sign' => [$this->insuranceAction, $this->signAction, $this->sendSignLinkAction],
                     'check-out' => [$this->insuranceAction, $this->checkOutAction, $this->depositCardAction],
-                    'check-in' => [$this->checkInAction],
+                    'check-in' => [$this->missedPickupAction, $this->checkInAction],
                     'deposit', 'refunds' => [$this->moneyAction],
                     default => [],
                 } as $nextAction)

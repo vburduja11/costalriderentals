@@ -12,6 +12,7 @@ use App\Enums\InspectionStatus;
 use App\Enums\InspectionType;
 use App\Enums\PhotoAngle;
 use App\Filament\Resources\Inspections\InspectionResource;
+use App\Filament\Resources\Reservations\ReservationResource;
 use App\Http\Controllers\Admin\DocumentController;
 use App\Models\Inspection;
 use App\Models\InspectionDamage;
@@ -96,8 +97,11 @@ class RunInspection extends Page
             try {
                 $this->record = app(StartInspection::class)->run($inspection->reservation, $inspection->type, $this->staff());
             } catch (ValidationException $e) {
-                Notification::make()->danger()->title(collect($e->errors())->flatten()->first())->send();
-                $this->redirect(InspectionResource::getUrl());
+                $message = (string) collect($e->errors())->flatten()->first();
+                Notification::make()->danger()->title($message)->send();
+                $this->redirect($message === StartInspection::NO_PICKUP
+                    ? ReservationResource::getUrl('view', ['record' => $inspection->reservation_id])
+                    : InspectionResource::getUrl());
 
                 return;
             }

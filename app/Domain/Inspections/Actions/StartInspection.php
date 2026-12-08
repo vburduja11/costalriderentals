@@ -24,6 +24,8 @@ use Illuminate\Validation\ValidationException;
  */
 final class StartInspection
 {
+    public const NO_PICKUP = 'This car went out without a pickup inspection. On the booking, add the mileage and fuel it left with first.';
+
     public const CARD_NAMES = 'More than one card was used. Check that every card is in the renter’s or a listed driver’s name before the car goes out.';
 
     public function __construct(
@@ -67,7 +69,7 @@ final class StartInspection
             $fail(self::CARD_NAMES);
         }
         if ($type === InspectionType::Return && ! $reservation->inspection(InspectionType::Pickup)?->isCompleted()) {
-            $fail('The pickup inspection was never finished, so there is nothing to compare with.');
+            $fail(self::NO_PICKUP);
         }
 
         if ($type === InspectionType::Pickup && $this->rules->placeAutomatically('at_pickup')) {
