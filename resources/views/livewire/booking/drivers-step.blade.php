@@ -51,8 +51,11 @@
                         @endforeach
                     </div>
                     <div>
-                        <label for="renter.license_region" class="field-label">License issuing state / country</label>
-                        <input id="renter.license_region" wire:model.blur="renter.license_region" type="text" placeholder="Florida, United States" @class(['field', 'border-danger-700!' => $errors->has('renter.license_region')]) data-test="renter-license_region">
+                        <label for="renter.license_region" class="field-label">License issuing state</label>
+                        <select id="renter.license_region" wire:model.live="renter.license_region" @class(['field', 'border-danger-700!' => $errors->has('renter.license_region')]) data-test="renter-license_region">
+                            <option value="">Choose a state</option>
+                            @foreach (\App\Support\UsStates::values() as $state)<option value="{{ $state }}">{{ $state }}</option>@endforeach
+                        </select>
                         @error('renter.license_region')<p class="field-error">{{ $message }}</p>@enderror
                     </div>
                     <div>
@@ -115,11 +118,18 @@
                         <fieldset class="rounded-2xl border border-ink-200 p-4" wire:key="driver-{{ $d['key'] }}">
                             <legend class="px-1 t-label">Driver {{ $i + 2 }}</legend>
                             <div class="grid gap-3 sm:grid-cols-2">
-                                @foreach ([['full_name', 'Full legal name', 'text'], ['dob', 'Date of birth', 'date'], ['email', 'Email (optional)', 'email'], ['license_region', 'License issuing state / country', 'text'], ['license_expires', 'License expiration date', 'date']] as [$key, $label, $type])
+                                @foreach ([['full_name', 'Full legal name', 'text'], ['dob', 'Date of birth', 'date'], ['email', 'Email (optional)', 'email'], ['license_region', 'License issuing state', 'select'], ['license_expires', 'License expiration date', 'date']] as [$key, $label, $type])
                                     @php $model = "drivers.{$i}.{$key}"; @endphp
                                     <div>
                                         <label for="{{ $model }}" class="field-label">{{ $label }}</label>
-                                        <input id="{{ $model }}" wire:model="{{ $model }}" type="{{ $type }}" @class(['field', 'border-danger-700!' => $errors->has($model)]) data-test="{{ str_replace('.', '-', $model) }}">
+                                        @if ($type === 'select')
+                                            <select id="{{ $model }}" wire:model.live="{{ $model }}" @class(['field', 'border-danger-700!' => $errors->has($model)]) data-test="{{ str_replace('.', '-', $model) }}">
+                                                <option value="">Choose a state</option>
+                                                @foreach (\App\Support\UsStates::values() as $state)<option value="{{ $state }}">{{ $state }}</option>@endforeach
+                                            </select>
+                                        @else
+                                            <input id="{{ $model }}" wire:model="{{ $model }}" type="{{ $type }}" @class(['field', 'border-danger-700!' => $errors->has($model)]) data-test="{{ str_replace('.', '-', $model) }}">
+                                        @endif
                                         @error($model)<p class="field-error">{{ $message }}</p>@enderror
                                     </div>
                                 @endforeach

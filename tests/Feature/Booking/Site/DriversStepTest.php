@@ -3,6 +3,7 @@
 use App\Domain\Booking\HoldQuote;
 use App\Domain\Booking\LineKind;
 use App\Livewire\Booking\DriversStep;
+use App\Support\UsStates;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportTesting\Testable;
@@ -19,7 +20,7 @@ function fillRenter(Testable $page, array $overrides = []): Testable
     $renter = [
         'full_name' => 'Jordan Sample', 'dob' => '1990-04-02', 'email' => 'jordan@example.com', 'phone' => '(850) 555-0100',
         'address_line1' => '123 Example Street', 'city' => 'Fort Walton Beach', 'region' => 'Florida', 'zip' => '32548',
-        'license_region' => 'Florida, United States', 'license_expires' => '2030-01-31', ...$overrides,
+        'license_region' => 'Florida', 'license_expires' => '2030-01-31', ...$overrides,
     ];
     foreach ($renter as $key => $value) {
         $page->set("renter.{$key}", $value);
@@ -77,4 +78,14 @@ it('adds additional drivers up to the limit and charges the fee', function () {
 
     $line = app(HoldQuote::class)->for($this->hold->refresh())->line(LineKind::AdditionalDriver);
     expect($line?->amountCents)->toBe(3600);
+});
+
+it('offers every US state as the license issuing state, and nothing typed by hand', function () {
+    expect(UsStates::values())->toHaveCount(52)->toContain('Florida', 'District of Columbia', 'Wyoming', 'Outside the U.S.');
+
+    Livewire::test(DriversStep::class, ['hold' => $this->hold])
+        ->assertSeeHtml('<option value="Florida">Florida</option>')
+        ->assertSeeHtml('<option value="Outside the U.S.">Outside the U.S.</option>')
+        ->set('renter.license_region', 'Florida, United States')->call('save')
+        ->assertHasErrors(['renter.license_region' => 'in']);
 });

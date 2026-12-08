@@ -16,6 +16,7 @@ use App\Models\Addon;
 use App\Models\Location;
 use App\Models\User;
 use App\Models\VehicleClass;
+use App\Support\UsStates;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -118,14 +119,14 @@ class CreateReservation extends Page
                     TextInput::make('region')->label('State')->required()->maxLength(40)->default('FL'),
                     TextInput::make('zip')->label('ZIP')->required()->maxLength(10),
                 ]),
-                TextInput::make('license_region')->label('License state or country')->required()->maxLength(80)->default('Florida, United States'),
+                Select::make('license_region')->label('License issuing state')->required()->searchable()->options(UsStates::options())->in(UsStates::values())->default('Florida'),
                 DatePicker::make('license_expires')->label('License expires')->required()->after('today'),
             ]),
             Section::make('Extra drivers')->icon(Heroicon::OutlinedUsers)->collapsible()->collapsed()->schema([
                 Repeater::make('drivers')->hiddenLabel()->live()->defaultItems(0)->addActionLabel('Add a driver')->columns(2)->maxItems(5)->schema([
                     TextInput::make('full_name')->label('Full name')->required()->maxLength(160),
                     DatePicker::make('dob')->label('Date of birth')->required()->before('today'),
-                    TextInput::make('license_region')->label('License state or country')->required()->maxLength(80),
+                    Select::make('license_region')->label('License issuing state')->required()->searchable()->options(UsStates::options())->in(UsStates::values())->default('Florida'),
                     DatePicker::make('license_expires')->label('License expires')->required()->after('today'),
                 ]),
             ]),

@@ -41,16 +41,19 @@
                 <p class="crr-ws-next__body">{{ $next['body'] }}</p>
             </div>
             <div class="crr-ws-next__actions">
-                @switch($next['action'])
-                    @case('assign') {{ $this->assignAction }} @break
-                    @case('driver') {{ $this->driverAction }} @break
-                    @case('pay-link') {{ $this->payLinkAction }} {{ $this->payHereAction }} {{ $this->recordCashAction }} {{ $this->overridePickupAction }} @break
-                    @case('sign') {{ $this->signAction }} {{ $this->sendSignLinkAction }} @break
-                    @case('check-out') {{ $this->checkOutAction }} {{ $this->depositCardAction }} @break
-                    @case('check-in') {{ $this->checkInAction }} @break
-                    @case('deposit') {{ $this->moneyAction }} @break
-                    @case('refunds') {{ $this->moneyAction }} @break
-                @endswitch
+                {{-- Only buttons this booking allows: a hidden action drawn here would do nothing when tapped. --}}
+                @foreach (match ($next['action']) {
+                    'assign' => [$this->assignAction],
+                    'driver' => [$this->driverAction],
+                    'pay-link' => [$this->payLinkAction, $this->payHereAction, $this->recordCashAction, $this->overridePickupAction],
+                    'sign' => [$this->signAction, $this->sendSignLinkAction],
+                    'check-out' => [$this->checkOutAction, $this->depositCardAction],
+                    'check-in' => [$this->checkInAction],
+                    'deposit', 'refunds' => [$this->moneyAction],
+                    default => [],
+                } as $nextAction)
+                    @if ($nextAction->isVisible()) {{ $nextAction }} @endif
+                @endforeach
             </div>
         </section>
 

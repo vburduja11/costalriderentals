@@ -152,7 +152,7 @@ function readyToPay(array $fleet): ReservationHold
             'renter' => [
                 'full_name' => 'Jordan Sample', 'dob' => '1990-04-02', 'email' => 'jordan@example.com', 'phone' => '(850) 555-0100',
                 'address_line1' => '123 Example Street', 'city' => 'Fort Walton Beach', 'region' => 'Florida', 'zip' => '32548',
-                'license_region' => 'Florida, United States', 'license_expires' => '2030-01-01',
+                'license_region' => 'Florida', 'license_expires' => '2030-01-01',
             ],
             'drivers' => [], 'consent' => true, 'age_confirmed' => true, 'acknowledged_at' => '2027-06-01T09:00:00-05:00',
         ],

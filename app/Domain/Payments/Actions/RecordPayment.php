@@ -2,18 +2,15 @@
 
 namespace App\Domain\Payments\Actions;
 
-use App\Domain\Agreements\Actions\PrepareAgreement;
 use App\Domain\Booking\AvailabilityService;
 use App\Domain\Booking\TripWindow;
 use App\Domain\Deposits\Actions\PlaceDepositHold;
 use App\Domain\Deposits\Actions\SyncDeposit;
 use App\Domain\Deposits\DepositRules;
-use App\Domain\Inspections\Actions\ScheduleInspection;
 use App\Domain\Manage\Actions\ChangeBooking;
 use App\Domain\Operations\StaffAlerts;
 use App\Domain\Payments\Gateway\IntentData;
 use App\Domain\Refunds\Actions\RequestRefund;
-use App\Enums\InspectionType;
 use App\Enums\PaymentPurpose;
 use App\Enums\PaymentStatus;
 use App\Enums\RefundReason;
@@ -25,7 +22,6 @@ use App\Models\BookingChange;
 use App\Models\NumberSequence;
 use App\Models\Payment;
 use App\Models\Reservation;
-use App\Models\ReservationHold;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -173,15 +169,9 @@ final class RecordPayment
             }
         }
 
-        if ($confirm) {
-            $reservation->fill(['status' => ReservationStatus::Confirmed, 'confirmed_at' => now(), 'payment_expires_at' => null]);
-            ReservationHold::where('reservation_id', $reservation->id)->whereNull('released_at')->update(['released_at' => now()]);
-        }
         $reservation->save();
         if ($confirm) {
-            // "Agreement created · from booking": ready to sign online or at the counter.
-            app(PrepareAgreement::class)->run($reservation);
-            app(ScheduleInspection::class)->run($reservation, InspectionType::Pickup);
+            app(ConfirmPaidBooking::class)->run($reservation);
         }
 
         return $confirm;

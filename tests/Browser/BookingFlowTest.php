@@ -36,11 +36,12 @@ function bookToReview(mixed $page, string $shots, string $search): mixed
     foreach ([
         'renter-full_name' => 'Jordan Sample', 'renter-dob' => '1990-04-02', 'renter-email' => 'jordan@example.com',
         'renter-phone' => '(850) 555-0100', 'renter-address_line1' => '123 Example Street', 'renter-city' => 'Fort Walton Beach',
-        'renter-region' => 'Florida', 'renter-zip' => '32548', 'renter-license_region' => 'Florida, United States',
+        'renter-region' => 'Florida', 'renter-zip' => '32548',
         'renter-license_expires' => now()->addYears(3)->toDateString(),
     ] as $field => $value) {
         $page->type("@{$field}", $value);
     }
+    $page->select('@renter-license_region', 'Florida');
 
     // Pest's in-process server can't take multipart uploads, so the photo is stored for this checkout directly.
     // The real browser upload is covered by tests/e2e/booking-flow.cjs (npm run e2e).

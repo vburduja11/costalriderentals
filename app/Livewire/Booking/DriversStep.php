@@ -10,12 +10,14 @@ use App\Enums\LicenseSide;
 use App\Livewire\Booking\Concerns\ContinuesHold;
 use App\Models\LicenseImage;
 use App\Models\ReservationHold;
+use App\Support\UsStates;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Livewire\Component;
@@ -239,7 +241,7 @@ class DriversStep extends Component
         $person = fn (string $prefix) => [
             "{$prefix}.full_name" => ['required', 'string', 'min:3', 'max:120'],
             "{$prefix}.dob" => ['required', 'date_format:Y-m-d', 'before:today', $this->oldEnough()],
-            "{$prefix}.license_region" => ['required', 'string', 'max:80'],
+            "{$prefix}.license_region" => ['required', Rule::in(UsStates::values())],
             "{$prefix}.license_expires" => ['required', 'date_format:Y-m-d', $this->validThroughReturn()],
         ];
 

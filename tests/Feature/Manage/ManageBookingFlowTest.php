@@ -211,7 +211,7 @@ describe('extras and drivers', function () {
     it('adds a driver waiting for staff approval, with the fee from rule 3', function () {
         setPolicy(['drivers.additional_driver_fee' => 1500, 'drivers.additional_driver_fee_per' => 'trip', 'drivers.max_additional_drivers' => 2]);
         $driver = app(UpdateDriverLicense::class)->newDriver($this->reservation, [
-            'full_name' => 'Sam Sample', 'dob' => '1988-02-03', 'license_region' => 'Florida, United States', 'license_expires' => '2030-01-01',
+            'full_name' => 'Sam Sample', 'dob' => '1988-02-03', 'license_region' => 'Florida', 'license_expires' => '2030-01-01',
         ], ['front' => licensePhoto()->get(), 'back' => licensePhoto()->get()]);
 
         expect($driver->licenseImages()->count())->toBe(2)

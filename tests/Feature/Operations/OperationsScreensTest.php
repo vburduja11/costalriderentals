@@ -130,7 +130,7 @@ it('takes a phone booking on the New reservation page', function () {
             'pickup_at' => '2027-06-20 10:00', 'return_at' => '2027-06-23 10:00', 'pickup_location_id' => $this->fleet['office']->id,
             'renter' => ['full_name' => 'Casey Sample', 'email' => 'casey@example.com', 'phone' => '(850) 555-0144', 'dob' => '1985-05-05',
                 'address_line1' => '12 Sample Lane', 'city' => 'Fort Walton Beach', 'region' => 'FL', 'zip' => '32548',
-                'license_region' => 'Florida, United States', 'license_expires' => '2031-01-01'],
+                'license_region' => 'Florida', 'license_expires' => '2031-01-01'],
         ])
         ->assertSee(['2 cars free', '$237.00', '$251.22'])
         ->call('book')
@@ -170,7 +170,7 @@ it('shows the month calendar and moves a booking to another car by dragging', fu
         ->assertSee(['Reservation calendar', 'June 2027', 'Pickup', 'Return', 'On rental', 'Maintenance', 'Overdue', '#'.$this->reservation->number.' Minivan']);
 
     $a = app(CreateStaffBooking::class)->run(['vehicle_class_id' => $this->fleet['sedan']->id, 'pickup_at' => '2027-06-08 10:00', 'return_at' => '2027-06-10 10:00',
-        'renter' => ['full_name' => 'Casey Sample', 'email' => 'casey@example.com', 'phone' => '1', 'dob' => '1985-05-05', 'license_region' => 'FL', 'license_expires' => '2031-01-01']], $this->clerk);
+        'renter' => ['full_name' => 'Casey Sample', 'email' => 'casey@example.com', 'phone' => '1', 'dob' => '1985-05-05', 'license_region' => 'Florida', 'license_expires' => '2031-01-01']], $this->clerk);
     [$camry1, $camry2] = Vehicle::where('vehicle_class_id', $this->fleet['sedan']->id)->orderBy('id')->get()->all();
 
     Livewire::test(ReservationCalendar::class)->set('date', '2027-06-08')->call('setMode', 'week')

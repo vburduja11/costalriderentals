@@ -23,9 +23,11 @@ use App\Models\BookingChange;
 use App\Models\Driver;
 use App\Models\Reservation;
 use App\Support\Money;
+use App\Support\UsStates;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -53,7 +55,7 @@ class ManageBooking extends Component
     public array $addonQty = [];
 
     /** @var array<string, string> */
-    public array $driver = ['full_name' => '', 'dob' => '', 'email' => '', 'license_region' => 'Florida, United States', 'license_expires' => ''];
+    public array $driver = ['full_name' => '', 'dob' => '', 'email' => '', 'license_region' => 'Florida', 'license_expires' => ''];
 
     public mixed $front = null;
 
@@ -300,7 +302,7 @@ class ManageBooking extends Component
             'driver.full_name' => ['required', 'string', 'min:3', 'max:120'],
             'driver.dob' => ['required', 'date', 'before:today'],
             'driver.email' => ['nullable', 'email:rfc', 'max:160'],
-            'driver.license_region' => ['required', 'string', 'max:80'],
+            'driver.license_region' => ['required', Rule::in(UsStates::values())],
             'driver.license_expires' => ['required', 'date', 'after:'.$this->reservation->return_at->toDateString()],
             'front' => ['required', 'image', 'max:12288'],
             'back' => ['required', 'image', 'max:12288'],

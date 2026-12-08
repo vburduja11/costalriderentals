@@ -10,6 +10,7 @@ use App\Enums\PaymentPurpose;
 use App\Enums\PaymentStatus;
 use App\Enums\ReservationStatus;
 use App\Enums\StaffPermission;
+use App\Mail\BookingConfirmed;
 use App\Mail\PaymentReceipt;
 use App\Models\NumberSequence;
 use App\Models\Payment;
@@ -29,6 +30,9 @@ use Illuminate\Validation\ValidationException;
  */
 final class RecordCashPayment
 {
+    /** Where cash can be taken (a booking waiting for payment is confirmed by the full total). */
+    public const STATUSES = [ReservationStatus::PendingPayment, ReservationStatus::Confirmed, ReservationStatus::CheckedOut, ReservationStatus::Returned];
+
     public function __construct(private CashPayments $cash) {}
 
     public function run(Reservation $reservation, User $staff, int $cents, ?string $note = null): Payment
@@ -40,10 +44,15 @@ final class RecordCashPayment
             throw ValidationException::withMessages(['amount' => 'Cash payments are turned off. The owner can turn them on in Settings › Business rules › Payment options.']);
         }
 
-        $payment = DB::transaction(function () use ($reservation, $staff, $cents, $note) {
+        $confirmed = false;
+        $payment = DB::transaction(function () use ($reservation, $staff, $cents, $note, &$confirmed) {
             $r = Reservation::whereKey($reservation->id)->lockForUpdate()->firstOrFail();
-            if (! in_array($r->status, [ReservationStatus::Confirmed, ReservationStatus::CheckedOut, ReservationStatus::Returned], true)) {
-                throw ValidationException::withMessages(['amount' => 'Cash can only be taken on a confirmed booking, a car that is out, or one just returned.']);
+            if (! in_array($r->status, self::STATUSES, true)) {
+                throw ValidationException::withMessages(['amount' => 'Cash can only be taken on a booking waiting for payment, a confirmed booking, a car that is out, or one just returned.']);
+            }
+            // Full payment only: an unpaid booking is confirmed by the whole total, never part of it.
+            if ($r->status === ReservationStatus::PendingPayment && $cents !== $r->balance_cents) {
+                throw ValidationException::withMessages(['amount' => 'This booking is not confirmed yet: take the full total of '.Money::format($r->balance_cents).'.']);
             }
             if ($cents < 100) {
                 throw ValidationException::withMessages(['amount' => 'Enter at least $1.00.']);
@@ -61,6 +70,10 @@ final class RecordCashPayment
                 'idempotency_key' => "res:{$r->id}:cash:".Str::uuid(),
             ]);
             CashPayments::rebalance($r, $r->paid_cents + $cents);
+            if ($r->status === ReservationStatus::PendingPayment) {
+                app(ConfirmPaidBooking::class)->run($r);
+                $confirmed = true;
+            }
 
             activity()->performedOn($r)->causedBy($staff)
                 ->withProperties(['payment' => $payment->id, 'cents' => $cents, 'receipt' => $payment->receipt_number])
@@ -71,7 +84,8 @@ final class RecordCashPayment
 
         app(MoneyDocuments::class)->ensure(DocumentType::Receipt, $payment, $staff->id);
         if ($reservation->customer?->email) {
-            Mail::to($reservation->customer->email)->queue(new PaymentReceipt($payment->id));
+            // Like a card payment: the first payment confirms the booking (confirmation includes the invoice).
+            Mail::to($reservation->customer->email)->queue($confirmed ? new BookingConfirmed($reservation->id, $payment->id) : new PaymentReceipt($payment->id));
         }
 
         return $payment->refresh();

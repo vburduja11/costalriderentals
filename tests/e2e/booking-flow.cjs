@@ -39,8 +39,9 @@ async function run(label, viewport, cls) {
   await page.waitForURL(/drivers/);
   const fields = { 'renter-full_name': 'Jordan Sample', 'renter-dob': '1990-04-02', 'renter-email': 'jordan@example.com',
     'renter-phone': '(850) 555-0100', 'renter-address_line1': '123 Example Street', 'renter-city': 'Fort Walton Beach',
-    'renter-region': 'Florida', 'renter-zip': '32548', 'renter-license_region': 'Florida, United States', 'renter-license_expires': '2030-01-01' };
+    'renter-region': 'Florida', 'renter-zip': '32548', 'renter-license_expires': '2030-01-01' };
   for (const [k, v] of Object.entries(fields)) await page.locator(`[data-test=${k}]`).fill(v);
+  await page.locator('[data-test=renter-license_region]').selectOption('Florida');
   await page.locator('#upload-renter-front').setInputFiles(__dirname + '/fixtures/sample-license.jpg');
   await page.getByText('Front of license uploaded').waitFor({ timeout: 20000 });
   ok(`${label}: license photo uploads`, true);

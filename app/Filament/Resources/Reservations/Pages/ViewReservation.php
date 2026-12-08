@@ -207,7 +207,7 @@ class ViewReservation extends Page
         return Action::make('payLink')->label('Send pay link')->icon(Heroicon::OutlinedPaperAirplane)->size(Size::Large)
             ->extraAttributes(['class' => 'crr-btn crr-btn--primary'])
             ->visible(fn () => $this->record->balance_cents > 0 && $this->record->customer !== null
-                && in_array($this->record->status, [ReservationStatus::Confirmed, ReservationStatus::CheckedOut, ReservationStatus::Returned], true))
+                && in_array($this->record->status, [ReservationStatus::PendingPayment, ReservationStatus::Confirmed, ReservationStatus::CheckedOut, ReservationStatus::Returned], true))
             ->requiresConfirmation()
             ->modalHeading(fn () => 'Email a link to pay '.Money::format($this->record->balance_cents).'?')
             ->modalDescription(fn () => 'Sent to '.$this->record->customer?->email.'. They pay by card on Manage My Booking; the booking updates when Stripe confirms.')
@@ -225,7 +225,7 @@ class ViewReservation extends Page
         return Action::make('payHere')->label('Pay on this iPad')->icon(Heroicon::OutlinedDeviceTablet)->size(Size::Large)
             ->extraAttributes(['class' => 'crr-btn crr-btn--secondary'])
             ->visible(fn () => $this->record->balance_cents > 0
-                && in_array($this->record->status, [ReservationStatus::Confirmed, ReservationStatus::CheckedOut, ReservationStatus::Returned], true))
+                && in_array($this->record->status, [ReservationStatus::PendingPayment, ReservationStatus::Confirmed, ReservationStatus::CheckedOut, ReservationStatus::Returned], true))
             ->url(fn () => app(BookingAccess::class)->link($this->record), shouldOpenInNewTab: true);
     }
 
@@ -293,7 +293,7 @@ class ViewReservation extends Page
             ->extraAttributes(['class' => 'crr-btn crr-btn--secondary'])
             ->visible(fn () => app(CashPayments::class)->enabled() && $this->record->balance_cents > 0
                 && (bool) auth()->user()?->can(StaffPermission::TakePayments->value)
-                && in_array($this->record->status, [ReservationStatus::Confirmed, ReservationStatus::CheckedOut, ReservationStatus::Returned], true))
+                && in_array($this->record->status, RecordCashPayment::STATUSES, true))
             ->modalHeading(fn () => 'Record cash · balance '.Money::format($this->record->balance_cents))
             ->modalDescription('Count the cash with the renter before saving. A receipt marked "Paid in cash" is made and emailed to the renter.')
             ->schema(fn () => [
