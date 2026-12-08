@@ -14,7 +14,7 @@
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:14px;overflow:hidden;">
     <tr><td style="background:#0b1f3f;padding:22px 28px;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-            <td><img src="{{ asset('images/site/logo-email.png') }}" alt="{{ $business['name'] }}" width="120" style="display:block;border:0;"></td>
+            <td><img src="{{ asset('images/site/logo-email-light.png') }}" alt="{{ $business['name'] }}" width="120" style="display:block;border:0;"></td>
             <td align="right" style="font-family:Menlo,Consolas,monospace;font-size:13px;color:#5fd3e0;">#{{ $m['number'] }}</td>
         </tr></table>
     </td></tr>
@@ -51,7 +51,7 @@
         </tr></table>
         @endif
 
-        @if ($m['closing'])<p style="margin:0 0 18px;font-size:15px;line-height:1.5;color:#4a5a70;">{{ $m['closing'] }}</p>@endif
+        @if ($m['closing'])<p style="overflow-wrap:anywhere;word-break:break-word;margin:0 0 18px;font-size:15px;line-height:1.5;color:#4a5a70;">{{ $m['closing'] }}</p>@endif
 
         @if (array_filter($m['documents']))
             <p style="margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4a5a70;">Attached</p>

@@ -71,3 +71,19 @@ it('sends a test email from Settings › Business details', function () {
 
     Mail::assertSent(TestEmail::class, fn ($m) => $m->hasTo('owner@example.com'));
 });
+
+it('uses the light logo on the dark email header, so it can be seen', function () {
+    $html = (new PickupReminder($this->reservation->id))->render();
+    $header = str($html)->after('background:#0b1f3f')->before('</td>')->toString();
+
+    expect($header)->toContain('images/site/logo-email-light.png')
+        ->and(public_path('images/site/logo-email-light.png'))->toBeFile();
+});
+
+it('lets a long link in the closing line wrap, so the email never scrolls sideways', function () {
+    $html = (new PickupReminder($this->reservation->id))->render();
+    $layout = file_get_contents(resource_path('views/mail/customer.blade.php'));
+
+    expect($layout)->toMatch('/@if \(\$m\[\'closing\'\]\)<p style="[^"]*overflow-wrap:anywhere;word-break:break-word;/')
+        ->and($html)->toContain('Bring to pickup');
+});
