@@ -1894,3 +1894,7 @@
 .crr-id-details__form { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
 .crr-id-details__form label { flex-basis: 100%; }
 .crr-id-details__form .crr-input { min-width: 220px; height: 40px; padding: 0 12px; border: 1px solid #b9c6d3; border-radius: 10px; font-size: 16px; text-transform: uppercase; }
+
+/* Booking numbers link to the booking workspace; they keep the look of the text around them. */
+.crr-booking-link { color: inherit; font: inherit; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 2px; transition: text-decoration-color .15s; }
+.crr-booking-link:hover, .crr-booking-link:focus-visible { text-decoration-color: currentColor; }

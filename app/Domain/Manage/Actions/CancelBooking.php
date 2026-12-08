@@ -12,9 +12,11 @@ use App\Enums\InspectionStatus;
 use App\Enums\RefundReason;
 use App\Enums\ReservationStatus;
 use App\Enums\StaffPermission;
+use App\Filament\Resources\Reservations\ReservationResource;
 use App\Mail\BookingCancelled;
 use App\Models\Reservation;
 use App\Models\User;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -66,6 +68,7 @@ final class CancelBooking
             $staffToTell = User::permission(StaffPermission::ManageDepositsAndRefunds->value)->where('is_active', true)->get();
             Notification::make()->warning()->title("#{$reservation->number} was cancelled: decide the refund")
                 ->body('The cancellation rule (rule 23) is not approved yet, so no refund amount was set. Use Refund on Payments & deposits.')
+                ->actions([Action::make('open')->label('Open booking')->url(ReservationResource::getUrl('view', ['record' => $reservation]))->markAsRead()])
                 ->sendToDatabase($staffToTell);
         }
         if ($reservation->customer !== null) {

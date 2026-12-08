@@ -78,6 +78,12 @@ class Vehicle extends Model
         return $this->hasMany(VehicleCost::class)->latest('incurred_on');
     }
 
+    /** @return HasMany<Reservation, $this> */
+    public function reservations(): HasMany
+    {
+        return $this->hasMany(Reservation::class);
+    }
+
     /** @return HasMany<VehicleBlock, $this> */
     public function blocks(): HasMany
     {

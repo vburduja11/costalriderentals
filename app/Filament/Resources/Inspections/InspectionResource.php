@@ -7,6 +7,7 @@ use App\Enums\StaffPermission;
 use App\Filament\Resources\Inspections\Pages\ListInspections;
 use App\Filament\Resources\Inspections\Pages\RunInspection;
 use App\Filament\Resources\Inspections\Pages\ViewInspection;
+use App\Filament\Resources\Reservations\ReservationResource;
 use App\Models\Inspection;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -77,6 +78,8 @@ class InspectionResource extends Resource
                 ViewColumn::make('result')->label('Result')->view('filament.inspections.columns.result'),
             ])
             ->recordActions([
+                Action::make('booking')->label('Booking')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->link()
+                    ->url(fn (Inspection $r) => ReservationResource::getUrl('view', ['record' => $r->reservation_id])),
                 Action::make('start')
                     ->label(fn (Inspection $r) => $r->status === InspectionStatus::InProgress ? 'Resume' : 'Start')
                     ->icon(Heroicon::OutlinedClipboardDocumentCheck)->button()

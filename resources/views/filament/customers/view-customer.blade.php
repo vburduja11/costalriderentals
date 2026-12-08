@@ -160,7 +160,7 @@
                 @forelse ($trips as $t)
                     <div class="crr-trip">
                         <div>
-                            <p class="crr-checks__title">{{ $t->vehicleClass->displayTitle() }} · #{{ $t->number }}</p>
+                            <p class="crr-checks__title">{{ $t->vehicleClass->displayTitle() }} · <x-booking-link :reservation="$t" /></p>
                             <p class="crr-checks__sub">{{ $t->pickup_at->format('D, M j') }} – {{ $t->return_at->format('D, M j') }} · {{ \App\Support\Money::format((int) $t->paid_cents) }} paid</p>
                         </div>
                         @php

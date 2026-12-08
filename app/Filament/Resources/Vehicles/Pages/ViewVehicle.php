@@ -6,11 +6,14 @@ use App\Domain\Fleet\Actions\ReturnVehicleFromShop;
 use App\Domain\Fleet\Actions\SendVehicleToShop;
 use App\Domain\Fleet\VehicleMoney;
 use App\Domain\Settings\Policy;
+use App\Enums\ReservationStatus;
 use App\Enums\StaffPermission;
 use App\Enums\VehicleCostType;
 use App\Enums\VehicleStatus;
 use App\Filament\Forms\MoneyInput;
 use App\Filament\Resources\Vehicles\VehicleResource;
+use App\Models\Inspection;
+use App\Models\InspectionDamage;
 use App\Models\User;
 use App\Models\Vehicle;
 use Filament\Actions\Action;
@@ -163,6 +166,15 @@ class ViewVehicle extends ViewRecord
             'deposit' => $class->deposit_cents,
             'depositStatus' => $policy->ruleStatus(8),
             'lastService' => $this->record->costs->first(),
+            // Its bookings (on now and coming up, then the last few), inspections and damage history: each links to the booking.
+            'bookings' => $this->record->reservations()->with('customer')
+                ->whereIn('status', [ReservationStatus::Confirmed, ReservationStatus::CheckedOut])->orderBy('pickup_at')->limit(6)->get(),
+            'pastBookings' => $this->record->reservations()->with('customer')
+                ->whereNotIn('status', [ReservationStatus::Confirmed, ReservationStatus::CheckedOut, ReservationStatus::PendingPayment])->latest('return_at')->limit(4)->get(),
+            'inspections' => Inspection::query()->with(['reservation', 'performer'])->withCount('damages')->where('vehicle_id', $this->record->id)
+                ->whereNotNull('completed_at')->latest('completed_at')->limit(6)->get(),
+            'damages' => InspectionDamage::query()->with('inspection.reservation')->where('is_new', true)
+                ->whereHas('inspection', fn ($q) => $q->where('vehicle_id', $this->record->id))->latest('id')->limit(6)->get(),
         ];
     }
 

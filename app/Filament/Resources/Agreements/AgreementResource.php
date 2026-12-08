@@ -11,6 +11,7 @@ use App\Filament\Resources\Agreements\Pages\FullContract;
 use App\Filament\Resources\Agreements\Pages\ListAgreements;
 use App\Filament\Resources\Agreements\Pages\SignOnIpad;
 use App\Filament\Resources\Agreements\Pages\ViewAgreement;
+use App\Filament\Resources\Reservations\ReservationResource;
 use App\Http\Controllers\Admin\DocumentController;
 use App\Models\Agreement;
 use App\Models\Reservation;
@@ -85,6 +86,8 @@ class AgreementResource extends Resource
                 ViewColumn::make('stage')->label('Status')->view('filament.agreements.columns.stage'),
             ])
             ->recordActions([
+                Action::make('booking')->label('Booking')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->link()
+                    ->url(fn (Agreement $r) => ReservationResource::getUrl('view', ['record' => $r->reservation_id])),
                 Action::make('sign')
                     ->label('Sign on iPad')->icon(Heroicon::OutlinedDeviceTablet)->button()
                     ->extraAttributes(['class' => 'crr-btn crr-btn--primary'])

@@ -104,7 +104,31 @@
                 <span class="crr-icon-tile crr-icon-tile--trip crr-icon-tile--sm"><x-filament::icon icon="heroicon-o-calendar" /></span>
                 <h2 class="crr-card__title">Upcoming bookings</h2>
             </header>
-            <p class="crr-empty">No upcoming bookings.</p>
+            @if ($bookings->isEmpty())
+                <p class="crr-empty">No upcoming bookings.</p>
+            @else
+                <ul class="crr-list">
+                    @foreach ($bookings as $b)
+                        <li class="crr-list__row">
+                            <div><p class="crr-list__title">{{ $b->customer?->fullName() ?? 'No renter' }} · <x-booking-link :reservation="$b" /></p>
+                                <p class="crr-list__sub">{{ $b->pickup_at->format('M j, g:i A') }} – {{ $b->return_at->format('M j, g:i A') }}</p></div>
+                            <x-status-badge :tone="$b->status === \App\Enums\ReservationStatus::CheckedOut ? 'success' : 'info'">{{ $b->status === \App\Enums\ReservationStatus::CheckedOut ? 'Out now' : 'Booked' }}</x-status-badge>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+            @if ($pastBookings->isNotEmpty())
+                <h3 class="crr-subtitle">Recent bookings</h3>
+                <ul class="crr-list">
+                    @foreach ($pastBookings as $b)
+                        <li class="crr-list__row">
+                            <div><p class="crr-list__title">{{ $b->customer?->fullName() ?? 'No renter' }} · <x-booking-link :reservation="$b" /></p>
+                                <p class="crr-list__sub">{{ $b->pickup_at->format('M j') }} – {{ $b->return_at->format('M j, Y') }}</p></div>
+                            <x-status-badge tone="neutral">{{ $b->status->label() }}</x-status-badge>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
             @if ($vehicle->blocks->isNotEmpty())
                 <h3 class="crr-subtitle">Blocked dates</h3>
                 <ul class="crr-list">
@@ -137,6 +161,39 @@
                 <p class="crr-empty">No service notes yet.</p>
             @endforelse
             <div class="crr-card__foot">{{ $this->addServiceNoteAction }}</div>
+        </section>
+    </div>
+
+    <div class="crr-two-col">
+        <section class="crr-card" data-test="vehicle-inspections">
+            <header class="crr-card__head">
+                <span class="crr-icon-tile crr-icon-tile--trip crr-icon-tile--sm"><x-filament::icon icon="heroicon-o-clipboard-document-check" /></span>
+                <h2 class="crr-card__title">Inspections</h2>
+            </header>
+            @forelse ($inspections as $i)
+                <div class="crr-list__row">
+                    <div><p class="crr-list__title"><a class="crr-booking-link" href="{{ \App\Filament\Resources\Inspections\InspectionResource::getUrl('view', ['record' => $i]) }}">{{ $i->type->label() }} inspection</a> · <x-booking-link :reservation="$i->reservation" /></p>
+                        <p class="crr-list__sub">{{ $i->completed_at->tz(config('app.timezone'))->format('M j, g:i A') }}@if ($i->odometer) · {{ number_format($i->odometer) }} mi @endif · {{ $i->performer?->name ?? '—' }}</p></div>
+                    <x-status-badge :tone="$i->damages_count > 0 ? 'warning' : 'success'">{{ $i->damages_count > 0 ? trans_choice('{1}1 damage|[2,*]:count damages', $i->damages_count) : 'No damage' }}</x-status-badge>
+                </div>
+            @empty
+                <p class="crr-empty">No inspections yet.</p>
+            @endforelse
+        </section>
+
+        <section class="crr-card" data-test="vehicle-damage">
+            <header class="crr-card__head">
+                <span class="crr-icon-tile crr-icon-tile--trip crr-icon-tile--sm"><x-filament::icon icon="heroicon-o-exclamation-triangle" /></span>
+                <h2 class="crr-card__title">Damage history</h2>
+            </header>
+            @forelse ($damages as $d)
+                <div class="crr-list__row">
+                    <div><p class="crr-list__title">{{ $d->summary() }}</p>
+                        <p class="crr-list__sub">Found at return · {{ $d->inspection->completed_at?->tz(config('app.timezone'))->format('M j, Y') }} · <x-booking-link :reservation="$d->inspection->reservation" />@if ($d->charge_cents) · {{ Money::format($d->charge_cents) }} charged @endif</p></div>
+                </div>
+            @empty
+                <p class="crr-empty">No damage found on a return yet.</p>
+            @endforelse
         </section>
     </div>
 

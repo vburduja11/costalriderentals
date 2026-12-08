@@ -13,6 +13,7 @@ use App\Domain\Settings\SettingStatus;
 use App\Enums\SignatureRole;
 use App\Enums\StaffPermission;
 use App\Filament\Resources\Agreements\AgreementResource;
+use App\Filament\Resources\Reservations\ReservationResource;
 use App\Mail\AgreementCopy;
 use App\Models\Agreement;
 use App\Models\User;
@@ -54,7 +55,7 @@ class ViewAgreement extends ViewRecord
     /** @return array<string, string> */
     public function getBreadcrumbs(): array
     {
-        return [AgreementResource::getUrl() => 'Agreements', '' => '#'.$this->record->reservation->number];
+        return [AgreementResource::getUrl() => 'Agreements', ReservationResource::getUrl('view', ['record' => $this->record->reservation]) => '#'.$this->record->reservation->number, '' => $this->record->number];
     }
 
     protected function getHeaderActions(): array

@@ -18,6 +18,7 @@ use App\Enums\StaffPermission;
 use App\Enums\StaffRole;
 use App\Filament\Forms\MoneyInput;
 use App\Filament\Resources\Payments\Pages\ListPayments;
+use App\Filament\Resources\Reservations\ReservationResource;
 use App\Models\Payment;
 use App\Models\User;
 use App\Support\Money;
@@ -98,6 +99,8 @@ class PaymentResource extends Resource
                 ViewColumn::make('card')->label('Card')->view('filament.payments.columns.card'),
                 ViewColumn::make('state')->label('Status')->view('filament.payments.columns.status'),
             ])
+            // A row opens its booking: the workspace shows every payment, deposit and refund together.
+            ->recordUrl(fn (Payment $record) => ReservationResource::getUrl('view', ['record' => $record->reservation_id]))
             ->recordActions([
                 self::sendRefundAction(),
                 self::depositAction(),

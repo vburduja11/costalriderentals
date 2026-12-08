@@ -70,7 +70,7 @@ final class StaffAlerts
             $this->send(StaffPermission::ManageDepositsAndRefunds, Notification::make()->warning()->icon('heroicon-o-clock')
                 ->title("Deposit hold for #{$d->reservation->number} ends ".$d->expires_at?->diffForHumans())
                 ->body('The car is still out. The hourly check renews it if the rules allow; otherwise decide on Payments & deposits.')
-                ->actions([Action::make('payments')->label('Payments & deposits')->url(PaymentResource::getUrl())->markAsRead()]));
+                ->actions([$this->open($d->reservation), Action::make('payments')->label('Payments & deposits')->url(PaymentResource::getUrl())->markAsRead()]));
             $sent++;
         }
 

@@ -14,6 +14,7 @@ use App\Enums\PhotoAngle;
 use App\Enums\SignatureRole;
 use App\Enums\StaffPermission;
 use App\Filament\Resources\Inspections\InspectionResource;
+use App\Filament\Resources\Reservations\ReservationResource;
 use App\Models\Inspection;
 use App\Models\InspectionDamage;
 use App\Models\InspectionPhoto;
@@ -70,7 +71,7 @@ class ViewInspection extends Page
     /** @return array<string, string> */
     public function getBreadcrumbs(): array
     {
-        return [InspectionResource::getUrl() => 'Inspections', '' => '#'.$this->record->reservation->number];
+        return [InspectionResource::getUrl() => 'Inspections', ReservationResource::getUrl('view', ['record' => $this->record->reservation]) => '#'.$this->record->reservation->number, '' => $this->record->type->label()];
     }
 
     protected function getHeaderActions(): array
