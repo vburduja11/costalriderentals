@@ -5,6 +5,8 @@ return [
     'name' => 'Coastal Ride Rentals',
     'phone' => env('SITE_PHONE', '(850) 428-4206'),
     'phone_e164' => env('SITE_PHONE_E164', '+18504284206'),
+    // Where contact-form messages are sent (through our own SMTP server).
+    'contact_email' => env('SITE_CONTACT_EMAIL', env('MAIL_FROM_ADDRESS', 'hello@example.com')),
     'address_line1' => '43 Beal Pkwy SE',
     'address_city' => 'Fort Walton Beach',
     'address_region' => 'FL',

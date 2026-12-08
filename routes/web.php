@@ -3,6 +3,7 @@
 use App\Http\Controllers\Site\BookingConfirmation;
 use App\Http\Controllers\Site\FleetController;
 use App\Http\Controllers\Site\HomeController;
+use App\Http\Controllers\Site\PageController;
 use App\Http\Controllers\Site\SitemapController;
 use App\Http\Controllers\Stripe\WebhookController;
 use App\Livewire\Booking\DriversStep;
@@ -15,6 +16,9 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', HomeController::class)->name('home');
 Route::get('/cars', [FleetController::class, 'index'])->name('cars.index');
 Route::get('/cars/{slug}', [FleetController::class, 'show'])->name('cars.show');
+Route::get('/about', [PageController::class, 'about'])->name('about');
+Route::get('/faq', [PageController::class, 'faq'])->name('faq');
+Route::get('/contact', [PageController::class, 'contact'])->name('contact');
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('/robots.txt', fn () => response("User-agent: *\nDisallow: /admin\nDisallow: /book/\n\nSitemap: ".route('sitemap')."\n", 200, ['Content-Type' => 'text/plain']))->name('robots');
 

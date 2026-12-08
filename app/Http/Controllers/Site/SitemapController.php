@@ -10,7 +10,7 @@ final class SitemapController extends Controller
 {
     public function __invoke(): Response
     {
-        $urls = [route('home'), route('cars.index'), route('book')];
+        $urls = [route('home'), route('cars.index'), route('about'), route('faq'), route('contact'), route('book')];
         foreach (VehicleClass::query()->bookable()->pluck('slug') as $slug) {
             $urls[] = route('cars.show', $slug);
         }

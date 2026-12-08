@@ -20,7 +20,7 @@
             @endforeach
         </div>
     </div>
-    <a href="{{ route('home') }}#about" class="{{ $link(false) }}">About Us</a>
-    <a href="{{ route('home') }}#faq" class="{{ $link(false) }}">FAQ</a>
-    <a href="#contact" class="{{ $link(false) }}">Contact</a>
+    @foreach ([['about', 'About Us'], ['faq', 'FAQ'], ['contact', 'Contact']] as [$name, $label])
+        <a href="{{ route($name) }}" class="{{ $link($active($name)) }}" @if($active($name)) aria-current="page" @endif>{{ $label }}</a>
+    @endforeach
 </nav>

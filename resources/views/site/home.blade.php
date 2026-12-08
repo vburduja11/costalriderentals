@@ -179,30 +179,14 @@
                 <x-site.eyebrow>Good to know</x-site.eyebrow>
                 <h2 id="faq-title" class="t-h2">Frequently Asked Questions</h2>
                 <p class="hidden t-body-lg text-ink-500 lg:block">Still have questions? Our local team is happy to help.</p>
-                <a href="tel:{{ $site['phone_e164'] }}" class="btn-outline hidden lg:inline-flex"><x-site.icon name="phone" />Call or Text {{ $site['phone'] }}</a>
+                <a href="{{ route('faq') }}" class="btn-outline hidden lg:inline-flex">See all questions <x-site.icon name="arrow-right" /></a>
                 @if ($faqHasPending)
                     <p class="hidden w-full rounded-xl border border-sand-400 bg-sand-100 px-3.5 py-3 t-small text-navy-900 lg:block">Answers marked “Confirm” are still being finalised by Coastal Ride Rentals. The signed rental agreement is the binding document.</p>
                 @endif
             </div>
-            <div class="flex flex-1 flex-col gap-2 lg:gap-3" x-data="{ open: 0 }">
-                @foreach ($faq as $i => $item)
-                    <div class="rounded-2xl border bg-white transition" :class="open === {{ $i }} ? 'border-[1.5px] border-teal-600 shadow-[0_12px_16px_rgba(7,28,61,0.07),0_2px_3px_rgba(7,28,61,0.06)]' : 'border-ink-200'">
-                        <h3>
-                            <button type="button" id="faq-q-{{ $i }}" aria-controls="faq-a-{{ $i }}" :aria-expanded="(open === {{ $i }}).toString()" @click="open = open === {{ $i }} ? null : {{ $i }}"
-                                    class="flex w-full items-center gap-4 rounded-2xl py-3.5 pr-4 pl-4 text-left lg:py-[22px] lg:pr-6 lg:pl-7">
-                                <span class="flex-1 text-[15px] leading-[22px] font-bold font-display lg:t-h4">{{ $item['question'] }}</span>
-                                <span class="grid size-10 shrink-0 place-items-center rounded-full transition" :class="open === {{ $i }} ? 'bg-teal-600 text-white' : 'bg-aqua-100 text-teal-600'">
-                                    <x-site.icon name="plus" x-show="open !== {{ $i }}" /><x-site.icon name="minus" x-show="open === {{ $i }}" x-cloak />
-                                </span>
-                            </button>
-                        </h3>
-                        <div id="faq-a-{{ $i }}" role="region" aria-labelledby="faq-q-{{ $i }}" x-show="open === {{ $i }}" x-collapse @if($i !== 0) x-cloak @endif class="-mt-1 pr-4 pb-4 pl-4 lg:-mt-2 lg:pr-6 lg:pb-[22px] lg:pl-7">
-                            <p class="max-w-[680px] t-small text-ink-500 lg:t-body">{{ $item['answer'] }}</p>
-                            @if ($item['status'])<x-site.policy-label :status="$item['status']" class="mt-3" />@endif
-                        </div>
-                    </div>
-                @endforeach
-                <p class="mt-2 t-small text-ink-500 lg:hidden">More questions? <a href="tel:{{ $site['phone_e164'] }}" class="t-label text-teal-700">Call or text {{ $site['phone'] }}</a></p>
+            <div class="flex flex-1 flex-col gap-2 lg:gap-3">
+                <x-site.faq-list :items="$faq" />
+                <a href="{{ route('faq') }}" class="btn-link mt-2 lg:mt-4">See all questions <x-site.icon name="arrow-right" /></a>
             </div>
         </div>
     </section>

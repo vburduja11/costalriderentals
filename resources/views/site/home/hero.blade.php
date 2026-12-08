@@ -63,16 +63,16 @@
                     @endforeach
                 </div>
             </div>
-            <a href="#about" class="flex h-[40px] items-center rounded-full px-[18px] font-display text-[17px] font-bold text-navy-900 hover:bg-white/60">About Us</a>
-            <a href="#faq" class="flex h-[40px] items-center rounded-full px-[18px] font-display text-[17px] font-bold text-navy-900 hover:bg-white/60">FAQ</a>
-            <a href="#contact" class="flex h-[40px] items-center rounded-full px-[18px] font-display text-[17px] font-bold text-navy-900 hover:bg-white/60">Contact</a>
+            <a href="{{ route('about') }}" class="flex h-[40px] items-center rounded-full px-[18px] font-display text-[17px] font-bold text-navy-900 hover:bg-white/60">About Us</a>
+            <a href="{{ route('faq') }}" class="flex h-[40px] items-center rounded-full px-[18px] font-display text-[17px] font-bold text-navy-900 hover:bg-white/60">FAQ</a>
+            <a href="{{ route('contact') }}" class="flex h-[40px] items-center rounded-full px-[18px] font-display text-[17px] font-bold text-navy-900 hover:bg-white/60">Contact</a>
         </nav>
 
-        <a href="tel:{{ $site['phone_e164'] }}" class="hidden items-center gap-4 rounded-[28px] border-[3px] border-[#ffe11a] bg-navy-900 py-2.5 pr-8 pl-6 text-white shadow-card lg:flex">
-            <x-site.icon name="phone" class="size-8" />
-            <span class="flex flex-col items-center">
-                <span class="font-display text-[30px] leading-[34px] font-extrabold">{{ $site['phone'] }}</span>
-                <span class="font-display text-[22px] leading-[26px] font-extrabold text-[#ffe11a]">— Call or Text —</span>
+        <a href="tel:{{ $site['phone_e164'] }}" class="hidden items-center gap-2.5 rounded-full border-2 border-[#ffe11a] bg-navy-900 py-1.5 pr-5 pl-4 text-white shadow-card transition hover:bg-navy-800 lg:flex">
+            <x-site.icon name="phone" class="size-5" />
+            <span class="flex flex-col items-center leading-none">
+                <span class="font-display text-[18px] leading-[22px] font-extrabold">{{ $site['phone'] }}</span>
+                <span class="font-display text-[12px] leading-4 font-bold text-[#ffe11a]">Call or Text</span>
             </span>
         </a>
         <div class="flex items-center gap-2 lg:hidden" x-data="{ menu: false }">

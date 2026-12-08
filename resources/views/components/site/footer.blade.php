@@ -6,7 +6,7 @@
         <p class="flex gap-2 t-small"><x-site.icon name="pin" class="mt-0.5 size-4 text-aqua-400" />{{ $site['address_line1'] }}, {{ $site['address_city'] }}, {{ $site['address_region'] }} {{ $site['address_zip'] }}</p>
         <a href="tel:{{ $site['phone_e164'] }}" class="flex gap-2 t-small"><x-site.icon name="phone" class="mt-0.5 size-4 text-aqua-400" />{{ $site['phone'] }} · Call or Text</a>
         <nav aria-label="Footer" class="flex flex-wrap gap-x-4 gap-y-2 t-label">
-            <a href="{{ route('home') }}">Home</a><a href="{{ route('cars.index') }}">Rent a Car</a><a href="{{ route('home') }}#about">About Us</a><a href="{{ route('home') }}#faq">FAQ</a><a href="#contact">Contact</a>
+            <a href="{{ route('home') }}">Home</a><a href="{{ route('cars.index') }}">Rent a Car</a><a href="{{ route('about') }}">About Us</a><a href="{{ route('faq') }}">FAQ</a><a href="{{ route('contact') }}">Contact</a>
         </nav>
         <p class="flex flex-wrap gap-x-3.5 t-caption text-ink-300"><span>Rental Terms</span><span>Privacy Policy</span><span>Cancellation Policy</span></p>
         <div class="flex items-center gap-2">
@@ -40,9 +40,9 @@
                     <p class="t-eyebrow text-aqua-400">Navigate</p>
                     <a class="t-small hover:text-aqua-400" href="{{ route('home') }}">Home</a>
                     <a class="t-small hover:text-aqua-400" href="{{ route('cars.index') }}">Rent a Car</a>
-                    <a class="t-small hover:text-aqua-400" href="{{ route('home') }}#about">About Us</a>
-                    <a class="t-small hover:text-aqua-400" href="{{ route('home') }}#faq">FAQ</a>
-                    <a class="t-small hover:text-aqua-400" href="#contact">Contact</a>
+                    <a class="t-small hover:text-aqua-400" href="{{ route('about') }}">About Us</a>
+                    <a class="t-small hover:text-aqua-400" href="{{ route('faq') }}">FAQ</a>
+                    <a class="t-small hover:text-aqua-400" href="{{ route('contact') }}">Contact</a>
                 </div>
                 <div class="flex flex-col gap-3.5">
                     <p class="t-eyebrow text-aqua-400">Policies</p>

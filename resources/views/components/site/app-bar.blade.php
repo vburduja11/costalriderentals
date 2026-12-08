@@ -4,7 +4,7 @@
         ['home', 'Home', route('home'), request()->routeIs('home')],
         ['car', 'Fleet', route('cars.index'), request()->routeIs('cars.*')],
         null,
-        ['chat', 'FAQ', route('home').'#faq', false],
+        ['chat', 'FAQ', route('faq'), request()->routeIs('faq')],
         ['phone', 'Call', 'tel:'.$site['phone_e164'], false],
     ];
 @endphp
