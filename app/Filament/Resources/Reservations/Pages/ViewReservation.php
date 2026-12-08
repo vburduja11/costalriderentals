@@ -12,6 +12,8 @@ use App\Domain\Inspections\Actions\ScheduleInspection;
 use App\Domain\Manage\Actions\CancelBooking;
 use App\Domain\Manage\Actions\ChangeBooking;
 use App\Domain\Manage\BookingAccess;
+use App\Domain\Payments\Actions\RecordCashPayment;
+use App\Domain\Payments\CashPayments;
 use App\Domain\Refunds\RefundPolicy;
 use App\Domain\Reservations\Actions\AddCharge;
 use App\Domain\Reservations\Actions\AssignVehicle;
@@ -270,7 +272,34 @@ class ViewReservation extends Page
             ->modalDescription($block)
             ->modalSubmitAction(false)
             ->modalCancelActionLabel('Close')
-            ->extraModalFooterActions(fn () => [$this->payHereAction(), $this->payLinkAction()]);
+            ->extraModalFooterActions(fn () => [$this->payHereAction(), $this->payLinkAction(), $this->recordCashAction()]);
+    }
+
+    /** Rule 12: cash at the counter, when the owner turned it on. Up to the balance; receipt emailed. */
+    public function recordCashAction(): Action
+    {
+        return Action::make('recordCash')->label('Record cash payment')->icon(Heroicon::OutlinedBanknotes)->size(Size::Large)
+            ->extraAttributes(['class' => 'crr-btn crr-btn--secondary'])
+            ->visible(fn () => app(CashPayments::class)->enabled() && $this->record->balance_cents > 0
+                && (bool) auth()->user()?->can(StaffPermission::TakePayments->value)
+                && in_array($this->record->status, [ReservationStatus::Confirmed, ReservationStatus::CheckedOut, ReservationStatus::Returned], true))
+            ->modalHeading(fn () => 'Record cash · balance '.Money::format($this->record->balance_cents))
+            ->modalDescription('Count the cash with the renter before saving. A receipt marked "Paid in cash" is made and emailed to the renter.')
+            ->schema(fn () => [
+                MoneyInput::make('amount')->label('Amount received')->required()->default(number_format($this->record->balance_cents / 100, 2, '.', '')),
+                TextInput::make('received_by')->label('Received by')->default($this->staff()->name)->disabled()->dehydrated(false),
+                TextInput::make('note')->label('Note (optional)')->maxLength(500)->placeholder('Two $50s, change given'),
+            ])
+            ->modalSubmitActionLabel('Save cash payment')
+            ->action(function (array $data, Action $action) {
+                try {
+                    $payment = app(RecordCashPayment::class)->run($this->record, $this->staff(), (int) $data['amount'], $data['note'] ?? null);
+                } catch (ValidationException|AuthorizationException $e) {
+                    $this->fail($e, $action);
+                }
+                Notification::make()->success()->title('Cash '.Money::format($payment->captured_cents).' recorded')
+                    ->body('Receipt '.$payment->receipt_number.'. Balance now '.Money::format($this->record->refresh()->balance_cents).'.')->send();
+            });
     }
 
     /** Owner only: let the car go out with money owed. The reason goes on the booking and in the log. */

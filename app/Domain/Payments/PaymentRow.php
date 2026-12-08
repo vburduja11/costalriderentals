@@ -97,6 +97,8 @@ final class PaymentRow
         $d = $p->deposit;
 
         return match (true) {
+            $p->voided_at !== null => ['label' => 'Voided', 'tone' => 'neutral', 'icon' => 'heroicon-o-x-circle'],
+            $p->isCash() && $p->status === PaymentStatus::Succeeded => ['label' => 'Paid in cash '.($p->paid_at?->format('M j') ?? ''), 'tone' => 'success', 'icon' => 'heroicon-o-banknotes'],
             $this->action() === self::REFUND_DUE => ['label' => 'Refund due', 'tone' => 'warning', 'icon' => 'heroicon-o-clock'],
             $this->action() === self::DECIDE => ['label' => 'Decide: keep or release', 'tone' => 'warning', 'icon' => 'heroicon-o-clock'],
             $this->action() === self::DECLINED => ['label' => 'Card declined', 'tone' => 'danger', 'icon' => 'heroicon-o-exclamation-triangle'],
@@ -144,6 +146,7 @@ final class PaymentRow
     {
         return $query->where(fn (Builder $q) => $q->whereIn('payments.status', [PaymentStatus::Succeeded, PaymentStatus::RequiresCapture, PaymentStatus::Processing])
             ->orWhereNotNull('payments.failure_code')
+            ->orWhereNotNull('payments.voided_at')
             ->orWhere('payments.purpose', PaymentPurpose::DepositHold));
     }
 

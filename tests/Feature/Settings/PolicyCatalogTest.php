@@ -45,12 +45,13 @@ it('uses unique setting keys prefixed by their group', function () {
     }
 });
 
-it('invents no values: only the two decided rules start with one', function () {
+it('invents no values: only decided settings start with one', function () {
     foreach (PolicyCatalog::rules() as $rule) {
         foreach ($rule->settings as $setting) {
             $expected = match ($setting->key) {
                 'drivers.id_check_method' => 'staff_by_hand', // Rule 5: decided, staff check by hand
                 'messages.sms_enabled' => false,              // Rule 27: off at launch
+                'money.cash_enabled' => false,                // Rule 12: cash is off until the owner turns it on
                 default => null,
             };
             expect($setting->initialValue)->toBe($expected, $setting->key);

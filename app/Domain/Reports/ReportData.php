@@ -16,7 +16,7 @@ use Illuminate\Support\Collection;
 
 /**
  * Figma "14 — Reports" (174:9384 overview, 180:9915 every car). All numbers come from the app's own
- * records: money in = card payments taken (rental, balance, extras and deposit amounts kept) minus refunds
+ * records: money in = card and cash payments taken (voided cash left out) (rental, balance, extras and deposit amounts kept) minus refunds
  * sent, in the period; a car is "rented" on each day a live or finished booking holds it.
  * "Left after costs" only counts the service and repair costs logged on the car.
  */
@@ -75,7 +75,7 @@ final class ReportData
     public function moneyIn(?CarbonImmutable $from = null, ?CarbonImmutable $to = null): int
     {
         [$from, $to] = [$from ?? $this->from, $to ?? $this->to];
-        $in = (int) Payment::query()->whereNotNull('paid_at')->whereBetween('paid_at', [$from, $to])->sum('captured_cents');
+        $in = (int) Payment::query()->whereNotNull('paid_at')->whereNull('voided_at')->whereBetween('paid_at', [$from, $to])->sum('captured_cents');
         $out = (int) Refund::query()->where('status', RefundStatus::Succeeded)->whereBetween('processed_at', [$from, $to])->sum('amount_cents');
 
         return $in - $out;
@@ -165,7 +165,7 @@ final class ReportData
         $bookings = Reservation::query()->whereIn('status', self::RENTED)->whereNotNull('vehicle_id')
             ->where('pickup_at', '<=', $this->to)->where('return_at', '>=', $this->from)->get(['id', 'vehicle_id', 'pickup_at', 'return_at']);
         $money = Payment::query()->join('reservations', 'reservations.id', '=', 'payments.reservation_id')
-            ->whereNotNull('payments.paid_at')->whereBetween('payments.paid_at', [$this->from, $this->to])->whereNotNull('reservations.vehicle_id')
+            ->whereNotNull('payments.paid_at')->whereNull('payments.voided_at')->whereBetween('payments.paid_at', [$this->from, $this->to])->whereNotNull('reservations.vehicle_id')
             ->selectRaw('reservations.vehicle_id as vid, sum(payments.captured_cents) as cents')->groupBy('reservations.vehicle_id')->pluck('cents', 'vid');
         $refunds = Refund::query()->join('reservations', 'reservations.id', '=', 'refunds.reservation_id')
             ->where('refunds.status', RefundStatus::Succeeded)->whereBetween('refunds.processed_at', [$this->from, $this->to])->whereNotNull('reservations.vehicle_id')

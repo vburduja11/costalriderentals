@@ -199,7 +199,9 @@ final class PolicyCatalog
             'How can customers pay?', 'the payment step and the counter',
             [
                 ['key' => 'money.payment_options', 'label' => 'Accept', 'type' => T::MultiChoice,
-                    'options' => ['card' => 'Credit cards', 'debit' => 'Debit cards', 'apple_pay' => 'Apple Pay', 'google_pay' => 'Google Pay', 'cash' => 'Cash at the counter']],
+                    'options' => ['card' => 'Credit cards', 'debit' => 'Debit cards', 'apple_pay' => 'Apple Pay', 'google_pay' => 'Google Pay']],
+                ['key' => 'money.cash_enabled', 'label' => 'Take cash at the counter', 'type' => T::Boolean, 'initialValue' => false,
+                    'help' => 'Off by default. Only the owner can turn it on (approving this rule). Staff then see "Record cash payment" on a booking.'],
             ],
             paper: 'Decided by the owner: customers pay the full rental total when they book (no part payments).');
 

@@ -27,7 +27,7 @@ class PaymentReceipt extends CustomerEmail
                 ['Amount paid', Money::format($p->captured_cents), null, 'green'],
                 ['Invoice', (string) $p->receipt_number],
                 ['Date', $p->paid_at?->copy()->setTimezone((string) config('app.timezone'))->format('D, M j, Y · g:i A') ?? '—'],
-                ['Card', $p->cardLabel() ?? 'Card'],
+                $p->isCash() ? ['Paid', 'In cash at the counter'] : ['Card', $p->cardLabel() ?? 'Card'],
                 ['For', $p->purpose->label().' · '.($r->vehicle?->title() ?? $r->vehicleClass->name).' · '.$r->pickup_at->format('M j').'–'.$r->return_at->format('M j, Y')],
                 ['Still to pay', Money::format($r->balance_cents)],
             ],

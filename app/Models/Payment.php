@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\PaymentMethod;
 use App\Enums\PaymentPurpose;
 use App\Enums\PaymentStatus;
 use Illuminate\Database\Eloquent\Collection;
@@ -44,6 +45,13 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property-read Customer|null $customer
  * @property-read Deposit|null $deposit
  * @property-read Collection<int, Refund> $refunds
+ * @property PaymentMethod $method
+ * @property int|null $received_by
+ * @property string|null $note
+ * @property Carbon|null $voided_at
+ * @property int|null $voided_by
+ * @property string|null $void_reason
+ * @property-read User|null $receiver
  */
 class Payment extends Model
 {
@@ -55,6 +63,8 @@ class Payment extends Model
     {
         return [
             'purpose' => PaymentPurpose::class,
+            'method' => PaymentMethod::class,
+            'voided_at' => 'datetime',
             'status' => PaymentStatus::class,
             'amount_cents' => 'integer',
             'captured_cents' => 'integer',
@@ -69,6 +79,17 @@ class Payment extends Model
     public function reservation(): BelongsTo
     {
         return $this->belongsTo(Reservation::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function receiver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'received_by');
+    }
+
+    public function isCash(): bool
+    {
+        return $this->method === PaymentMethod::Cash;
     }
 
     /** @return BelongsTo<Customer, $this> */
@@ -97,6 +118,10 @@ class Payment extends Model
 
     public function cardLabel(): ?string
     {
+        if ($this->isCash()) {
+            return 'Cash';
+        }
+
         return $this->card_last4 === null ? null : ucfirst($this->card_brand ?? 'Card').' •••• '.$this->card_last4;
     }
 

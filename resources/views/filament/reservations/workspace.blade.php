@@ -44,7 +44,7 @@
                 @switch($next['action'])
                     @case('assign') {{ $this->assignAction }} @break
                     @case('driver') {{ $this->driverAction }} @break
-                    @case('pay-link') {{ $this->payLinkAction }} {{ $this->payHereAction }} {{ $this->overridePickupAction }} @break
+                    @case('pay-link') {{ $this->payLinkAction }} {{ $this->payHereAction }} {{ $this->recordCashAction }} {{ $this->overridePickupAction }} @break
                     @case('sign') {{ $this->signAction }} {{ $this->sendSignLinkAction }} @break
                     @case('check-out') {{ $this->checkOutAction }} @break
                     @case('check-in') {{ $this->checkInAction }} @break

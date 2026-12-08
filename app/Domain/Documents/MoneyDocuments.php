@@ -112,7 +112,7 @@ final class MoneyDocuments
     private function confirmation(Reservation $r): array
     {
         $r->loadMissing(['customer', 'vehicleClass', 'vehicle', 'lines', 'drivers', 'pickupPlace', 'returnPlace', 'payments', 'addons.addon']);
-        $paid = $r->payments->filter(fn (Payment $p) => $p->purpose !== PaymentPurpose::DepositHold && $p->paid_at !== null);
+        $paid = $r->payments->filter(fn (Payment $p) => $p->purpose !== PaymentPurpose::DepositHold && $p->paid_at !== null && $p->voided_at === null);
         $b = $this->business();
         $fully = $r->balance_cents <= 0 && $r->paid_cents > 0;
 
@@ -173,7 +173,10 @@ final class MoneyDocuments
                 ['Amount paid', Money::format($p->captured_cents), 'green'],
                 ['Balance due', Money::format($r->balance_cents), 'strong'],
             ]),
-            $this->kv('Payment', [
+            $this->kv('Payment', $p->isCash() ? [
+                ['Method', 'Paid in cash'], ['Paid on', $this->when($p->paid_at)], ['Received by', $p->receiver->name ?? 'Counter staff'],
+                ...($p->note ? [['Note', $p->note]] : []), ['Receipt sent to', (string) $c?->email ?: 'Handed to the renter'],
+            ] : [
                 ['Method', $p->cardLabel() ?? 'Card'], ['Paid on', $this->when($p->paid_at)], ['Processed by', 'Stripe'],
                 ['Payment reference', $this->mask($p->stripe_payment_intent_id)], ['Receipt sent to', (string) $c?->email],
             ], 3, stamp: 'PAID'),

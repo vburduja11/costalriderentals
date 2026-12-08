@@ -4,6 +4,8 @@ namespace App\Filament\Resources\Payments;
 
 use App\Domain\Deposits\Actions\SettleDeposit;
 use App\Domain\Deposits\DepositRules;
+use App\Domain\Payments\Actions\EditCashPayment;
+use App\Domain\Payments\Actions\VoidCashPayment;
 use App\Domain\Payments\PaymentRow;
 use App\Domain\Refunds\Actions\RequestRefund;
 use App\Domain\Refunds\Actions\SendRefund;
@@ -13,6 +15,7 @@ use App\Enums\PaymentStatus;
 use App\Enums\RefundReason;
 use App\Enums\RefundStatus;
 use App\Enums\StaffPermission;
+use App\Enums\StaffRole;
 use App\Filament\Forms\MoneyInput;
 use App\Filament\Resources\Payments\Pages\ListPayments;
 use App\Models\Payment;
@@ -22,6 +25,7 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -98,7 +102,54 @@ class PaymentResource extends Resource
                 self::sendRefundAction(),
                 self::depositAction(),
                 self::refundAction(),
+                self::editCashAction(),
+                self::voidCashAction(),
             ]);
+    }
+
+    private static function isOwner(): bool
+    {
+        return self::user()->hasRole(StaffRole::Owner->value);
+    }
+
+    /** Owner only: correct a cash payment's amount or note. */
+    public static function editCashAction(): Action
+    {
+        return Action::make('editCash')->label('Edit cash')->icon(Heroicon::OutlinedPencilSquare)->link()
+            ->visible(fn (Payment $record) => self::isOwner() && $record->isCash() && $record->voided_at === null)
+            ->modalHeading(fn (Payment $record) => 'Edit cash payment '.$record->receipt_number)
+            ->fillForm(fn (Payment $record) => ['amount' => number_format($record->captured_cents / 100, 2, '.', ''), 'note' => $record->note])
+            ->schema([
+                MoneyInput::make('amount')->label('Amount received')->required(),
+                TextInput::make('note')->label('Note')->maxLength(500),
+            ])
+            ->action(function (Payment $record, array $data, Action $action) {
+                try {
+                    app(EditCashPayment::class)->run($record, self::user(), (int) $data['amount'], $data['note'] ?? null);
+                } catch (ValidationException $e) {
+                    self::fail($e, $action);
+                }
+                Notification::make()->success()->title('Cash payment updated · receipt reissued')->send();
+            });
+    }
+
+    /** Owner only: void a cash payment entered by mistake, with a reason. */
+    public static function voidCashAction(): Action
+    {
+        return Action::make('voidCash')->label('Void cash')->icon(Heroicon::OutlinedXCircle)->link()->color('danger')
+            ->visible(fn (Payment $record) => self::isOwner() && $record->isCash() && $record->voided_at === null)
+            ->modalHeading(fn (Payment $record) => 'Void cash payment of '.Money::format($record->captured_cents).'?')
+            ->modalDescription('The amount goes back on the booking balance. Your name, the time and the reason are logged.')
+            ->schema([Textarea::make('reason')->label('Reason')->required()->minLength(3)->maxLength(500)->rows(2)])
+            ->modalSubmitActionLabel('Void payment')
+            ->action(function (Payment $record, array $data, Action $action) {
+                try {
+                    app(VoidCashPayment::class)->run($record, self::user(), (string) $data['reason']);
+                } catch (ValidationException $e) {
+                    self::fail($e, $action);
+                }
+                Notification::make()->success()->title('Cash payment voided')->send();
+            });
     }
 
     public static function sendRefundAction(): Action
