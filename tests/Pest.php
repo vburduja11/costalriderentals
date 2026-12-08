@@ -138,13 +138,12 @@ function fakeGateway(): FakePaymentGateway
 
 /**
  * The siteFleet minivan trip after step 4: renter entered, requirements
- * acknowledged, a 6% sample tax so the total can be charged, and both
- * payment plans offered (part = 25%). Minivan 3 days $387 + tax $23.22 = $410.22.
+ * acknowledged and a 6% sample tax so the total can be charged (paid in full).
+ * Minivan 3 days $387 + tax $23.22 = $410.22.
  */
 function readyToPay(array $fleet): ReservationHold
 {
     TaxRate::create(['name' => 'Sample sales tax', 'rate_bps' => 600, 'applies_to' => null, 'is_active' => true]);
-    setPolicy(['money.booking_payment_plans' => ['full', 'part'], 'money.booking_part_percent' => 25]);
     $fleet['minivan']->update(['deposit_cents' => 25000]);
 
     return ownedHold($fleet['minivan'], [

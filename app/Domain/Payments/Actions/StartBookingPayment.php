@@ -37,10 +37,6 @@ final class StartBookingPayment
 
     public function run(ReservationHold $hold, PaymentPlan $plan, bool $smsOptIn = false): PaymentSession
     {
-        if (! $this->plans->isOffered($plan)) {
-            throw new LogicException('That payment option is not offered.');
-        }
-
         $reservation = $this->reservationFor($hold, $plan, $smsOptIn);
         $customer = $reservation->customer;
         if ($customer === null) {

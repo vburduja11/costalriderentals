@@ -23,8 +23,8 @@
     .charges .total td { font-weight: bold; font-size: 9pt; border-bottom: .8pt solid #0b1b33; }
     .header { border-bottom: 1.2pt solid #00798a; padding-bottom: 5pt; margin-bottom: 4pt; }
     .doc-no { font-size: 8pt; font-weight: bold; color: #00798a; text-align: right; }
-    .term { border: .5pt solid #d7e1ea; border-radius: 3pt; padding: 7pt 8pt; margin-bottom: 8pt; page-break-inside: avoid; }
-    .term-body { font-size: 9pt; line-height: 1.5; }
+    .term { border: .5pt solid #d7e1ea; border-radius: 3pt; padding: 4pt 6pt; margin-bottom: 4pt; page-break-inside: avoid; }
+    .term-body { font-size: 7.4pt; line-height: 1.32; text-align: justify; }
     .initial-box { width: 84pt; border: .8pt dashed #e8b96a; border-radius: 3pt; padding: 3pt 5pt; text-align: center; color: #8a5300; }
     .initial-box .v { font-size: 11pt; font-weight: bold; color: #0b1b33; }
     .sig-box { height: 62pt; border-bottom: .8pt solid #0b1b33; }

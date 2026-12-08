@@ -66,8 +66,8 @@ it('books on desktop up to the payment step', function () {
         ->check('@acknowledge')
         ->click('@continue')
         ->assertSee('Secure payment')
-        ->assertSee('How would you like to pay?')
-        ->assertSee('Pay in full now');
+        ->assertSee('Pay in full today')
+        ->assertDontSee('reservation deposit');
 });
 
 // The card payment itself (Stripe iframe, 4242 test card, confirmation) is checked by

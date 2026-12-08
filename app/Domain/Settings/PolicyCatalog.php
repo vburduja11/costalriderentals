@@ -200,11 +200,8 @@ final class PolicyCatalog
             [
                 ['key' => 'money.payment_options', 'label' => 'Accept', 'type' => T::MultiChoice,
                     'options' => ['card' => 'Credit cards', 'debit' => 'Debit cards', 'apple_pay' => 'Apple Pay', 'google_pay' => 'Google Pay', 'cash' => 'Cash at the counter']],
-                ['key' => 'money.booking_payment_plans', 'label' => 'When booking online, customers may', 'type' => T::MultiChoice,
-                    'options' => ['full' => 'Pay the full rental total', 'part' => 'Pay part now, the rest before pickup']],
-                ['key' => 'money.booking_part_percent', 'label' => 'Part paid when booking (percent of the total)', 'type' => T::Percent,
-                    'requiredWhen' => ['money.booking_payment_plans' => 'part']],
-            ]);
+            ],
+            paper: 'Decided by the owner: customers pay the full rental total when they book (no part payments).');
 
         $add(13, G::Money, 'Taxes and surcharges', 'Florida tax and fees',
             'Which taxes and surcharges apply?', 'every price, invoice and receipt',

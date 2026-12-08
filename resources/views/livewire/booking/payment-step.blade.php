@@ -1,5 +1,4 @@
 @php
-    use App\Enums\PaymentPlan;
     $class = $hold->vehicleClass;
     $due = $amounts[$plan] ?? $total;
     $depositText = $deposit === null ? 'to be confirmed' : $money($deposit);
@@ -63,36 +62,18 @@
                     <p class="t-h4">Online payment isn’t available for this trip yet</p>
                     <p class="mt-1 t-small text-navy-900">
                         @if (! $chargeable) Some prices are still being confirmed ({{ implode(' ', $this->quote->missing()) }}).
-                        @elseif ($plans === []) Coastal Ride hasn’t set up online payment options yet.
                         @else Our payment provider isn’t connected yet. @endif
                         To book now, call or text <a class="font-semibold text-teal-700" href="tel:{{ config('site.phone_e164') }}">{{ config('site.phone') }}</a>.
                     </p>
                 </div>
             @else
-            {{-- How would you like to pay? --}}
-            <section class="mt-6 rounded-[20px] border border-ink-200 bg-white p-5 sm:p-6" aria-labelledby="plan-title">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 id="plan-title" class="t-h3">How would you like to pay?</h2>
-                    <x-site.policy-label :status="$plansStatus" />
-                </div>
-                <p class="mt-1 t-small text-ink-500">Only the options Coastal Ride offers online are shown.</p>
-                <div class="mt-4 space-y-3" role="radiogroup" aria-labelledby="plan-title">
-                    @foreach ($plans as $p)
-                        @php
-                            [$title, $text] = $p === PaymentPlan::Full
-                                ? ['Pay in full now', 'Pay the full rental total today. Nothing more is due at pickup except the deposit.']
-                                : ['Pay a reservation deposit', 'Pay '.$money($amounts['part']).' now ('.$partPercent.'%) to confirm. The balance of '.$money($total - $amounts['part']).' is due before pickup.'];
-                        @endphp
-                        <label @class(['flex cursor-pointer items-center gap-4 rounded-2xl border p-4 transition', 'border-teal-600 bg-aqua-100/60 ring-1 ring-teal-600' => $plan === $p->value, 'border-ink-200 hover:border-teal-600' => $plan !== $p->value])>
-                            <span @class(['grid size-11 shrink-0 place-items-center rounded-xl', 'bg-teal-600 text-white' => $plan === $p->value, 'bg-aqua-100 text-teal-600' => $plan !== $p->value])>
-                                <x-site.icon :name="$p === PaymentPlan::Full ? 'card' : 'dollar'" class="size-5" />
-                            </span>
-                            <span class="flex-1"><span class="block t-h4">{{ $title }}</span><span class="block t-small text-ink-500">{{ $text }}</span></span>
-                            <input type="radio" wire:model.live="plan" value="{{ $p->value }}" class="size-5 accent-teal-600" data-test="plan-{{ $p->value }}">
-                        </label>
-                    @endforeach
-                </div>
-                @error('plan')<p class="mt-2 field-error">{{ $message }}</p>@enderror
+            {{-- Owner decision: full payment only. --}}
+            <section class="mt-6 flex items-center gap-4 rounded-[20px] border border-teal-600 bg-aqua-100/60 p-4 sm:p-6" aria-labelledby="plan-title" data-test="plan-full">
+                <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-teal-600 text-white"><x-site.icon name="card" class="size-5" /></span>
+                <span class="flex-1">
+                    <span id="plan-title" class="block t-h4">Pay in full today</span>
+                    <span class="block t-small text-ink-500">You pay the full rental total of {{ $money($total) }} now. Nothing more is due at pickup except the security deposit.</span>
+                </span>
             </section>
 
             {{-- Security deposit (placed in phase 9; shown here so the customer knows before paying) --}}

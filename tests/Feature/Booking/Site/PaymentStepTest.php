@@ -30,16 +30,14 @@ it('goes from the review step to payment', function () {
         ->assertRedirect(route('book.payment', $this->hold));
 });
 
-it('shows the plans, the deposit and the amount due', function () {
+it('takes the full total only, and shows the deposit', function () {
     Livewire::test(PaymentStep::class, ['hold' => $this->hold])
         ->assertSee('Secure payment')
-        ->assertSee('Pay in full now')
-        ->assertSee('Pay a reservation deposit')
-        ->assertSee('Pay $102.56 now (25%) to confirm. The balance of $307.66 is due before pickup.')
+        ->assertSee('Pay in full today')
+        ->assertSee('You pay the full rental total of $410.22 now.')
+        ->assertDontSee('reservation deposit')
         ->assertSee('$250.00')
-        ->assertSee('Pay $410.22 securely')
-        ->set('plan', 'part')
-        ->assertSee('Pay $102.56 securely');
+        ->assertSee('Pay $410.22 securely');
 });
 
 it('says so when the trip cannot be paid online yet', function () {

@@ -1,5 +1,22 @@
 # Coastal Ride Rentals — build progress
 
+## Update (Dec 8, 2026): full payment, the owner's legal terms, demo approval
+
+- **Full payment only (owner decision).** The "pay part now" option is gone. Customers pay the full rental total when they book; the security deposit stays separate. Rule 12 records the decision; the part-payment settings, FAQ answer and tests were removed.
+- **Agreement terms version 2026.2.** These use the wording of the owner's own paper rental agreement (page 2, Rev. Sept 24, 2013), plus page 1's Florida note, law-enforcement notice, warnings and the 30-day limit.
+  - The Maryland note is left out (Florida only).
+  - The signing screen shows a short summary of each term with "Read the full term". The PDF prints the full wording (now 5 pages).
+  - No customer details from the photographed form were copied anywhere.
+- **Demo approval.** `php artisan demo:approve-all` approves all 27 rules and the agreement terms as the owner, using the sample answers from the demo seeder (several come from the paper form: $2/day surcharge, 7% sales tax, minimum age 21, 30-day maximum).
+  - The demo seeder runs it automatically when an owner login exists.
+  - It never runs in production; on the live site the owner approves each rule in Settings.
+  - The local dev database is approved now.
+- **Questions for the owner before going live:**
+  1. Is "Destiny Car Sales, Inc." the legal entity to name on the agreement?
+  2. Is the printed agreement a purchased form, and may its wording be reused? Have a Florida lawyer review version 2026.2.
+  3. Phone and walk-in bookings are still confirmed without payment. Should staff take full payment for those too?
+  4. Confirm the real demo values: deposits, extras prices, delivery prices, the under-25 fee, mileage and late fees.
+
 ## ☀️ Morning summary (Dec 8, 2026)
 
 **What got built overnight:** all 14 phases of the Notion build plan (0–13), one local commit each (`git log --oneline`), not pushed or deployed.

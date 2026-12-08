@@ -15,7 +15,7 @@
     $fmt = fn ($at) => $at ? $at->tz($tz)->format('M j, Y g:i A T') : null;
     $verified = fn (bool $ok) => $ok ? '<span class="ok">✓ Verified</span>' : '';
     $cell = fn (string $label, $value, string $extra = '') => '<span class="lbl">'.e($label).' '.$extra.'</span>'.e(($value === null || $value === '') ? '—' : $value);
-    $termsByPage = [array_slice($terms['terms'], 0, 4), array_slice($terms['terms'], 4)];
+    $termsByPage = [$terms['terms']]; // one flowing section, like page 2 of the paper form
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -164,7 +164,7 @@
 @foreach ($termsByPage as $i => $pageTerms)
     <div class="header">
         <table><tr>
-            <td><h1>Terms and conditions</h1><p class="muted">Page {{ $i + 2 }} of the agreement · the renter initials each section.</p></td>
+            <td><h1>Terms and conditions</h1><p class="muted">Rentor hereby rents to the Rentee identified on page 1 the vehicle described, subject to all the terms and provisions of this Agreement. The renter initials each section.</p></td>
             <td class="doc-no" style="width: 150pt">No. {{ $data['number'] }}</td>
         </tr></table>
     </div>
@@ -177,7 +177,7 @@
                     <div class="term-body">{{ $term['body'] }}</div>
                     @if ($term['pending'])<p style="margin-top: 3pt"><span class="tag">Policy pending: exact wording</span></p>@endif
                 </td>
-                <td style="width: 96pt">
+                <td style="width: 70pt">
                     <div class="initial-box">
                         <span class="lbl lbl-block">Initials</span>
                         <span class="v">{{ $mark ? $initialsText : ' ' }}</span>
@@ -188,7 +188,7 @@
         </div>
     @endforeach
     @if ($i === 0 && ! $agreement->template->isApproved())
-        <p><span class="tag">Needs client approval</span> <span class="muted">These terms are plain-language summaries waiting for the owner’s legal review.</span></p>
+        <p><span class="tag">Needs client approval</span> <span class="muted">The owner has not approved this version of the terms yet.</span></p>
     @endif
     <div class="page-break"></div>
 @endforeach

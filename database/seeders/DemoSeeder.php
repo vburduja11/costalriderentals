@@ -56,6 +56,7 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Intervention\Image\ImageManager;
@@ -85,6 +86,11 @@ class DemoSeeder extends Seeder
         $this->sampleInspections();
         $this->samplePayments();
         $this->sampleToday();
+
+        // For the demo the owner treats every rule as approved (php artisan demo:approve-all).
+        if (User::role(StaffRole::Owner->value)->exists()) {
+            Artisan::call('demo:approve-all');
+        }
     }
 
     /**
@@ -404,14 +410,13 @@ class DemoSeeder extends Seeder
             'drivers.rejected_driver_refund' => 'full',
             'money.deposit_timing' => 'at_pickup', 'money.long_rental_deposit' => 'renew_hold', 'money.deposit_release_hours' => 48,
             'money.payment_options' => ['card', 'debit', 'apple_pay', 'google_pay'],
-            'money.booking_payment_plans' => ['full', 'part'], 'money.booking_part_percent' => 25,
             'money.insurance_requirement' => 'Renters need personal auto insurance that covers rental cars, or must buy coverage at the counter.',
             'trip.miles_per_day' => 200, 'trip.overage_fee_per_mile' => 25,
             'trip.fuel_rule' => 'return_same_level', 'trip.refuel_fee_per_eighth' => 1500,
             'trip.late_grace_minutes' => 30, 'trip.late_fee' => 1500, 'trip.late_fee_per' => 'hour',
             'trip.damage_cleaning_wording' => 'Damage beyond normal wear and excessive sand or smoke cleaning are charged with photos and a receipt.',
             'trip.cleaning_fee' => 7500,
-            'trip.prohibited_uses' => 'No smoking, no off-road or beach driving, no towing, no ride-share or delivery work, no driving outside Florida.',
+            'trip.prohibited_uses' => 'As in the rental agreement (term 2): no paid rides, racing, leaving the U.S. without permission, unlisted drivers, breaking the law, drunk or drugged driving, pushing or towing, keys left in the car, driving with warning lights on, hazardous cargo, overloading, low clearance or off-road driving, or unsecured cargo. No subrenting.',
             'trip.after_hours_returns' => false,
             'trip.min_rental_days' => 1, 'trip.max_rental_days' => 30, 'trip.turnaround_buffer_minutes' => 60,
             'booking.free_cancellation_hours' => 48, 'booking.late_cancellation_refund_percent' => 50,

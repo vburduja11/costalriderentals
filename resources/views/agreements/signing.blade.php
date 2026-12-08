@@ -66,7 +66,10 @@
                     <article @class(['crr-sign__term', 'is-on' => $on])>
                         <div>
                             <h2 class="crr-sign__term-title">{{ $term['number'] }}. {{ $term['title'] }}</h2>
-                            <p class="crr-sign__term-body">{{ $term['body'] }}</p>
+                            <p class="crr-sign__term-body">{{ $term['summary'] }}</p>
+                            @if ($term['body'] !== $term['summary'])
+                                <details class="crr-sign__term-full"><summary>Read the full term</summary><p>{{ $term['body'] }}</p></details>
+                            @endif
                             @if ($term['pending'])
                                 <p class="crr-sign__term-note">Exact wording: @if ($online)<x-site.policy-label :status="$pendingStatus" label="Being finalized" />@else<x-policy-label :status="$pendingStatus" />@endif</p>
                             @endif

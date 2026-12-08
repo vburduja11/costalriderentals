@@ -18,6 +18,7 @@ use App\Enums\StaffRole;
 use App\Mail\AgreementReadyToSign;
 use App\Models\Agreement;
 use App\Models\AgreementInitial;
+use App\Models\AgreementTemplate;
 use App\Models\Document;
 use App\Models\Signature;
 use App\Models\User;
@@ -39,7 +40,7 @@ beforeEach(function () {
     $this->manager = User::factory()->withRole(StaffRole::Manager)->withAppMfa()->create(['name' => 'Maria M.']);
 });
 
-it('installs version 1 of the terms: 10 sections from Figma, terms 1–4 pending, waiting for the owner', function () {
+it('installs the terms from the owner\'s paper agreement: 10 sections with summaries and full wording, waiting for approval', function () {
     $template = DefaultTerms::ensureActive();
 
     expect($template->terms())->toHaveCount(10)
@@ -47,7 +48,10 @@ it('installs version 1 of the terms: 10 sections from Figma, terms 1–4 pending
             'Drivers', 'Prohibited use', 'Return of vehicle', 'Amounts due', 'Vehicle insurance',
             'Indemnity', 'No agency', 'Repairs', 'Accidents', 'Credit charges',
         ])
-        ->and(array_column($template->terms(), 'pending'))->toBe([true, true, true, true, false, false, false, false, false, false])
+        ->and(array_unique(array_column($template->terms(), 'pending')))->toBe([false])
+        ->and($template->version)->toBe('2026.2')
+        ->and($template->terms()[0]['body'])->toContain('qualified licensed drivers at least 21 years of age')
+        ->and(strlen($template->terms()[1]['summary']))->toBeLessThan(strlen($template->terms()[1]['body']))
         ->and($template->acknowledgements())->toHaveCount(4)
         ->and($template->isApproved())->toBeFalse();
 });
@@ -151,7 +155,7 @@ it('builds the signed 4-page PDF and keeps it with its hash', function () {
         ->and($document->number)->toBe($agreement->number)
         ->and($document->sha256)->toBe(hash('sha256', $bytes))
         ->and($bytes)->toStartWith('%PDF')
-        ->and(preg_match_all('#/Type\s*/Page\b#', $bytes))->toBe(4);
+        ->and(preg_match_all('#/Type\s*/Page\b#', $bytes))->toBe(5); // details, 3 pages of the owner's full terms, sign-off
 });
 
 it('refuses a live PDF while values still need the owner, but prints a draft on staging', function () {
@@ -229,4 +233,15 @@ it('never returns a voided agreement as the current one', function () {
 
     expect($this->reservation->currentAgreement())->toBeNull()
         ->and(Agreement::count())->toBe(1);
+});
+
+it('replaces an older unapproved default version, but never an approved template', function () {
+    $old = AgreementTemplate::create(['version' => '2026.1', 'title' => 'Rental agreement', 'body' => DefaultTerms::body(), 'is_active' => true]);
+
+    expect(DefaultTerms::ensureActive()->version)->toBe('2026.2')
+        ->and($old->refresh()->is_active)->toBeFalse();
+
+    AgreementTemplate::query()->update(['is_active' => false]);
+    $old->update(['is_active' => true, 'approved_at' => now()]);
+    expect(DefaultTerms::ensureActive()->id)->toBe($old->id);
 });

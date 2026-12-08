@@ -174,19 +174,16 @@ class PaymentStep extends Component
     {
         $policy = app(Policy::class);
         $class = $this->hold->vehicleClass;
-        $plans = app(PaymentPlans::class);
 
         return view('livewire.booking.payment-step', [
             'publishableKey' => app(PaymentGateway::class)->publishableKey(),
             'plans' => $this->plans,
             'chargeable' => $this->reservation !== null || $this->quote->isChargeable(),
             'amounts' => collect($this->plans)->mapWithKeys(fn (PaymentPlan $p) => [$p->value => $this->dueNow($p)])->all(),
-            'partPercent' => $plans->partPercent(),
             'total' => $this->reservation->total_cents ?? $this->quote->totalCents(),
             'deposit' => $class->deposit_cents,
             'depositTiming' => $policy->value('money.deposit_timing'),
             'depositStatus' => $policy->ruleStatus(9),
-            'plansStatus' => $policy->ruleStatus(12),
             'heldUntil' => $this->reservation->payment_expires_at ?? $this->hold->expires_at,
             'money' => fn (int $c) => Money::format($c),
         ])->layout('components.site.layout', ['step' => 5, 'title' => 'Secure payment']);

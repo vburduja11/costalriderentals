@@ -96,8 +96,8 @@ it('shows the agreement detail, the simple contract and every field', function (
         ->assertSee('Rentor: Destiny Car Sales, Inc.')
         ->assertSee('Renter (Rentee)')
         ->assertSee('Terms the renter agrees to (paper page 2)')
-        ->assertSee('Attention law enforcement')
-        ->assertSee('Exact wording');
+        ->assertSee('ATTENTION LAW ENFORCEMENT')
+        ->assertDontSee('Exact wording');
 });
 
 it('signs on the iPad, step by step', function () {

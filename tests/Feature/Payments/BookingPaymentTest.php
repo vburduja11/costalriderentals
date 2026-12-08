@@ -50,31 +50,18 @@ it('turns the hold into a booking waiting for payment and opens a PaymentIntent 
         ->toMatchArray(['reservation' => $reservation->number, 'purpose' => 'booking']);
 });
 
-it('charges the part set by policy when the customer pays part now', function () {
-    $session = app(StartBookingPayment::class)->run($this->hold, PaymentPlan::Part);
-
-    expect($session->payment->amount_cents)->toBe(10256); // 25% of $410.22, rounded half up
-});
-
-it('reuses the same booking and PaymentIntent on a retry, and follows a change of plan', function () {
+it('reuses the same booking and PaymentIntent on a retry, always for the full total', function () {
     $action = app(StartBookingPayment::class);
     $first = $action->run($this->hold, PaymentPlan::Full);
     $again = $action->run($this->hold->refresh(), PaymentPlan::Full);
-    $part = $action->run($this->hold->refresh(), PaymentPlan::Part);
 
     expect(Reservation::count())->toBe(1)->and(Payment::count())->toBe(1)
         ->and($again->payment->id)->toBe($first->payment->id)
-        ->and($part->payment->refresh()->amount_cents)->toBe(10256)
-        ->and($this->gateway->intents[$first->payment->stripe_payment_intent_id]->amountCents)->toBe(10256)
+        ->and($this->gateway->intents[$first->payment->stripe_payment_intent_id]->amountCents)->toBe(41022)
         ->and($this->gateway->customersCreated)->toBe(1);
 });
 
-it('refuses plans the owner has not offered and trips that cannot be priced yet', function () {
-    setPolicy(['money.booking_payment_plans' => ['full']]);
-    expect(fn () => app(StartBookingPayment::class)->run($this->hold, PaymentPlan::Part))
-        ->toThrow(LogicException::class, 'not offered');
-
-    setPolicy(['money.booking_payment_plans' => ['full', 'part']]);
+it('refuses trips that cannot be priced yet', function () {
     TaxRate::query()->delete();
     expect(fn () => app(StartBookingPayment::class)->run($this->hold, PaymentPlan::Full))
         ->toThrow(LogicException::class, 'Taxes and fees are not set yet.');
@@ -107,16 +94,6 @@ it('confirms a paid test booking from the Stripe webhook, once', function () {
     expect($reservation->agreements()->sole())->status->toBe(AgreementStatus::ReadyToSign)->created_by->toBeNull();
     Mail::assertQueued(BookingConfirmed::class, 1);
     Mail::assertQueued(BookingConfirmed::class, fn (BookingConfirmed $m) => $m->hasTo('jordan@example.com'));
-});
-
-it('leaves a part-paid booking confirmed with the balance still due', function () {
-    $session = app(StartBookingPayment::class)->run($this->hold, PaymentPlan::Part);
-    $this->gateway->pay($session->payment->stripe_payment_intent_id);
-
-    stripeWebhook('payment_intent.succeeded', ['id' => $session->payment->stripe_payment_intent_id])->assertOk();
-
-    expect(Reservation::sole())->status->toBe(ReservationStatus::Confirmed)
-        ->paid_cents->toBe(10256)->balance_cents->toBe(30766);
 });
 
 it('records a declined card without confirming anything', function () {

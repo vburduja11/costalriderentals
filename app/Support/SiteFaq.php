@@ -3,10 +3,8 @@
 namespace App\Support;
 
 use App\Domain\Booking\RentalRequirements;
-use App\Domain\Payments\PaymentPlans;
 use App\Domain\Settings\Policy;
 use App\Domain\Settings\SettingStatus;
-use App\Enums\PaymentPlan;
 
 /**
  * Questions and answers for the public FAQ. Policy answers come from Business rules, so they change
@@ -19,7 +17,6 @@ final class SiteFaq
     public function __construct(
         private readonly RentalRequirements $requirements,
         private readonly Policy $policy,
-        private readonly PaymentPlans $plans,
     ) {}
 
     /** @return array<string, array{title: string, icon: string, items: list<FaqItem>}> */
@@ -80,12 +77,7 @@ final class SiteFaq
     /** @return FaqItem */
     private function paymentPlans(): array
     {
-        $percent = $this->plans->partPercent();
-        $answer = $this->plans->isOffered(PaymentPlan::Part) && $percent
-            ? "Yes. You can pay in full, or pay {$percent}% now to confirm and the rest before pickup. The security deposit is separate."
-            : 'You pay the rental total when you book. The security deposit is separate.';
-
-        return ['question' => 'Can I pay part now and the rest later?', 'answer' => $answer, 'status' => $this->policy->ruleStatus(12)];
+        return ['question' => 'Do I pay in full when I book?', 'answer' => 'Yes. You pay the full rental total when you book, so nothing is due at pickup except the security deposit (if one applies).', 'status' => null];
     }
 
     /** @return FaqItem */

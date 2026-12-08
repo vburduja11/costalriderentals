@@ -188,7 +188,7 @@ final class CreateReservationFromHold
     /** @return array<string, array{value: mixed, status: string}> the rules this booking was made under */
     private function policySnapshot(): array
     {
-        $keys = ['drivers.min_age', 'money.deposit_timing', 'money.booking_payment_plans', 'money.booking_part_percent', 'trip.miles_per_day',
+        $keys = ['drivers.min_age', 'money.deposit_timing', 'trip.miles_per_day',
             'trip.fuel_policy', 'booking.free_cancellation_hours', 'booking.late_cancellation_refund_percent'];
         $snapshot = [];
         foreach ($keys as $key) {
