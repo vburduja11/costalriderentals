@@ -130,3 +130,19 @@ for (const path of ['/', '/cars', '/about']) {
     await expect(banner.getByRole('link', { name: /Call or Text/ })).toBeVisible();
   });
 }
+
+// The navy header band on About, FAQ, Contact and the legal pages introduces the page;
+// it should leave the content in view, not fill the first screen.
+for (const path of ['/about', '/contact', '/faq', '/rental-terms']) {
+  test(`page header band is compact on ${path}`, async ({ page }, info) => {
+    await page.goto(path);
+    const band = page.locator('main section').first();
+    const box = await band.boundingBox();
+    // FAQ keeps its search box in the band, Contact leaves room for the cards that overlap
+    // its foot, and the policy pages add a row of pills (version, last updated).
+    const extra = { '/faq': 80, '/contact': 64, '/rental-terms': 60 }[path] ?? 0;
+    const max = (info.project.name === 'mobile' ? 300 : 340) + extra;
+    expect(box!.height, `header height at ${info.project.name}`).toBeLessThanOrEqual(max);
+    await expect(band.getByRole('heading', { level: 1 })).toBeVisible();
+  });
+}

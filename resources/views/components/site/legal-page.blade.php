@@ -8,7 +8,7 @@
 <x-site.layout :title="$title" :description="$description ?? $intro">
     <x-site.page-hero :crumb="$crumb" :eyebrow="$eyebrow" :title="$title" :intro="$intro">
         @if ($meta !== [])
-            <ul class="mt-3 flex flex-wrap gap-2">
+            <ul class="mt-1 flex flex-wrap gap-2">
                 @foreach ($meta as $item)
                     <li class="pill bg-white/10 text-white ring-1 ring-white/15">{{ $item }}</li>
                 @endforeach
