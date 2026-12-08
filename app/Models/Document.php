@@ -6,6 +6,7 @@ use App\Enums\DocumentType;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 /**
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @property string $public_id
  * @property string $documentable_type
  * @property int $documentable_id
+ * @property int|null $reservation_id
  * @property DocumentType $type
  * @property string|null $number
  * @property int $version
@@ -24,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @property int $size_bytes
  * @property CarbonImmutable $generated_at
  * @property int|null $generated_by
+ * @property-read Reservation|null $reservation
  */
 class Document extends Model
 {
@@ -43,6 +46,12 @@ class Document extends Model
             'type' => DocumentType::class,
             'generated_at' => 'immutable_datetime',
         ];
+    }
+
+    /** @return BelongsTo<Reservation, $this> */
+    public function reservation(): BelongsTo
+    {
+        return $this->belongsTo(Reservation::class);
     }
 
     /** @return MorphTo<Model, $this> */
