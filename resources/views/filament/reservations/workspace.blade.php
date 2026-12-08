@@ -107,7 +107,7 @@
                     <div class="is-total"><dt>Total</dt><dd>{{ Money::format($r->total_cents) }}</dd></div>
                     <div><dt>Paid</dt><dd>{{ Money::format($r->paid_cents) }}</dd></div>
                     @if ($r->refunded_cents > 0)<div><dt>Refunded</dt><dd>−{{ Money::format($r->refunded_cents) }}</dd></div>@endif
-                    <div><dt>Security deposit</dt><dd>@if ($r->deposit_cents > 0){{ Money::format($r->deposit_cents) }}{{ $deposit ? ' · '.$deposit->status->label() : '' }}@else<x-policy-label :status="\App\Domain\Settings\SettingStatus::NeedsClientApproval" />@endif</dd></div>
+                    <div><dt>Security deposit</dt><dd>@if ($deposit){{ Money::format($deposit->amount_cents) }} · {{ $deposit->status->label() }}@elseif ($r->deposit_cents > 0){{ Money::format($r->deposit_cents) }}@else<x-policy-label :status="\App\Domain\Settings\SettingStatus::NeedsClientApproval" />@endif</dd></div>
                     <div><dt>Paid with</dt><dd>{{ $paidWith?->cardLabel() ?? '—' }}</dd></div>
                 </dl>
             </section>

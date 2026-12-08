@@ -173,3 +173,14 @@ it('shows the Stripe problem on the booking page instead of an error page', func
         ->assertNotified('Stripe could not open the card form: Stripe is having a moment. Try again in a minute.');
     expect(Payment::where('is_deposit_card', true)->count())->toBe(0);
 });
+
+it('shows the deposit actually held on the booking page, even when the booking was made before deposits were set', function () {
+    $this->reservation->update(['deposit_cents' => 0]); // booked before the client approved deposit amounts
+    $payment = app(StartDepositCard::class)->run($this->reservation, $this->clerk)->payment;
+    enterDepositCard($payment);
+
+    $this->actingAs($this->clerk);
+    $html = Livewire::test(ViewReservation::class, ['record' => $this->reservation->id])->html();
+    $row = str($html)->after('<dt>Security deposit</dt>')->before('</dd>')->stripTags()->squish()->toString();
+    expect($row)->toBe('$250.00 · On hold');
+});
