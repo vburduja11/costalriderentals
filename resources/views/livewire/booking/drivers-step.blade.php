@@ -64,6 +64,19 @@
                         @error('renter.license_expires')<p class="field-error">{{ $message }}</p>@else<p class="field-hint">Must be valid through your return date</p>@enderror
                     </div>
                 </div>
+                {{-- Required: the renter's own insurance is primary in Florida (agreement, Florida note). --}}
+                <h3 class="mt-6 t-label">Your car insurance</h3>
+                <p class="t-small text-ink-500">Your own auto insurance comes first in Florida. Copy it from your insurance card.</p>
+                <div class="mt-3 grid gap-4 sm:grid-cols-3">
+                    @foreach ([['insurance_company', 'Insurance provider', 'text', 'e.g. Geico'], ['insurance_policy', 'Policy number', 'text', ''], ['insurance_expires', 'Policy expiration date', 'date', '']] as [$key, $label, $type, $ph])
+                        @php $model = "renter.{$key}"; @endphp
+                        <div>
+                            <label for="{{ $model }}" class="field-label">{{ $label }}</label>
+                            <input id="{{ $model }}" wire:model.blur="{{ $model }}" type="{{ $type }}" @if ($ph) placeholder="{{ $ph }}" @endif autocomplete="off" @class(['field', 'border-danger-700!' => $errors->has($model)]) data-test="renter-{{ $key }}">
+                            @error($model)<p class="field-error">{{ $message }}</p>@enderror
+                        </div>
+                    @endforeach
+                </div>
             </section>
 
             {{-- License photos --}}

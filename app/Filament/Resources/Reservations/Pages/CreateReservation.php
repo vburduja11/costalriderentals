@@ -121,6 +121,9 @@ class CreateReservation extends Page
                 ]),
                 Select::make('license_region')->label('License issuing state')->required()->searchable()->options(UsStates::options())->in(UsStates::values())->default('Florida'),
                 DatePicker::make('license_expires')->label('License expires')->required()->after('today'),
+                TextInput::make('insurance_company')->label('Insurance provider')->placeholder('e.g. Geico')->required()->maxLength(80),
+                TextInput::make('insurance_policy')->label('Policy number')->required()->maxLength(40),
+                DatePicker::make('insurance_expires')->label('Policy expires')->required()->after('today'),
             ]),
             Section::make('Extra drivers')->icon(Heroicon::OutlinedUsers)->collapsible()->collapsed()->schema([
                 Repeater::make('drivers')->hiddenLabel()->live()->defaultItems(0)->addActionLabel('Add a driver')->columns(2)->maxItems(5)->schema([

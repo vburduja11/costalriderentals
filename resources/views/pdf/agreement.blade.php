@@ -132,8 +132,7 @@
 
     <h2>Renter’s own insurance</h2>
     <table class="grid">
-        <tr><td>{!! $cell('Company', $ins['company']) !!}</td><td>{!! $cell('Policy #', $ins['policy']) !!}</td></tr>
-        <tr><td>{!! $cell('Agent', $ins['agent']) !!}</td><td>{!! $cell('Phone', $ins['phone']) !!}</td></tr>
+        <tr><td>{!! $cell('Provider', $ins['company']) !!}</td><td>{!! $cell('Policy #', $ins['policy']) !!}</td><td>{!! $cell('Expires', $ins['expires'] ?? null) !!}</td></tr>
     </table>
     <div class="note">{{ $terms['florida_note'] }}</div>
 

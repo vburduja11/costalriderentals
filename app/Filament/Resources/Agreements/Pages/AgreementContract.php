@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Agreements\Pages;
 
+use App\Domain\Customers\RenterInsurance;
 use App\Domain\Settings\SettingStatus;
 use App\Enums\DriverApprovalStatus;
 use App\Enums\SignatureRole;
@@ -54,7 +55,7 @@ class AgreementContract extends AgreementPage
 
         return [
             ['key' => 'renter', 'title' => '1. Renter', 'icon' => 'heroicon-o-users', 'done' => $licenseOk, 'label' => null,
-                'line' => trim(($r->customer?->fullName() ?? '').' · '.($licenseOk ? 'license verified' : 'license waiting for approval').' · '.($r->customer?->insurance_company ? 'insurance on file' : 'insurance not given').' · '.($extra === 0 ? 'no extra drivers' : $extra.' extra '.str('driver')->plural($extra)))],
+                'line' => trim(($r->customer?->fullName() ?? '').' · '.($licenseOk ? 'license verified' : 'license waiting for approval').' · '.(RenterInsurance::complete($r->customer) ? 'insurance on file' : 'insurance missing').' · '.($extra === 0 ? 'no extra drivers' : $extra.' extra '.str('driver')->plural($extra)))],
             ['key' => 'trip', 'title' => '2. Car and trip', 'icon' => 'heroicon-o-truck', 'done' => $r->vehicle_id !== null, 'label' => null,
                 'line' => $car.' · '.$r->pickup_at->format('M j g:i A').' → '.$r->return_at->format('M j g:i A').' · miles and fuel at pickup'],
             ['key' => 'money', 'title' => '3. Money', 'icon' => 'heroicon-o-currency-dollar', 'done' => $r->balance_cents <= 0 && $r->paid_cents > 0, 'label' => null,

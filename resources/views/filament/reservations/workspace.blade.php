@@ -46,8 +46,8 @@
                     'assign' => [$this->assignAction],
                     'driver' => [$this->driverAction],
                     'pay-link' => [$this->payLinkAction, $this->payHereAction, $this->recordCashAction, $this->overridePickupAction],
-                    'sign' => [$this->signAction, $this->sendSignLinkAction],
-                    'check-out' => [$this->checkOutAction, $this->depositCardAction],
+                    'sign' => [$this->insuranceAction, $this->signAction, $this->sendSignLinkAction],
+                    'check-out' => [$this->insuranceAction, $this->checkOutAction, $this->depositCardAction],
                     'check-in' => [$this->checkInAction],
                     'deposit', 'refunds' => [$this->moneyAction],
                     default => [],
@@ -149,6 +149,18 @@
                 <a href="{{ \App\Filament\Resources\Customers\CustomerResource::getUrl('view', ['record' => $c]) }}"><x-filament::icon icon="heroicon-o-user" />Customer & licenses</a>
             @endif
         </nav>
+
+        @if ($r->customer && in_array($r->status, [\App\Enums\ReservationStatus::Confirmed, \App\Enums\ReservationStatus::CheckedOut], true))
+            @php $insuranceProblem = \App\Domain\Customers\RenterInsurance::problem($r); @endphp
+            <section @class(['crr-ws-card crr-ws-card--wide', 'crr-ws-override' => $insuranceProblem]) data-test="renter-insurance">
+                <header class="crr-ws-card__head"><span class="crr-ws-card__icon"><x-filament::icon icon="heroicon-o-shield-check" /></span><h3>Renter’s insurance</h3></header>
+                @if ($insuranceProblem)
+                    <p class="crr-ws-note">{{ $insuranceProblem }}</p>
+                @else
+                    <p class="crr-ws-note">{{ $r->customer->insurance_company }} · policy ••••{{ mb_substr((string) $r->customer->insurance_policy_number, -4) }} · expires {{ $r->customer->insurance_expires->format('M j, Y') }}</p>
+                @endif
+            </section>
+        @endif
 
         @if ($r->pickup_override_at)
             <section class="crr-ws-card crr-ws-card--wide crr-ws-override" data-test="pickup-override">

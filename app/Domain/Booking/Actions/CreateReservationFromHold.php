@@ -82,16 +82,25 @@ final class CreateReservationFromHold
             'zip' => $renter['zip'] ?? null,
         ], fn ($v) => is_string($v) && trim($v) !== '');
 
+        $insurance = array_filter([
+            'insurance_company' => $renter['insurance_company'] ?? null,
+            'insurance_policy_number' => $renter['insurance_policy'] ?? null,
+            'insurance_expires' => $renter['insurance_expires'] ?? null,
+        ], fn ($v) => is_string($v) && trim($v) !== '');
+        $insurance = count($insurance) === 3 ? $insurance : [];
+
         $customer = Customer::firstOrCreate(['email' => $email], [
             'first_name' => mb_substr(implode(' ', $name), 0, 80),
             'last_name' => mb_substr($last, 0, 80),
             'phone' => $renter['phone'] ?? null,
             ...$address,
+            ...$insurance,
         ]);
 
         // A returning renter: the home address they gave this time goes on the agreement.
-        if (! $customer->wasRecentlyCreated && $address !== []) {
-            $customer->update($address);
+        // Same for the insurance policy: the current one is what counts after an accident.
+        if (! $customer->wasRecentlyCreated && ($address !== [] || $insurance !== [])) {
+            $customer->update([...$address, ...$insurance]);
         }
 
         return $customer;

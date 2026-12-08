@@ -6,6 +6,7 @@ use App\Domain\Agreements\AgreementHash;
 use App\Domain\Agreements\AgreementSnapshot;
 use App\Domain\Agreements\SignatureCapture;
 use App\Domain\Agreements\SignatureVault;
+use App\Domain\Customers\RenterInsurance;
 use App\Domain\Settings\Policy;
 use App\Enums\AgreementStatus;
 use App\Enums\ReservationStatus;
@@ -67,6 +68,9 @@ final class SignAgreement
                 throw new LogicException('This booking is not active.');
             }
 
+            if (($insurance = RenterInsurance::problem($reservation)) !== null) {
+                throw new LogicException($insurance);
+            }
             $data = $this->snapshot->build($reservation, $locked->version);
             if ($staff !== null && $channel === SignatureChannel::IpadCounter) {
                 $data['signoff']['clerk'] = $staff->name;

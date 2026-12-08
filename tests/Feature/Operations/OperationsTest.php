@@ -49,7 +49,7 @@ function phoneBooking(array $overrides = []): array
         'pickup_location_id' => test()->fleet['office']->id,
         'addons' => [],
         'renter' => ['full_name' => 'Casey Sample', 'email' => 'casey@example.com', 'phone' => '(850) 555-0144', 'dob' => '1985-05-05',
-            'license_region' => 'Florida', 'license_expires' => '2031-01-01'],
+            'license_region' => 'Florida', 'license_expires' => '2031-01-01', 'insurance_company' => 'Sample Mutual', 'insurance_policy' => 'SM-123456-00', 'insurance_expires' => '2031-01-01'],
         'source' => 'phone',
     ], $overrides);
 }

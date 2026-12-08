@@ -68,10 +68,9 @@
             <section class="crr-card" id="insurance">
                 <header class="crr-card__head"><span class="crr-icon-tile crr-icon-tile--trip crr-icon-tile--sm"><x-filament::icon icon="heroicon-o-shield-check" /></span><h2 class="crr-card__title">Renter’s own insurance</h2></header>
                 <div class="crr-fields crr-fields--2">
-                    <x-agreement.field empty="Optional" label="Insurance company" :value="$ins['company']" />
-                    <x-agreement.field empty="Optional" label="Policy #" :value="$ins['policy']" locked />
-                    <x-agreement.field empty="Optional" label="Agent" :value="$ins['agent'] ?? 'Not given'" />
-                    <x-agreement.field empty="Optional" label="Insurance phone" :value="$ins['phone']" />
+                    <x-agreement.field empty="Required: add it on the booking" label="Insurance provider" :value="$ins['company']" />
+                    <x-agreement.field empty="Required" label="Policy #" :value="$ins['policy']" locked />
+                    <x-agreement.field empty="Required" label="Policy expires" :value="$ins['expires'] ?? null" />
                 </div>
                 <p class="crr-info-note"><x-filament::icon icon="heroicon-o-information-circle" />{{ $t['florida_note'] }} Printed on the agreement automatically.</p>
             </section>

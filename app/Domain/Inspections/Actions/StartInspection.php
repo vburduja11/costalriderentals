@@ -2,6 +2,7 @@
 
 namespace App\Domain\Inspections\Actions;
 
+use App\Domain\Customers\RenterInsurance;
 use App\Domain\Deposits\Actions\PlaceDepositHold;
 use App\Domain\Deposits\DepositRules;
 use App\Domain\Inspections\InspectionChecklist;
@@ -58,6 +59,9 @@ final class StartInspection
         }
         if ($type === InspectionType::Pickup && SavedCard::pendingDepositCard($reservation) !== null) {
             $fail('Finish the deposit card on the iPad first (or start it again from the booking).');
+        }
+        if ($type === InspectionType::Pickup && ($insurance = RenterInsurance::problem($reservation)) !== null) {
+            $fail($insurance);
         }
         if ($type === InspectionType::Pickup && $reservation->cardNamesToCheck()) {
             $fail(self::CARD_NAMES);

@@ -33,7 +33,7 @@ beforeEach(function () {
         'address_line1' => '12 Sample Lane', 'local_contact_name' => 'Casey Sample', 'local_contact_phone' => '(850) 555-0111',
         'employer' => 'Example Co.', 'employer_position' => 'Analyst', 'employer_address' => '1 Example Plaza', 'employer_phone' => '(850) 555-0122',
         'referred_by' => 'A friend', 'insurance_company' => 'Sample Mutual', 'insurance_policy_number' => 'POL-12346517',
-        'insurance_agent' => 'Pat Agent', 'insurance_phone' => '(800) 555-0110',
+        'insurance_expires' => '2031-03-31',
     ]);
     $reservation->drivers()->firstOrFail()->setLicenseNumber('s123-456-78-901-0'); // fictional
     $clerk = User::factory()->withRole(StaffRole::CounterStaff)->withAppMfa()->create(['name' => 'Sarah T.']);
@@ -57,7 +57,7 @@ it('prints paper item :dataset on the agreement', function (array $needles) {
     '3 renter name and home address' => [['First name', 'Jordan', 'Last name', 'Sample', 'Home address', '12 Sample Lane', 'City', 'ZIP', 'Home phone']],
     '4 license, DOB, verified' => [['Driver’s license #', 'License state', 'Expires', 'Date of birth', 'S123-456-78-901-0']],
     '5 local contact, employer, referral' => [['Casey Sample', 'Example Co.', 'Analyst', '1 Example Plaza', '(850) 555-0122', 'Referred by', 'A friend']],
-    '6 renter insurance' => [['Sample Mutual', 'POL-12346517', 'Pat Agent', '(800) 555-0110']],
+    '6 renter insurance (provider, policy, expiration)' => [['Sample Mutual', 'POL-12346517', '03/31/2031']],
     '7 additional drivers or NONE' => [['Additional drivers', 'NONE', 'Fee for each extra driver']],
     '8 vehicle' => [[fn ($t) => $t->vehicle->unit_number, fn ($t) => $t->vehicle->vin, fn ($t) => $t->vehicle->plate, 'Year / make', 'Model / color', '1,350 lbs']],
     '9 date and time out, date due' => [['Date and time out', 'Date due (contract expires)']],

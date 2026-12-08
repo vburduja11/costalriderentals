@@ -83,6 +83,7 @@ class DemoSeeder extends Seeder
         $this->samplePolicies();
         $this->sampleCustomers();
         $this->sampleIdDetails();
+        $this->sampleInsurance();
         $this->sampleAgreements();
         $this->sampleInspections();
         $this->samplePayments();
@@ -568,5 +569,16 @@ class DemoSeeder extends Seeder
                 }
             }
         }
+    }
+
+    /** Fictional insurance for the sample renters (example.com only): required before signing and pickup. */
+    private function sampleInsurance(): void
+    {
+        Customer::where('email', 'like', '%@example.com')->whereNull('insurance_company')->get()
+            ->each(fn (Customer $c) => $c->update([
+                'insurance_company' => 'Sample Mutual',
+                'insurance_policy_number' => 'SM-'.str_pad((string) (100000 + $c->id), 6, '0', STR_PAD_LEFT).'-00',
+                'insurance_expires' => now()->addYear()->toDateString(),
+            ]));
     }
 }

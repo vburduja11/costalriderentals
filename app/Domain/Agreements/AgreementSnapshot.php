@@ -153,8 +153,7 @@ final class AgreementSnapshot
         return [
             'company' => $c?->insurance_company,
             'policy' => $c?->insurance_policy_number, // in full, as on the paper form: needed after an accident
-            'agent' => $c?->insurance_agent,
-            'phone' => $c?->insurance_phone,
+            'expires' => $c?->insurance_expires?->format('m/d/Y'),
         ];
     }
 

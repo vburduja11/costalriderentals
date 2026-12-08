@@ -75,7 +75,7 @@ it('needs the front for every driver, and the back for licenses from outside Flo
     $page = Livewire::test(DriversStep::class, ['hold' => $this->hold]);
     foreach (['full_name' => 'Jordan Sample', 'dob' => '1990-04-02', 'email' => 'jordan@example.com', 'phone' => '(850) 555-0100',
         'address_line1' => '1 Example St', 'city' => 'Destin', 'region' => 'Florida', 'zip' => '32541',
-        'license_region' => 'Georgia', 'license_expires' => '2030-01-31'] as $k => $v) {
+        'license_region' => 'Georgia', 'license_expires' => '2030-01-31', 'insurance_company' => 'Sample Mutual', 'insurance_policy' => 'SM-123456-00', 'insurance_expires' => '2030-01-01'] as $k => $v) {
         $page->set("renter.{$k}", $v);
     }
     $page->set('consent', true)->set('ageConfirmed', true)

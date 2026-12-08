@@ -5,6 +5,8 @@ namespace App\Filament\Resources\Reservations\Pages;
 use App\Domain\Agreements\Actions\PrepareAgreement;
 use App\Domain\Agreements\Actions\SendAgreementForSignature;
 use App\Domain\Booking\LineKind;
+use App\Domain\Customers\Actions\UpdateRenterInsurance;
+use App\Domain\Customers\RenterInsurance;
 use App\Domain\Delivery\Actions\UpdateDeliveryJob;
 use App\Domain\Documents\MoneyDocuments;
 use App\Domain\Inspections\Actions\ConfirmCardNames;
@@ -48,6 +50,7 @@ use App\Support\Money;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\Checkbox;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -132,6 +135,7 @@ class ViewReservation extends Page
                 $this->payLinkAction(),
                 $this->payHereAction(),
                 $this->depositCardAction(),
+                $this->insuranceAction(),
                 $this->resendConfirmationAction(),
                 $this->noShowAction(),
                 $this->cancelAction(),
@@ -310,6 +314,37 @@ class ViewReservation extends Page
                 }
                 Notification::make()->success()->title('Cash '.Money::format($payment->captured_cents).' recorded')
                     ->body('Receipt '.$payment->receipt_number.'. Balance now '.Money::format($this->record->refresh()->balance_cents).'.')->send();
+            });
+    }
+
+    /** The renter's own insurance (required): provider, policy number, expiration. */
+    public function insuranceAction(): Action
+    {
+        return Action::make('insurance')->label(fn () => RenterInsurance::complete($this->record->customer) ? 'Renter’s insurance' : 'Add renter’s insurance')
+            ->icon(Heroicon::OutlinedShieldCheck)->size(Size::Large)
+            ->extraAttributes(['class' => 'crr-btn crr-btn--secondary'])
+            ->visible(fn () => $this->record->customer !== null && (bool) auth()->user()?->can(StaffPermission::ManageBookings->value)
+                && in_array($this->record->status, [ReservationStatus::PendingPayment, ReservationStatus::Confirmed, ReservationStatus::CheckedOut], true))
+            ->modalHeading('Renter’s insurance')
+            ->modalDescription('Copy it from the renter’s insurance card. It must be valid through the return date. It prints on the agreement.')
+            ->fillForm(fn () => [
+                'insurance_company' => $this->record->customer?->insurance_company,
+                'insurance_policy' => $this->record->customer?->insurance_policy_number,
+                'insurance_expires' => $this->record->customer?->insurance_expires?->toDateString(),
+            ])
+            ->schema([
+                TextInput::make('insurance_company')->label('Insurance provider')->placeholder('e.g. Geico')->required()->maxLength(80),
+                TextInput::make('insurance_policy')->label('Policy number')->required()->maxLength(40),
+                DatePicker::make('insurance_expires')->label('Policy expires')->required(),
+            ])
+            ->modalSubmitActionLabel('Save insurance')
+            ->action(function (array $data, Action $action) {
+                try {
+                    app(UpdateRenterInsurance::class)->run($this->record, $this->staff(), (string) $data['insurance_company'], (string) $data['insurance_policy'], (string) $data['insurance_expires']);
+                } catch (ValidationException|AuthorizationException $e) {
+                    $this->fail($e, $action);
+                }
+                Notification::make()->success()->title('Insurance saved')->send();
             });
     }
 

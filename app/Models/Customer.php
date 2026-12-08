@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 /**
  * The renter. Customers do not log in (spec I2).
@@ -16,7 +17,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string $last_name
  * @property string $email
  * @property string|null $phone
+ * @property string|null $insurance_company
  * @property string|null $insurance_policy_number
+ * @property Carbon|null $insurance_expires
  * @property bool $is_blocked
  */
 class Customer extends Model
@@ -32,6 +35,7 @@ class Customer extends Model
     {
         return [
             'insurance_policy_number' => 'encrypted',
+            'insurance_expires' => 'date',
             'is_blocked' => 'boolean',
         ];
     }

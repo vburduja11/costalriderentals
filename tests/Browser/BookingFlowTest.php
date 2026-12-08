@@ -38,6 +38,7 @@ function bookToReview(mixed $page, string $shots, string $search): mixed
         'renter-phone' => '(850) 555-0100', 'renter-address_line1' => '123 Example Street', 'renter-city' => 'Fort Walton Beach',
         'renter-region' => 'Florida', 'renter-zip' => '32548',
         'renter-license_expires' => now()->addYears(3)->toDateString(),
+        'renter-insurance_company' => 'Sample Mutual', 'renter-insurance_policy' => 'SM-123456-00', 'renter-insurance_expires' => now()->addYears(1)->toDateString(),
     ] as $field => $value) {
         $page->type("@{$field}", $value);
     }

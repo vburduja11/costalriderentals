@@ -46,6 +46,7 @@ class DriversStep extends Component
         'full_name' => '', 'dob' => '', 'email' => '', 'phone' => '',
         'address_line1' => '', 'city' => '', 'region' => '', 'zip' => '',
         'license_region' => '', 'license_expires' => '',
+        'insurance_company' => '', 'insurance_policy' => '', 'insurance_expires' => '',
     ];
 
     /** @var list<array<string, string>> */
@@ -255,6 +256,9 @@ class DriversStep extends Component
             'renter.city' => ['required', 'string', 'max:80'],
             'renter.region' => ['required', 'string', 'max:80'],
             'renter.zip' => ['required', 'string', 'max:12'],
+            'renter.insurance_company' => ['required', 'string', 'min:2', 'max:80'],
+            'renter.insurance_policy' => ['required', 'string', 'min:4', 'max:40'],
+            'renter.insurance_expires' => ['required', 'date_format:Y-m-d', $this->validThroughReturn('insurance policy')],
             'drivers' => ['array', ...($max === null ? [] : ["max:{$max}"])],
             ...$person('drivers.*'),
             'drivers.*.email' => ['nullable', 'email:rfc', 'max:160'],
@@ -282,6 +286,7 @@ class DriversStep extends Component
             'renter.phone' => 'mobile phone', 'renter.address_line1' => 'address', 'renter.city' => 'city',
             'renter.region' => 'state', 'renter.zip' => 'ZIP code', 'renter.license_region' => 'license issuing state',
             'renter.license_expires' => 'license expiration date',
+            'renter.insurance_company' => 'insurance provider', 'renter.insurance_policy' => 'policy number', 'renter.insurance_expires' => 'policy expiration date',
             'drivers.*.full_name' => 'driver’s name', 'drivers.*.dob' => 'date of birth',
             'drivers.*.license_region' => 'license issuing state', 'drivers.*.license_expires' => 'license expiration date',
         ];
@@ -305,16 +310,16 @@ class DriversStep extends Component
         };
     }
 
-    private function validThroughReturn(): Closure
+    private function validThroughReturn(string $what = 'license'): Closure
     {
-        return function (string $attribute, mixed $value, Closure $fail): void {
+        return function (string $attribute, mixed $value, Closure $fail) use ($what): void {
             try {
                 $ok = is_string($value) && CarbonImmutable::parse($value)->endOfDay()->greaterThanOrEqualTo($this->hold->return_at);
             } catch (Throwable) {
                 $ok = false;
             }
             if (! $ok) {
-                $fail('The license must be valid through your return date.');
+                $fail("The {$what} must be valid through your return date.");
             }
         };
     }
