@@ -88,3 +88,18 @@ it('rate-limits admin login attempts', function () {
         ->assertHasNoFormErrors()
         ->assertNotified();
 });
+
+it('can be made optional for local development only', function () {
+    config(['coastal.admin_mfa_required' => false]);
+    $panel = Filament::getPanel('admin');
+
+    // Filament reads this when routes are registered, i.e. from .env at app start.
+    expect($panel->isMultiFactorAuthenticationRequired())->toBeFalse();
+});
+
+it('is always required in production, whatever the setting says', function () {
+    config(['coastal.admin_mfa_required' => false]);
+    app()->detectEnvironment(fn () => 'production');
+
+    expect(Filament::getPanel('admin')->isMultiFactorAuthenticationRequired())->toBeTrue();
+});

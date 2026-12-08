@@ -40,7 +40,7 @@ class AdminPanelProvider extends PanelProvider
                     ->recoverable()
                     ->brandName('Coastal Ride Rentals'),
                 EmailAuthentication::make(),
-            ], isRequired: true)
+            ], isRequired: fn (): bool => app()->isProduction() || config('coastal.admin_mfa_required'))
             // Figma "Coastal" + "Admin Accents" tokens.
             ->colors([
                 'primary' => self::tealPalette(),
