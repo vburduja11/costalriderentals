@@ -17,6 +17,10 @@ return [
 
     'default' => env('CACHE_STORE', 'database'),
 
+    // Rate-limit counters: their own file store. With the database store, a page loading many photos at
+    // once makes parallel "insert ignore into cache" calls on one row, and MySQL deadlocks some (500s).
+    'limiter' => 'limiter',
+
     /*
     |--------------------------------------------------------------------------
     | Cache Stores
@@ -50,6 +54,12 @@ return [
         'file' => [
             'driver' => 'file',
             'path' => storage_path('framework/cache/data'),
+            'lock_path' => storage_path('framework/cache/locks'),
+        ],
+
+        'limiter' => [
+            'driver' => 'file',
+            'path' => storage_path('framework/cache/limiter'),
             'lock_path' => storage_path('framework/cache/locks'),
         ],
 

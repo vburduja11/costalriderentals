@@ -20,6 +20,8 @@ export function watch(page: Page) {
   const found: Problem[] = [];
   page.on('pageerror', e => found.push({ kind: 'js-exception', detail: e.message.split('\n')[0] }));
   page.on('console', m => {
+    // The email preview is a sandboxed frame on purpose (no scripts); axe-core tries to inject itself there.
+    if (/Blocked script execution in 'about:srcdoc' because the document's frame is sandboxed/.test(m.text())) return;
     if (m.type() === 'error' && !IGNORED.test(m.text() + (m.location()?.url ?? ''))) found.push({ kind: 'console-error', detail: m.text().slice(0, 300) });
   });
   page.on('requestfailed', r => {

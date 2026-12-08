@@ -5,6 +5,7 @@ use App\Enums\StaffRole;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
@@ -26,6 +27,7 @@ beforeEach(function () {
     $this->travelTo($this->reservation->pickup_at->copy()->subHour());
     $this->inspection = runInspection($this->reservation, InspectionType::Pickup, $this->clerk, 27_200, 8);
     $this->actingAs($this->clerk);
+    Cache::store('limiter')->flush(); // counters from an earlier run
 });
 
 it('still takes an inspection photo after staff viewed many photos and PDFs', function () {
@@ -51,4 +53,12 @@ it('lets staff page through bookings with photos quickly, but still limits photo
         }
     }
     expect($limited)->toBe(600);
+});
+
+it('keeps rate-limit counters out of the database, where parallel thumbnail loads deadlock', function () {
+    // A page loads up to 16 photos at once; with the database cache each one does "insert ignore into cache"
+    // on the same row and MySQL deadlocks some of them (500s). Counters live in their own file store.
+    expect(config('cache.limiter'))->toBe('limiter')
+        ->and(config('cache.stores.limiter.driver'))->toBe('file')
+        ->and(config('cache.stores.limiter.path'))->toStartWith(storage_path('framework'));
 });
