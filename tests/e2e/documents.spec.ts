@@ -17,7 +17,7 @@ let pdfs: Pdf[] = [];
 let mails: Mail[] = [];
 
 test.beforeAll(() => {
-  execFileSync('php', ['tests/e2e/support/export-documents.php'], { env: { ...process.env, ...QA_DB_ENV }, stdio: 'pipe' });
+  execFileSync('php', ['-d', 'memory_limit=1G', 'tests/e2e/support/export-documents.php'], { env: { ...process.env, ...QA_DB_ENV }, stdio: 'pipe' });
   pdfs = JSON.parse(readFileSync('qa/pdfs/index.json', 'utf8'));
   mails = JSON.parse(readFileSync('qa/emails/index.json', 'utf8')).emails;
   mkdirSync('qa/pdfs/png', { recursive: true });

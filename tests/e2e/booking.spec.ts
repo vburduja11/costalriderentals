@@ -23,6 +23,15 @@ async function journey(page: Page, project: string, opts: { delivery: boolean })
   await page.locator(project === 'desktop' ? '[data-test=search-desktop]' : '[data-test=search-phone]').click();
   await page.waitForURL(/\/book/);
 
+  // Each project and journey books its own week, so a full run never runs out of cars.
+  const start = { desktop: 30, ipad: 45, mobile: 60 }[project as 'desktop'] ?? 75;
+  const day = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const from = start + (opts.delivery ? 0 : 7);
+  if (!await page.locator('#pickup-date').isVisible()) await page.locator('[data-test=edit-trip]').click(); // phones fold the trip away
+  await page.locator('#pickup-date').fill(day(from));
+  await page.locator('#return-date').fill(day(from + 3));
+  await expect(page.locator('[data-test^="select-"]:visible').first()).toBeVisible();
+
   if (opts.delivery) {
     // Delivered to the airport, collected from a hotel: a different pickup and return place.
     await page.locator('[data-test=pickup-place]').selectOption({ label: 'Destin–Fort Walton Beach Airport (VPS)' });

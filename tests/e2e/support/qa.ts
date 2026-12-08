@@ -157,15 +157,23 @@ export async function fillCard(page: Page, number: string) {
   if (await zip.count()) await zip.fill('32548');
 }
 
-/** Stripe's test 3-D Secure challenge: press "Complete". */
+/** Stripe's test 3-D Secure challenge: press "Complete" until the challenge closes. */
 export async function complete3ds(page: Page) {
-  const deadline = Date.now() + 45_000;
+  const deadline = Date.now() + 60_000;
+  let clicked = false;
   while (Date.now() < deadline) {
+    let open = false;
     for (const f of page.frames()) {
       const btn = f.locator('#test-source-authorize-3ds, button:has-text("Complete")').first();
-      if (await btn.isVisible().catch(() => false)) { await btn.click(); return; }
+      if (!await btn.isVisible().catch(() => false)) continue;
+      open = true;
+      // The challenge slides in; a click during the animation can miss, so wait and click again if needed.
+      await page.waitForTimeout(800);
+      await btn.click({ timeout: 5_000 }).catch(() => {});
+      clicked = true;
     }
-    await page.waitForTimeout(500);
+    if (clicked && !open) return; // it was open, it is closed now
+    await page.waitForTimeout(700);
   }
-  throw new Error('No 3-D Secure challenge appeared');
+  throw new Error(clicked ? 'The 3-D Secure challenge did not close' : 'No 3-D Secure challenge appeared');
 }
