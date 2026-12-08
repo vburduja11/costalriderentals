@@ -53,7 +53,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Each kind of staff file gets its own allowance. Plain throttle:N,1 keeps one counter per user
         // across every route, so viewing hub thumbnails and PDFs used up the inspection photo uploads.
-        foreach (['license-images' => 60, 'documents' => 60, 'inspection-photos' => 240, 'uploads' => 60] as $name => $perMinute) {
+        foreach (['license-images' => 60, 'documents' => 60, 'inspection-photos' => 600, 'uploads' => 60] as $name => $perMinute) {
             RateLimiter::for($name, fn (Request $request) => Limit::perMinute($perMinute)->by($name.'|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
         }
         config(['livewire.temporary_file_upload.middleware' => 'throttle:uploads']);

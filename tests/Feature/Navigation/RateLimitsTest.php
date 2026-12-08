@@ -38,11 +38,17 @@ it('still takes an inspection photo after staff viewed many photos and PDFs', fu
     $this->post($upload, ['files' => [UploadedFile::fake()->image('front.jpg')]])->assertOk();
 });
 
-it('still limits each kind of file on its own', function () {
+it('lets staff page through bookings with photos quickly, but still limits photos', function () {
+    // The hub, inspection pages and vehicle page show up to 16 thumbnails each; 30 pages a minute is 480.
     $photo = $this->inspection->photos()->firstOrFail();
     $url = URL::temporarySignedRoute('admin.inspection-photo', now()->addMinutes(5), ['photo' => $photo->id]);
-    for ($i = 0; $i < 240; $i++) {
-        $this->get($url);
+    $limited = 0;
+    for ($i = 0; $i < 601; $i++) {
+        $status = $this->get($url)->getStatusCode();
+        if ($status === 429) {
+            $limited = $i;
+            break;
+        }
     }
-    $this->get($url)->assertStatus(429);
+    expect($limited)->toBe(600);
 });
