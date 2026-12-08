@@ -29,5 +29,11 @@ it('has no serious accessibility issues or script errors on the customer site', 
 it('has no serious accessibility issues or script errors in the admin', function (string $url) {
     $this->actingAs(User::factory()->withRole(StaffRole::Owner)->withAppMfa()->create(['name' => 'Sarah Tran']));
 
-    visit($url)->assertNoJavaScriptErrors()->assertNoAccessibilityIssues(1);
+    $page = visit($url)->assertNoJavaScriptErrors();
+    $page->wait(1); // let Filament's table and calendar fade-ins finish before axe measures colours
+    $page->assertNoAccessibilityIssues(1);
 })->with(['/admin', '/admin/reservations', '/admin/reservations/calendar', '/admin/counter', '/admin/reports', '/admin/payments']);
+
+it('has no serious accessibility issues on a phone', function (string $url) {
+    visit($url)->resize(390, 844)->assertNoJavaScriptErrors()->assertNoAccessibilityIssues(1);
+})->with(['/', '/cars', '/cars/minivan', '/book', '/faq']);

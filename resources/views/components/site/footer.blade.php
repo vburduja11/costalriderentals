@@ -1,5 +1,5 @@
 @php $site = config('site'); @endphp
-<footer id="contact" class="border-t border-navy-700 bg-navy-900 pt-8 pb-8 text-white lg:pt-20">
+<footer id="contact" class="border-t border-navy-700 bg-navy-900 pt-8 pb-[calc(116px+env(safe-area-inset-bottom))] text-white lg:pt-20 lg:pb-8">
     {{-- Figma 45:2130 "Footer (compact)" on phones --}}
     <div class="flex flex-col gap-4 px-6 lg:hidden">
         <x-site.logo dark size="h-20" />

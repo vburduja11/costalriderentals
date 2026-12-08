@@ -9,7 +9,14 @@
     ];
 @endphp
 {{-- Figma "Bottom App Bar (fixed)" — phones only. --}}
-<nav aria-label="Quick links" class="fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+{{-- Hides while scrolling down, comes back on scroll up or near the bottom of the page (Figma note). --}}
+<nav aria-label="Quick links"
+     x-data="{ shown: true, y: 0 }"
+     x-init="y = window.scrollY"
+     @scroll.window.throttle.100ms="const n = window.scrollY; const end = n + innerHeight >= document.documentElement.scrollHeight - 40; if (Math.abs(n - y) > 8) { shown = n < y || n < 80 || end; y = n }"
+     @focusin="shown = true"
+     :class="shown ? 'translate-y-0' : 'translate-y-full'"
+     class="fixed inset-x-0 bottom-0 z-40 border-t border-ink-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_10px_rgba(7,28,61,0.08)] backdrop-blur transition-transform duration-200 lg:hidden">
     <ul class="mx-auto grid h-[72px] max-w-[480px] grid-cols-5 items-center">
         @foreach ($items as $item)
             @if ($item === null)

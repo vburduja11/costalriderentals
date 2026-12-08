@@ -21,7 +21,7 @@ function bookToReview(mixed $page, string $shots, string $search): mixed
         ->assertNoJavaScriptErrors()
         ->screenshot(fullPage: true, filename: "{$shots}-home")
         ->click("@{$search}")
-        ->assertSee('Find your ride for the coast')
+        ->assertSee($search === 'search-phone' ? 'Our office' : 'Find your ride for the coast') // phones: Figma M02 trip header
         ->assertSee('Toyota Sienna')
         ->screenshot(fullPage: true, filename: "{$shots}-step1")
         ->click('@select-minivan')
@@ -75,4 +75,18 @@ it('books on desktop up to the payment step', function () {
 
 it('books on a phone up to the review step', function () {
     bookToReview(visit('/')->resize(390, 844), 'phase4-mobile', 'search-phone');
+});
+
+it('uses the compact Figma mobile layouts on a phone', function () {
+    visit('/book')->resize(390, 844)
+        ->assertVisible('@edit-trip')
+        ->assertMissing('#trip-form')
+        ->click('@edit-trip')
+        ->assertVisible('#trip-form')
+        ->assertNoJavaScriptErrors();
+
+    visit('/cars/minivan')->resize(390, 844)
+        ->assertSee('Before you book')
+        ->assertSee('Check dates')
+        ->assertNoJavaScriptErrors();
 });

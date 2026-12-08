@@ -25,7 +25,7 @@
                 <x-site.eyebrow>Our story</x-site.eyebrow>
                 <h2 id="story-title" class="t-h2">Renting a Car Should Be the Easy Part of Your Trip</h2>
                 <x-site.sample-badge label="Sample copy — to be confirmed" />
-                <p class="t-body-lg text-ink-500">Coastal Ride Rentals started with a simple idea: visitors to the Emerald Coast deserve a rental that is as relaxed as the beach. No long airport counters, no surprises at pickup, just a friendly local team and a clean car ready when you are.</p>
+                <p class="t-body lg:t-body-lg text-ink-500">Coastal Ride Rentals started with a simple idea: visitors to the Emerald Coast deserve a rental that is as relaxed as the beach. No long airport counters, no surprises at pickup, just a friendly local team and a clean car ready when you are.</p>
                 <p class="t-body text-ink-500">We are based on Beal Parkway in Fort Walton Beach, a short drive from Okaloosa Island and Destin. Whether you are here for a family vacation, a work trip or a weekend away, we will help you choose the right vehicle and get you on the road.</p>
                 <div class="mt-2 grid w-full grid-cols-1 gap-3 sm:grid-cols-3">
                     @foreach ([['home', 'Locally run'], ['car', count($classes).' vehicle types'], ['chat', 'Call or text us']] as [$icon, $label])
@@ -44,7 +44,7 @@
             <div class="flex max-w-[680px] flex-col gap-4">
                 <x-site.eyebrow>What you can count on</x-site.eyebrow>
                 <h2 id="promise-title" class="t-h2">How We Rent</h2>
-                <p class="t-body-lg text-ink-500">The same simple approach for every booking, from a weekend convertible to a week in a minivan.</p>
+                <p class="t-body lg:t-body-lg text-ink-500">The same simple approach for every booking, from a weekend convertible to a week in a minivan.</p>
             </div>
             <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
                 @foreach ([
@@ -99,7 +99,7 @@
             <div class="flex flex-col items-start gap-5 p-7 lg:p-14">
                 <x-site.eyebrow>Where we are</x-site.eyebrow>
                 <h2 id="where-title" class="t-h2">Serving the Emerald Coast</h2>
-                <p class="t-body-lg text-ink-500">Pick up from our Fort Walton Beach office. We serve visitors and locals across the area.</p>
+                <p class="t-body lg:t-body-lg text-ink-500">Pick up from our Fort Walton Beach office. We serve visitors and locals across the area.</p>
                 <ul class="flex flex-wrap gap-2">
                     @foreach ($site['service_area'] as $area)
                         <li class="rounded-full bg-white px-4 py-2 t-label text-navy-900 shadow-card">{{ $area }}</li>

@@ -44,7 +44,7 @@
 
     {{-- 03 · Emerald Coast — phone image card (Figma 43:2022) --}}
     <section class="px-6 py-9 lg:hidden" aria-label="The Emerald Coast">
-        <div class="relative isolate overflow-hidden rounded-[20px] px-5 pt-24 pb-5 text-white">
+        <div class="relative isolate overflow-hidden rounded-[20px] bg-navy-900 px-5 pt-24 pb-5 text-white">
             <img src="{{ asset('images/site/emerald-coast-600.webp') }}" alt="" class="absolute inset-0 -z-10 size-full object-cover" loading="lazy">
             <div class="absolute inset-0 -z-10 bg-gradient-to-b from-navy-900/10 via-navy-900/65 to-navy-900/90"></div>
             <p class="t-eyebrow text-aqua-400">Explore the Emerald Coast</p>
@@ -148,14 +148,14 @@
                     <button type="button" class="grid size-12 place-items-center rounded-full border border-ink-200 bg-white text-navy-900 disabled:bg-ink-50 disabled:text-ink-300" :disabled="page >= pages - 1" @click="go(page + 1)" aria-label="Next stories"><x-site.icon name="chevron-right" class="size-[22px]" /></button>
                 </div>
             </div>
-            <div x-ref="track" class="-mx-5 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 [scrollbar-width:none] lg:mx-0 lg:mt-12 lg:gap-6 lg:overflow-x-hidden lg:px-0" @scroll.debounce="page = Math.round($refs.track.scrollLeft / $refs.track.clientWidth)">
+            <div x-ref="track" tabindex="0" role="region" aria-label="Customer stories (scroll sideways)" class="-mx-5 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 [scrollbar-width:none] lg:mx-0 lg:mt-12 lg:gap-6 lg:overflow-x-hidden lg:px-0" @scroll.debounce="page = Math.round($refs.track.scrollLeft / $refs.track.clientWidth)">
                 @foreach ($testimonials as [$initials, $detail, $quote])
-                    <figure class="flex w-[290px] shrink-0 snap-start flex-col gap-4 rounded-[20px] border border-ink-200 bg-white p-5 lg:gap-5 lg:p-8 shadow-[0_12px_16px_rgba(7,28,61,0.07),0_2px_3px_rgba(7,28,61,0.06)] lg:w-[calc((100%-48px)/3)]">
+                    <figure class="flex w-[290px] shrink-0 snap-start flex-col gap-3 rounded-[20px] border border-ink-200 bg-white p-5 lg:gap-5 lg:p-8 shadow-[0_12px_16px_rgba(7,28,61,0.07),0_2px_3px_rgba(7,28,61,0.06)] lg:w-[calc((100%-48px)/3)]">
                         <div class="flex items-center justify-between">
                             <x-site.icon name="quote" class="size-8 text-teal-600" stroke="1.5" />
                             <x-site.sample-badge label="Placeholder review" />
                         </div>
-                        <blockquote class="text-[17px] leading-7 text-navy-900 italic">“{{ $quote }}”</blockquote>
+                        <blockquote class="text-[16px] leading-[26px] text-navy-900 italic lg:text-[17px] lg:leading-7">“{{ $quote }}”</blockquote>
                         <div class="mt-auto h-px bg-ink-200"></div>
                         <figcaption class="flex items-center gap-3">
                             <span class="grid size-11 place-items-center rounded-full bg-sand-100 t-label">{{ $initials }}</span>

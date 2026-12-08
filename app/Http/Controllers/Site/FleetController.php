@@ -25,6 +25,7 @@ final class FleetController extends Controller
             'others' => VehicleClass::query()->bookable()->whereKeyNot($class->id)->with('showcase.photos')->limit(3)->get(),
             'age' => $requirements->find('age', $class),
             'deposit' => $requirements->find('deposit', $class),
+            'fuel' => $requirements->find('fuel', $class),
         ]);
     }
 }

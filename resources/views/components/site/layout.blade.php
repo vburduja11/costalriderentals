@@ -5,6 +5,7 @@
     'hero' => false,         // homepage: hero has its own nav; the sticky header slides in after it
     'canonical' => null,
     'noindex' => false,
+    'appBar' => true,        // false when the page has its own sticky action bar on phones
 ])
 @php
     $site = config('site');
@@ -29,7 +30,7 @@
     @livewireStyles
     {{ $head ?? '' }}
 </head>
-<body @class(["min-h-dvh bg-white", "pb-[84px] lg:pb-0" => ! $step])>
+<body class="min-h-dvh bg-white">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-full focus:bg-navy-900 focus:px-4 focus:py-2 focus:text-white">Skip to content</a>
 
     @if ($step)
@@ -44,7 +45,7 @@
         <x-site.checkout-footer />
     @else
         <x-site.footer />
-        <x-site.app-bar />
+        @if ($appBar)<x-site.app-bar />@endif
     @endif
 
     @livewireScripts

@@ -27,7 +27,7 @@
         </label>
         <button type="submit" data-test="search-phone" class="btn-primary h-14 px-4"><x-site.icon name="search" />Search</button>
     </form>
-    <ul class="-mx-6 mt-3 flex gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none]">
+    <ul tabindex="0" aria-label="Why rent with us" class="-mx-6 mt-3 flex gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none]">
         @foreach ([['key', 'Delivery & Pickup Options'], ['shield', 'Clean & Reliable Vehicles'], ['pin', 'Destin • Fort Walton Beach'], ['chat', '24/7 Customer Support']] as [$icon, $text])
             <li class="flex shrink-0 items-center gap-1.5 rounded-full border border-ink-200 bg-white py-[7px] pr-3 pl-2.5 t-caption whitespace-nowrap"><x-site.icon :name="$icon" class="size-4 text-teal-600" />{{ $text }}</li>
         @endforeach
