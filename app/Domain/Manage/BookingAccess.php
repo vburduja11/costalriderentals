@@ -90,6 +90,12 @@ final class BookingAccess
         return URL::temporarySignedRoute('manage.show', now()->addDays($days), ['reservation' => $reservation->public_id]);
     }
 
+    /** Opens Manage My Booking on the counter iPad straight on the deposit card form (valid 1 hour). */
+    public function depositCardLink(Reservation $reservation): string
+    {
+        return URL::temporarySignedRoute('manage.show', now()->addHour(), ['reservation' => $reservation->public_id, 'deposit' => 'card']);
+    }
+
     /** This browser may open the booking for the next 2 hours. */
     public function grant(Reservation $reservation): void
     {

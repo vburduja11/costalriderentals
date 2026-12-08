@@ -46,6 +46,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property-read Deposit|null $deposit
  * @property-read Collection<int, Refund> $refunds
  * @property PaymentMethod $method
+ * @property bool $is_deposit_card
  * @property int|null $received_by
  * @property string|null $note
  * @property Carbon|null $voided_at
@@ -64,6 +65,7 @@ class Payment extends Model
         return [
             'purpose' => PaymentPurpose::class,
             'method' => PaymentMethod::class,
+            'is_deposit_card' => 'boolean',
             'voided_at' => 'datetime',
             'status' => PaymentStatus::class,
             'amount_cents' => 'integer',

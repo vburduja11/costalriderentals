@@ -46,7 +46,7 @@
                     @case('driver') {{ $this->driverAction }} @break
                     @case('pay-link') {{ $this->payLinkAction }} {{ $this->payHereAction }} {{ $this->recordCashAction }} {{ $this->overridePickupAction }} @break
                     @case('sign') {{ $this->signAction }} {{ $this->sendSignLinkAction }} @break
-                    @case('check-out') {{ $this->checkOutAction }} @break
+                    @case('check-out') {{ $this->checkOutAction }} {{ $this->depositCardAction }} @break
                     @case('check-in') {{ $this->checkInAction }} @break
                     @case('deposit') {{ $this->moneyAction }} @break
                     @case('refunds') {{ $this->moneyAction }} @break

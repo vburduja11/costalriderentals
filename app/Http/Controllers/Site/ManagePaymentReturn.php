@@ -7,6 +7,7 @@ use App\Domain\Payments\Actions\RecordPayment;
 use App\Domain\Payments\Gateway\PaymentGateway;
 use App\Domain\Payments\Gateway\PaymentGatewayException;
 use App\Enums\BookingChangeStatus;
+use App\Enums\PaymentPurpose;
 use App\Enums\PaymentStatus;
 use App\Models\BookingChange;
 use App\Models\Reservation;
@@ -36,6 +37,8 @@ final class ManagePaymentReturn
         $back = redirect()->route('manage.show', ['reservation' => $reservation->public_id]);
 
         return match (true) {
+            $payment->purpose === PaymentPurpose::DepositHold && $payment->status === PaymentStatus::RequiresCapture => $back->with('manage.done', 'Thank you. The deposit hold is on '.($payment->cardLabel() ?? 'your card').'. It is a hold, not a charge. Please hand the iPad back to the counter.'),
+            $payment->purpose === PaymentPurpose::DepositHold && $payment->status !== PaymentStatus::Processing => $back->with('manage.problem', ($payment->failure_message ?? 'The card did not accept the deposit hold.').' Nothing was charged. Try another card or ask at the counter.'),
             $payment->status === PaymentStatus::Processing => $back->with('manage.done', 'Your payment is processing. We’ll update your booking as soon as your bank confirms it.'),
             $payment->status !== PaymentStatus::Succeeded => $back->with('manage.problem', ($payment->failure_message ?? 'The payment was not completed.').' You have not been charged.'),
             $change?->status === BookingChangeStatus::Declined => $back->with('manage.problem', 'Sorry, that change is no longer available. Your payment will be refunded in full.'),

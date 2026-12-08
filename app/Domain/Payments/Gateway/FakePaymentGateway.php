@@ -16,6 +16,9 @@ final class FakePaymentGateway implements PaymentGateway
     /** @var array<string, RefundData> */
     public array $refunds = [];
 
+    /** @var array<string, IntentRequest> what each intent was created with */
+    public array $requests = [];
+
     /** Test switch: the next off-session confirmation is declined. */
     public bool $declineNextSavedCard = false;
 
@@ -49,6 +52,7 @@ final class FakePaymentGateway implements PaymentGateway
         }
         $id = 'pi_fake_'.Str::random(14);
         $this->keys[$request->idempotencyKey] = $id;
+        $this->requests[$id] = $request;
 
         $this->intents[$id] = new IntentData(
             id: $id,
@@ -134,6 +138,15 @@ final class FakePaymentGateway implements PaymentGateway
         }
 
         return $this->intents[$intentId] = new IntentData(...[...get_object_vars($i), 'status' => PaymentStatus::Canceled]);
+    }
+
+    /** Test helper: the renter enters a card for a manual-capture hold (the deposit); Stripe holds it. */
+    public function authorize(string $intentId, string $last4 = '4242'): IntentData
+    {
+        $paid = $this->pay($intentId, $last4);
+
+        return $this->intents[$intentId] = new IntentData(...[...get_object_vars($paid),
+            'status' => PaymentStatus::RequiresCapture, 'amountReceivedCents' => 0, 'captureBefore' => now()->addDays(7)->toImmutable()]);
     }
 
     /** Test helper: the customer pays with a Visa test card. */

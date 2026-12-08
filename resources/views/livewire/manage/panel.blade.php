@@ -1,7 +1,8 @@
 @php
     use App\Support\Money;
     $titles = ['dates' => 'Change your dates', 'extend' => 'Extend your rental', 'extras' => 'Add equipment', 'driver' => 'Add a driver',
-        'license' => 'Upload a new license photo', 'cancel' => 'Cancel your booking', 'pay' => 'Pay your balance'];
+        'license' => 'Upload a new license photo', 'cancel' => 'Cancel your booking', 'pay' => 'Pay your balance', 'deposit-card' => 'Card for the security deposit'];
+    $isHold = $panel === 'deposit-card';
     $diff = $preview?->differenceCents();
 @endphp
 <div class="fixed inset-0 z-50 flex items-end justify-center bg-navy-900/50 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="panel-title"
@@ -9,7 +10,7 @@
     <div class="max-h-[92dvh] w-full overflow-y-auto rounded-t-[28px] bg-white p-5 shadow-card-hover sm:max-w-[600px] sm:rounded-[28px] sm:p-8" data-test="panel">
         <div class="mx-auto mb-3 h-1 w-10 rounded-full bg-ink-300 sm:hidden"></div>
         <div class="flex items-start justify-between gap-4">
-            <h2 id="panel-title" class="t-h2">{{ $clientSecret ? 'Pay '.Money::format($payCents) : $titles[$panel] }}</h2>
+            <h2 id="panel-title" class="t-h2">{{ $isHold ? $titles[$panel] : ($clientSecret ? 'Pay '.Money::format($payCents) : $titles[$panel]) }}</h2>
             <button type="button" wire:click="close" class="grid size-10 place-items-center rounded-full hover:bg-ink-50" aria-label="Close"><x-site.icon name="x" class="size-5" /></button>
         </div>
 
@@ -19,8 +20,11 @@
                 <p class="t-small text-ink-500">{{ $payLabel }} · {{ $r->number }}</p>
                 <div class="mt-4 min-h-[120px]" x-ref="element" wire:ignore></div>
                 <p x-show="error" x-text="error" class="field-error" role="alert"></p>
-                <button type="button" class="btn-primary mt-5 w-full" x-on:click="pay()" x-bind:disabled="! ready || busy" data-test="pay-now">Pay {{ Money::format($payCents) }}</button>
-                <p class="mt-3 flex items-start gap-2 t-caption text-ink-500"><x-site.icon name="lock" class="size-4 text-teal-600" />Your booking changes only after the payment succeeds.</p>
+                @if ($isHold)
+                    <p class="mt-3 t-small text-ink-600">This is a hold, not a charge. {{ Money::format($payCents) }} is blocked on this card while you have the car and released after it comes back, unless charges are owed. The card must be in your name or a listed driver’s name.</p>
+                @endif
+                <button type="button" class="btn-primary mt-5 w-full" x-on:click="pay()" x-bind:disabled="! ready || busy" data-test="pay-now">{{ $isHold ? 'Hold '.Money::format($payCents) : 'Pay '.Money::format($payCents) }}</button>
+                <p class="mt-3 flex items-start gap-2 t-caption text-ink-500"><x-site.icon name="lock" class="size-4 text-teal-600" />{{ $isHold ? 'Card details go straight to Stripe. We never see the full number.' : 'Your booking changes only after the payment succeeds.' }}</p>
             </div>
         @elseif (in_array($panel, ['dates', 'extend'], true))
             <div class="mt-5 grid gap-3 sm:grid-cols-2">

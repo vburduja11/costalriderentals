@@ -46,7 +46,7 @@ final class PlaceDepositHold
             $type = $reservation->vehicleClass->name ?? 'this vehicle type';
             throw ValidationException::withMessages(['deposit' => "There is no deposit amount for {$type} yet (Needs client approval, Fleet › Vehicle types)."]);
         }
-        $card = SavedCard::for($reservation);
+        $card = SavedCard::forDeposit($reservation);
         $customerId = $reservation->customer?->stripe_customer_id;
         if ($card === null || $customerId === null) {
             throw ValidationException::withMessages(['deposit' => 'There is no saved card on this booking. Ask the renter to pay with a card first.']);

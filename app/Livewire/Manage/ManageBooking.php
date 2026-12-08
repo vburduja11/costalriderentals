@@ -11,6 +11,7 @@ use App\Domain\Manage\BookingAccess;
 use App\Domain\Manage\ChangePreview;
 use App\Domain\Payments\Gateway\PaymentGateway;
 use App\Domain\Payments\PaymentSession;
+use App\Domain\Payments\SavedCard;
 use App\Domain\Settings\Policy;
 use App\Enums\AgreementStatus;
 use App\Enums\BookingChangeStatus;
@@ -84,6 +85,14 @@ class ManageBooking extends Component
             return $this->redirectRoute('manage');
         }
         $this->reservation = $reservation;
+
+        // Staff pressed "Use another card for the deposit": open the card form straight away.
+        if (request()->query('deposit') === 'card' && ($pending = SavedCard::pendingDepositCard($reservation)) !== null && $pending->stripe_payment_intent_id !== null) {
+            $this->panel = 'deposit-card';
+            $this->clientSecret = (string) app(PaymentGateway::class)->retrieveIntent($pending->stripe_payment_intent_id)->clientSecret;
+            $this->payCents = $pending->amount_cents;
+            $this->payLabel = 'Security deposit hold';
+        }
 
         return null;
     }

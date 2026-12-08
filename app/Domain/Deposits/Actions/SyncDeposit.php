@@ -30,6 +30,13 @@ final class SyncDeposit
         if ($update !== []) {
             $deposit->update($update);
         }
+        // A deposit card entered at pickup: the hold on the booking card is no longer needed.
+        if ($deposit->status === DepositStatus::Held && $payment->is_deposit_card && $deposit->replaces_deposit_id !== null) {
+            $old = Deposit::find($deposit->replaces_deposit_id);
+            if ($old !== null && $old->status === DepositStatus::Held) {
+                app(SettleDeposit::class)->release($old, null, 'Replaced by a hold on another card at pickup.');
+            }
+        }
 
         return $deposit;
     }

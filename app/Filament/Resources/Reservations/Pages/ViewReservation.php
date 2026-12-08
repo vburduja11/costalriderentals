@@ -15,6 +15,7 @@ use App\Domain\Manage\Actions\CancelBooking;
 use App\Domain\Manage\Actions\ChangeBooking;
 use App\Domain\Manage\BookingAccess;
 use App\Domain\Payments\Actions\RecordCashPayment;
+use App\Domain\Payments\Actions\StartDepositCard;
 use App\Domain\Payments\CashPayments;
 use App\Domain\Refunds\RefundPolicy;
 use App\Domain\Reservations\Actions\AddCharge;
@@ -130,6 +131,7 @@ class ViewReservation extends Page
                 $this->addChargeAction(),
                 $this->payLinkAction(),
                 $this->payHereAction(),
+                $this->depositCardAction(),
                 $this->resendConfirmationAction(),
                 $this->noShowAction(),
                 $this->cancelAction(),
@@ -308,6 +310,28 @@ class ViewReservation extends Page
                 }
                 Notification::make()->success()->title('Cash '.Money::format($payment->captured_cents).' recorded')
                     ->body('Receipt '.$payment->receipt_number.'. Balance now '.Money::format($this->record->refresh()->balance_cents).'.')->send();
+            });
+    }
+
+    /** At pickup: the renter puts the deposit hold on a different card, entered on the iPad. */
+    public function depositCardAction(): Action
+    {
+        return Action::make('depositCard')->label('Use another card for the deposit')->icon(Heroicon::OutlinedCreditCard)->size(Size::Large)
+            ->extraAttributes(['class' => 'crr-btn crr-btn--secondary'])
+            ->visible(fn () => in_array($this->record->status, [ReservationStatus::Confirmed, ReservationStatus::CheckedOut], true)
+                && (bool) auth()->user()?->can(StaffPermission::ManageBookings->value) && $this->record->customer !== null)
+            ->requiresConfirmation()
+            ->modalIcon(Heroicon::OutlinedCreditCard)
+            ->modalHeading('Put the deposit on another card?')
+            ->modalDescription('The card form opens on this iPad for the renter. Once Stripe holds the deposit on the new card, the hold on the booking card is released. The card must be in the renter’s or a listed driver’s name.')
+            ->modalSubmitActionLabel('Open the card form')
+            ->action(function (Action $action) {
+                try {
+                    app(StartDepositCard::class)->run($this->record, $this->staff());
+                } catch (ValidationException|AuthorizationException $e) {
+                    $this->fail($e, $action);
+                }
+                $this->js('window.open('.json_encode(app(BookingAccess::class)->depositCardLink($this->record)).', "_blank")');
             });
     }
 

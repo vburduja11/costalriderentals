@@ -5,6 +5,7 @@ namespace App\Domain\Inspections\Actions;
 use App\Domain\Deposits\Actions\PlaceDepositHold;
 use App\Domain\Deposits\DepositRules;
 use App\Domain\Inspections\InspectionChecklist;
+use App\Domain\Payments\SavedCard;
 use App\Enums\DepositStatus;
 use App\Enums\InspectionStatus;
 use App\Enums\InspectionType;
@@ -54,6 +55,9 @@ final class StartInspection
         }
         if ($type === InspectionType::Pickup && ($block = $reservation->pickupBalanceBlock()) !== null) {
             $fail($block); // owner override: OverridePickupBalance
+        }
+        if ($type === InspectionType::Pickup && SavedCard::pendingDepositCard($reservation) !== null) {
+            $fail('Finish the deposit card on the iPad first (or start it again from the booking).');
         }
         if ($type === InspectionType::Pickup && $reservation->cardNamesToCheck()) {
             $fail(self::CARD_NAMES);
