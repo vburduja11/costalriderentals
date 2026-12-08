@@ -1,0 +1,63 @@
+/* Agreement signing screens: the counter iPad (admin theme) and the online link (site).
+   Figma "iPad 1194 / Inspection 5 — Sign" (208:11143) look. Plain values so both bundles agree. */
+.crr-sign { display: flex; flex-direction: column; min-height: 100dvh; background: #eef3f7; color: #0b1b33; font-family: inherit; }
+.crr-sign__bar { display: flex; align-items: center; gap: 16px; padding: 18px 28px; background: #fff; border-bottom: 1px solid #e3ebf2; }
+.crr-sign__close { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: #f3f7fa; color: #4a5b73; }
+.crr-sign__close svg { width: 22px; height: 22px; }
+.crr-sign__who { flex: 1; min-width: 0; }
+.crr-sign__title { font-size: 21px; font-weight: 700; color: #071c3d; }
+.crr-sign__sub { font-size: 14px; color: #5b6b82; }
+.crr-sign__chips { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.crr-sign__chips li { padding: 7px 14px; border-radius: 999px; background: #eef2f6; color: #5b6b82; font-size: 13px; font-weight: 700; }
+.crr-sign__chips li.is-done { background: #e3f7ee; color: #13795b; }
+.crr-sign__chips li.is-now { background: #00798a; color: #fff; }
+.crr-sign__body { flex: 1; width: 100%; max-width: 980px; margin: 0 auto; padding: 36px 24px 28px; display: flex; flex-direction: column; gap: 18px; }
+.crr-sign__h1 { font-size: 32px; line-height: 1.15; font-weight: 800; text-align: center; color: #071c3d; }
+.crr-sign__lead { text-align: center; font-size: 17px; color: #4a5b73; }
+.crr-sign__split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 22px; align-items: start; }
+.crr-sign__summary { display: grid; grid-template-columns: auto 1fr; row-gap: 14px; column-gap: 16px; padding: 24px; border-radius: 22px; background: #fff; font-size: 16px; }
+.crr-sign__summary dt { color: #4a5b73; }
+.crr-sign__summary dd { text-align: right; font-weight: 700; }
+.crr-sign__panel { display: flex; flex-direction: column; gap: 10px; padding: 24px; border-radius: 22px; background: #fff; }
+.crr-sign__label { font-size: 14px; font-weight: 700; color: #071c3d; }
+.crr-sign__input { width: 100%; min-height: 52px; padding: 10px 14px; border-radius: 12px; border: 1px solid #c9d5e1; background: #fff; font-size: 18px; color: #0b1b33; }
+.crr-sign__input:focus { outline: 3px solid rgb(0 143 165 / 0.25); border-color: #008fa5; }
+.crr-sign__input--initials { max-width: 160px; font-size: 26px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; text-align: center; }
+.crr-sign__hint { font-size: 13px; color: #5b6b82; }
+.crr-sign__field-error, .crr-sign__error { font-size: 14px; font-weight: 600; color: #b42318; }
+.crr-sign__error { padding: 12px 16px; border-radius: 12px; background: #fdecec; text-align: center; }
+.crr-sign__terms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.crr-sign__term { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; padding: 18px; border-radius: 18px; background: #fff; border: 2px solid transparent; }
+.crr-sign__term.is-on { border-color: #9fdcc0; }
+.crr-sign__term-title { font-size: 17px; font-weight: 700; color: #071c3d; }
+.crr-sign__term-body { margin-top: 6px; font-size: 15px; line-height: 1.5; color: #3b4b63; }
+.crr-sign__term-note { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: #5b6b82; }
+.crr-sign__initial { align-self: flex-start; min-height: 48px; padding: 0 20px; border-radius: 12px; border: 2px dashed #e8b96a; background: #fff7e8; color: #8a5300; font-size: 16px; font-weight: 800; }
+.crr-sign__term.is-on .crr-sign__initial { border-style: solid; border-color: #13795b; background: #e3f7ee; color: #13795b; letter-spacing: 0.06em; }
+.crr-sign__acks { display: flex; flex-direction: column; gap: 12px; padding: 24px; border-radius: 22px; background: #fff; }
+.crr-sign__ack { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 1.45; color: #3b4b63; cursor: pointer; }
+.crr-sign__ack input { width: 24px; height: 24px; flex-shrink: 0; margin-top: 1px; accent-color: #00798a; }
+.crr-sign__law { margin-top: 6px; padding: 12px; border-radius: 12px; background: #fdecec; color: #7f1d1d; font-size: 13px; font-weight: 600; }
+.crr-sign__pad { position: relative; height: 230px; border-radius: 18px; border: 2px dashed #e8b96a; background: #fff7e8; }
+.crr-sign__canvas { width: 100%; height: 100%; touch-action: none; cursor: crosshair; display: block; }
+.crr-sign__pad-hint { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; font-size: 22px; font-weight: 700; color: #a06a10; }
+.crr-sign__clear { position: absolute; top: 10px; right: 10px; padding: 6px 12px; border-radius: 10px; background: #fff; border: 1px solid #e8b96a; font-size: 13px; font-weight: 700; color: #8a5300; }
+.crr-sign__foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 28px; background: #fff; border-top: 1px solid #e3ebf2; position: sticky; bottom: 0; }
+.crr-sign__count { margin-left: auto; font-size: 15px; font-weight: 600; color: #5b6b82; }
+.crr-sign__btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 34px; border-radius: 14px; border: 0; background: linear-gradient(135deg, #14b8c8, #00798a); color: #fff; font-size: 17px; font-weight: 700; box-shadow: 0 10px 20px -8px rgb(0 121 138 / 0.6); cursor: pointer; }
+.crr-sign__btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.crr-sign__btn--ghost { background: #fff; color: #071c3d; border: 1px solid #d7e1ea; box-shadow: none; }
+.crr-sign__done { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 48px 24px; border-radius: 24px; background: #fff; text-align: center; }
+.crr-sign__done-icon { width: 64px; height: 64px; color: #13795b; }
+@media (max-width: 820px) {
+    .crr-sign__bar { flex-wrap: wrap; padding: 14px 16px; }
+    .crr-sign__chips { width: 100%; }
+    .crr-sign__split, .crr-sign__terms { grid-template-columns: 1fr; }
+    .crr-sign__h1 { font-size: 25px; }
+    .crr-sign__foot { padding: 12px 16px; }
+    .crr-sign__btn { padding: 0 20px; }
+    .crr-sign__count { display: none; }
+}
+.crr-sign__back-link { padding: 0 0 32px; text-align: center; background: #eef3f7; font-weight: 700; color: #00798a; }
+.crr-sign-online .crr-sign { min-height: auto; }
+.crr-sign-online .crr-sign__foot { position: static; }

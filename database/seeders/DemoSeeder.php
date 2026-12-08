@@ -2,6 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Domain\Agreements\Actions\PrepareAgreement;
+use App\Domain\Agreements\Actions\SignAgreement;
+use App\Domain\Agreements\SignatureCapture;
 use App\Domain\Drivers\LicenseVault;
 use App\Domain\Settings\Policy;
 use App\Domain\Settings\SettingStatus;
@@ -12,9 +15,11 @@ use App\Enums\FeePer;
 use App\Enums\LicenseSide;
 use App\Enums\LocationFeeType;
 use App\Enums\LocationType;
+use App\Enums\SignatureChannel;
 use App\Enums\VehicleCostType;
 use App\Enums\VehicleStatus;
 use App\Models\Addon;
+use App\Models\Agreement;
 use App\Models\BusinessHour;
 use App\Models\Customer;
 use App\Models\DeliveryZone;
@@ -53,6 +58,7 @@ class DemoSeeder extends Seeder
         $this->extras();
         $this->samplePolicies();
         $this->sampleCustomers();
+        $this->sampleAgreements();
     }
 
     /**
@@ -75,10 +81,14 @@ class DemoSeeder extends Seeder
             $customer = Customer::create(['first_name' => $first, 'last_name' => $last, 'email' => $email, 'phone' => $phone,
                 'city' => 'Fort Walton Beach', 'state' => 'FL', 'zip' => '32548', 'notes' => $i === 0 ? 'Asked for a child seat by phone. Wants an early pickup if the car is ready.' : null]);
             $pickup = now()->addDays($inDays)->setTime(13, 30);
+            $class = VehicleClass::query()->findOrFail((int) ($classes[$slug] ?? $classes->first()));
+            $subtotal = $class->daily_rate_cents * 4;
             $reservation = Reservation::factory()->create([
                 'number' => 'CR-'.NumberSequence::take('reservation', null, 10001), 'customer_id' => $customer->id,
-                'vehicle_class_id' => $classes[$slug] ?? $classes->first(), 'pickup_at' => $pickup, 'return_at' => $pickup->copy()->addDays(4),
-                'total_cents' => 62300, 'paid_cents' => 62300, 'confirmed_at' => now()->subDay(),
+                'vehicle_class_id' => $class->id, 'pickup_at' => $pickup, 'return_at' => $pickup->copy()->addDays(4),
+                'vehicle_id' => $i === 2 ? Vehicle::where('vehicle_class_id', $class->id)->value('id') : null,
+                'billable_days' => 4, 'daily_rate_cents' => $class->daily_rate_cents, 'subtotal_cents' => $subtotal,
+                'total_cents' => $subtotal, 'paid_cents' => $subtotal, 'balance_cents' => 0, 'confirmed_at' => now()->subDay(),
             ]);
             $driver = Driver::create(['customer_id' => $customer->id, 'first_name' => $first, 'last_name' => $last, 'email' => $email,
                 'date_of_birth' => $dob, 'license_state' => 'Florida', 'license_expires_on' => now()->addYears(3)->toDateString(),
@@ -86,6 +96,56 @@ class DemoSeeder extends Seeder
             $reservation->drivers()->attach($driver->id, ['role' => 'primary', 'fee_cents' => 0]);
             $vault->storeForDriver($this->sampleLicense("{$first} {$last}", $dob), $driver, LicenseSide::Front);
         }
+    }
+
+    /**
+     * Agreements in each state the list shows: not sent (Priya), sent and opened but not
+     * signed (Marcus), signed online with a drawn sample signature (Dana).
+     */
+    private function sampleAgreements(): void
+    {
+        if (Agreement::query()->exists()) {
+            return;
+        }
+        config(['queue.default' => 'sync']); // build the signed PDF now
+        $prepare = app(PrepareAgreement::class);
+        foreach (Customer::whereIn('email', ['priya.n@example.com', 'marcus.lee@example.com', 'dana.w@example.com'])->get() as $customer) {
+            $reservation = $customer->reservations()->firstOrFail();
+            $agreement = $prepare->run($reservation);
+            $agreement->forceFill(['created_at' => $reservation->confirmed_at])->saveQuietly();
+            match ($customer->email) {
+                'marcus.lee@example.com' => $agreement->update(['sent_via' => 'email', 'sent_at' => now()->subHours(20), 'opened_at' => now()->subHours(6)]),
+                'dana.w@example.com' => $this->signSample($agreement, $customer),
+                default => null,
+            };
+        }
+    }
+
+    private function signSample(Agreement $agreement, Customer $customer): void
+    {
+        $agreement->update(['sent_via' => 'email', 'sent_at' => now()->subHours(22)]);
+        $template = $agreement->template;
+        $img = imagecreatetruecolor(600, 200);
+        imagesavealpha($img, true);
+        imagefill($img, 0, 0, (int) imagecolorallocatealpha($img, 255, 255, 255, 127));
+        $ink = (int) imagecolorallocate($img, 11, 27, 51);
+        imagesetthickness($img, 4);
+        for ($x = 40; $x < 520; $x += 12) {
+            imageline($img, $x, 110 + (int) (28 * sin($x / 22)), $x + 12, 110 + (int) (28 * sin(($x + 12) / 22)), $ink);
+        }
+        ob_start();
+        imagepng($img);
+        $png = 'data:image/png;base64,'.base64_encode((string) ob_get_clean());
+
+        app(SignAgreement::class)->run($agreement, new SignatureCapture(
+            signerName: $customer->fullName(),
+            initials: mb_substr($customer->first_name, 0, 1).mb_substr($customer->last_name, 0, 1),
+            initialedAt: collect($template->terms())->mapWithKeys(fn ($t) => ['term_'.$t['number'] => now()->subMinutes(5)->toIso8601String()])->all(),
+            acknowledged: array_keys($template->acknowledgements()),
+            imageDataUrl: $png,
+            ip: '203.0.113.20',
+            userAgent: 'Sample data',
+        ), SignatureChannel::Online);
     }
 
     /** A drawn card clearly marked as a sample — never a real license. */

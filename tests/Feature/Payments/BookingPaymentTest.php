@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Payments\Actions\StartBookingPayment;
+use App\Enums\AgreementStatus;
 use App\Enums\PaymentPlan;
 use App\Enums\PaymentStatus;
 use App\Enums\ReservationStatus;
@@ -102,6 +103,8 @@ it('confirms a paid test booking from the Stripe webhook, once', function () {
         ->and($this->hold->refresh()->released_at)->not->toBeNull();
 
     expect(StripeEvent::count())->toBe(1)->and(StripeEvent::sole()->processed_at)->not->toBeNull();
+    // "Agreement created · from booking": one, ready to sign.
+    expect($reservation->agreements()->sole())->status->toBe(AgreementStatus::ReadyToSign)->created_by->toBeNull();
     Mail::assertQueued(BookingConfirmed::class, 1);
     Mail::assertQueued(BookingConfirmed::class, fn (BookingConfirmed $m) => $m->hasTo('jordan@example.com'));
 });

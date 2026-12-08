@@ -9,6 +9,7 @@ use App\Enums\PaymentPlan;
 use App\Enums\ReservationStatus;
 use App\Enums\StaffPermission;
 use App\Enums\StaffRole;
+use App\Filament\Resources\Customers\Pages\ListCustomers;
 use App\Filament\Resources\Customers\Pages\ViewCustomer;
 use App\Http\Controllers\Admin\LicenseImageController;
 use App\Mail\DriverReviewed;
@@ -53,6 +54,20 @@ it('lists the customer as needing approval, with a banner', function () {
         ->assertSee('Jordan Sample')
         ->assertSee('Needs approval');
 });
+
+it('opens every customer tab', function (string $tab, bool $listed) {
+    $this->actingAs($this->staff);
+    $page = Livewire::test(ListCustomers::class)->set('activeTab', $tab);
+
+    $customer = [$this->reservation->customer];
+    $listed ? $page->assertCanSeeTableRecords($customer) : $page->assertCanNotSeeTableRecords($customer);
+})->with([
+    'all' => ['all', true],
+    'needs approval' => ['approval', true],
+    'renting now' => ['renting', false],
+    'repeat renters' => ['repeat', false],
+    'blocked' => ['blocked', false],
+]);
 
 it('shows the driver check with the license hidden until asked', function () {
     $this->actingAs($this->staff)->get('/admin/customers/'.$this->reservation->customer_id)

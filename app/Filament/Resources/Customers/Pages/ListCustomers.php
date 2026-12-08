@@ -47,10 +47,11 @@ class ListCustomers extends ListRecords
 
     public function getTabs(): array
     {
-        $needs = fn (Builder $q) => DriverQueue::scopeCustomers($q);
-        $renting = fn (Builder $q) => $q->whereHas('reservations', fn (Builder $r) => $r->where('status', ReservationStatus::CheckedOut));
-        $repeat = fn (Builder $q) => $q->has('reservations', '>=', 2);
-        $blocked = fn (Builder $q) => $q->where('is_blocked', true);
+        // Filament passes the query by parameter name: it must be called $query.
+        $needs = fn (Builder $query) => DriverQueue::scopeCustomers($query);
+        $renting = fn (Builder $query) => $query->whereHas('reservations', fn (Builder $r) => $r->where('status', ReservationStatus::CheckedOut));
+        $repeat = fn (Builder $query) => $query->has('reservations', '>=', 2);
+        $blocked = fn (Builder $query) => $query->where('is_blocked', true);
         $count = fn (?callable $scope = null) => $scope === null ? Customer::count() : $scope(Customer::query())->count();
 
         return [

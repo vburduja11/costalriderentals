@@ -16,6 +16,7 @@ enum StaffPermission: string
     case ViewReports = 'view reports';
     case EditBusinessRules = 'edit business rules';
     case ApproveBusinessRules = 'approve business rules';
+    case VoidAgreements = 'void agreements';
     case ManageStaff = 'manage staff';
     case ViewActivityLog = 'view activity log';
 
@@ -38,7 +39,8 @@ enum StaffPermission: string
             self::ManageDepositsAndRefunds,
             self::ManageFleet,
             self::ViewReports,
-            self::EditBusinessRules => [StaffRole::Owner, StaffRole::Manager],
+            self::EditBusinessRules,
+            self::VoidAgreements => [StaffRole::Owner, StaffRole::Manager],
 
             self::ApproveBusinessRules,
             self::ManageStaff,

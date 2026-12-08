@@ -1,16 +1,25 @@
 <?php
 
+use App\Domain\Agreements\DefaultTerms;
+use App\Domain\Agreements\SignatureCapture;
 use App\Domain\Booking\Actions\PlaceHold;
 use App\Domain\Booking\TripWindow;
+use App\Domain\Drivers\LicenseVault;
+use App\Domain\Payments\Actions\StartBookingPayment;
 use App\Domain\Payments\Gateway\FakePaymentGateway;
 use App\Domain\Payments\Gateway\PaymentGateway;
 use App\Domain\Settings\SettingStatus;
 use App\Enums\AddonPricingModel;
+use App\Enums\LicenseSide;
 use App\Enums\LocationFeeType;
 use App\Enums\LocationType;
+use App\Enums\PaymentPlan;
+use App\Enums\PaymentStatus;
+use App\Enums\ReservationStatus;
 use App\Models\Addon;
 use App\Models\AddonUnit;
 use App\Models\Location;
+use App\Models\Reservation;
 use App\Models\ReservationHold;
 use App\Models\Setting;
 use App\Models\TaxRate;
@@ -174,4 +183,61 @@ function licensePhoto(string $name = 'license.jpg', int $width = 1000, int $heig
     $jpeg = (string) ImageManager::gd()->create($width, $height)->fill('#2a6f97')->toJpeg(80);
 
     return UploadedFile::fake()->createWithContent($name, $jpeg);
+}
+
+/**
+ * A paid, confirmed siteFleet minivan booking for Jordan Sample with one licence photo
+ * (the renter is the primary driver).
+ */
+function confirmedBooking(array $fleet): Reservation
+{
+    $hold = readyToPay($fleet);
+    app(LicenseVault::class)->storeForHold(licensePhoto(), $hold, 'renter', LicenseSide::Front);
+    app(StartBookingPayment::class)->run($hold, PaymentPlan::Full);
+    $reservation = Reservation::query()->latest('id')->firstOrFail();
+    $reservation->update(['status' => ReservationStatus::Confirmed]);
+    // Paid with the Visa test card.
+    $reservation->payments()->latest('id')->firstOrFail()->update([
+        'status' => PaymentStatus::Succeeded, 'card_brand' => 'visa', 'card_last4' => '4242',
+        'card_exp_month' => 12, 'card_exp_year' => (int) date('Y') + 3, 'card_funding' => 'credit',
+    ]);
+
+    return $reservation->refresh();
+}
+
+/** A drawn signature from the pad, as a PNG data URL. */
+function signaturePng(bool $blank = false): string
+{
+    $img = imagecreatetruecolor(600, 200);
+    imagesavealpha($img, true);
+    imagefill($img, 0, 0, imagecolorallocatealpha($img, 255, 255, 255, 127));
+    if (! $blank) {
+        $ink = imagecolorallocate($img, 11, 27, 51);
+        imagesetthickness($img, 4);
+        for ($x = 40; $x < 540; $x += 20) {
+            imageline($img, $x, 120 + (int) (30 * sin($x / 30)), $x + 20, 120 + (int) (30 * sin(($x + 20) / 30)), $ink);
+        }
+    }
+    ob_start();
+    imagepng($img);
+
+    return 'data:image/png;base64,'.base64_encode((string) ob_get_clean());
+}
+
+/** Everything a renter gives on the signing screen: all 10 initials and the 4 acknowledgements. */
+function fullCapture(array $overrides = []): SignatureCapture
+{
+    $template = DefaultTerms::ensureActive();
+    $initialed = collect($template->terms())->mapWithKeys(fn ($t) => ['term_'.$t['number'] => now()->subMinutes(2)->toIso8601String()])->all();
+
+    return new SignatureCapture(...array_merge([
+        'signerName' => 'Jordan Sample',
+        'initials' => 'JS',
+        'initialedAt' => $initialed,
+        'acknowledged' => array_keys($template->acknowledgements()),
+        'imageDataUrl' => signaturePng(),
+        'ip' => '203.0.113.9',
+        'userAgent' => 'Pest',
+        'deviceLabel' => 'Counter iPad',
+    ], $overrides));
 }

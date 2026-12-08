@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AgreementStatus;
 use App\Enums\PaymentPlan;
 use App\Enums\ReservationSource;
 use App\Enums\ReservationStatus;
@@ -33,6 +34,10 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property Carbon $pickup_at
  * @property Carbon $return_at
  * @property ReservationSource $source
+ * @property int $billable_days
+ * @property int $daily_rate_cents
+ * @property int $subtotal_cents
+ * @property int $discount_cents
  * @property int $tax_cents
  * @property int $total_cents
  * @property int $paid_cents
@@ -54,6 +59,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property-read Collection<int, Payment> $payments
  * @property-read Collection<int, ReservationLine> $lines
  * @property-read Collection<int, ReservationAddon> $addons
+ * @property-read Collection<int, Agreement> $agreements
  */
 class Reservation extends Model
 {
@@ -165,6 +171,18 @@ class Reservation extends Model
         $query->whereIn('status', ReservationStatus::blockingValues())
             ->where('pickup_at', '<', Carbon::instance($until)->addMinutes($bufferMinutes))
             ->where('return_at', '>', Carbon::instance($from)->subMinutes($bufferMinutes));
+    }
+
+    /** @return HasMany<Agreement, $this> */
+    public function agreements(): HasMany
+    {
+        return $this->hasMany(Agreement::class);
+    }
+
+    /** The agreement in force: the newest one that is not voided. */
+    public function currentAgreement(): ?Agreement
+    {
+        return $this->agreements()->where('status', '!=', AgreementStatus::Voided)->latest('version')->first();
     }
 
     public function getActivitylogOptions(): LogOptions

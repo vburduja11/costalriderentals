@@ -2,6 +2,7 @@
 
 namespace App\Domain\Payments\Actions;
 
+use App\Domain\Agreements\Actions\PrepareAgreement;
 use App\Domain\Booking\AvailabilityService;
 use App\Domain\Booking\TripWindow;
 use App\Domain\Payments\Gateway\IntentData;
@@ -104,6 +105,10 @@ final class RecordPayment
             ReservationHold::where('reservation_id', $reservation->id)->whereNull('released_at')->update(['released_at' => now()]);
         }
         $reservation->save();
+        if ($confirm) {
+            // "Agreement created · from booking": ready to sign online or at the counter.
+            app(PrepareAgreement::class)->run($reservation);
+        }
 
         return $confirm;
     }

@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\Admin\DocumentController;
 use App\Http\Controllers\Admin\LicenseImageController;
 use App\Http\Controllers\Site\BookingConfirmation;
+use App\Http\Controllers\Site\CustomerDocumentController;
 use App\Http\Controllers\Site\FleetController;
 use App\Http\Controllers\Site\HomeController;
 use App\Http\Controllers\Site\PageController;
@@ -12,6 +14,7 @@ use App\Livewire\Booking\ExtrasStep;
 use App\Livewire\Booking\PaymentStep;
 use App\Livewire\Booking\ReviewStep;
 use App\Livewire\Booking\SearchStep;
+use App\Livewire\Site\SignAgreementOnline;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -41,3 +44,13 @@ Route::post('/stripe/webhook', WebhookController::class)->middleware('throttle:6
 // Staff-only license photos: signed for 30 seconds, permission-checked and logged on every view.
 Route::get('/admin/license-images/{image}', LicenseImageController::class)
     ->middleware(['signed', 'throttle:60,1'])->name('admin.license-image');
+
+// Staff PDFs: signed for 10 minutes and permission-checked.
+Route::get('/admin/documents/{document:public_id}', DocumentController::class)
+    ->middleware(['signed', 'throttle:60,1'])->name('admin.document');
+
+// The renter's own copies and online signing: signed links only (no accounts).
+Route::get('/documents/{document:public_id}', CustomerDocumentController::class)
+    ->middleware(['signed', 'throttle:30,1'])->name('documents.show');
+Route::get('/agreements/{agreement:public_id}/sign', SignAgreementOnline::class)
+    ->middleware(['signed', 'throttle:30,1'])->name('agreements.sign');
