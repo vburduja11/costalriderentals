@@ -1,7 +1,11 @@
 <?php
 
+use App\Domain\Drivers\LicenseVault;
+use App\Enums\LicenseSide;
+use App\Models\ReservationHold;
 use Database\Seeders\DemoSeeder;
 use Database\Seeders\SettingsSeeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 
 beforeEach(function () {
@@ -37,6 +41,13 @@ function bookToReview(mixed $page, string $shots, string $search): mixed
     ] as $field => $value) {
         $page->type("@{$field}", $value);
     }
+
+    // Pest's in-process server can't take multipart uploads, so the photo is stored for this checkout directly.
+    // The real browser upload is covered by tests/e2e/booking-flow.cjs (npm run e2e).
+    app(LicenseVault::class)->storeForHold(
+        new UploadedFile(base_path('tests/e2e/fixtures/sample-license.jpg'), 'sample-license.jpg', 'image/jpeg', null, true),
+        ReservationHold::latest('id')->firstOrFail(), 'renter', LicenseSide::Front,
+    );
 
     return $page->check('@consent')
         ->check('@age-confirmed')

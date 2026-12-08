@@ -2,20 +2,27 @@
 
 namespace Database\Seeders;
 
+use App\Domain\Drivers\LicenseVault;
 use App\Domain\Settings\Policy;
 use App\Domain\Settings\SettingStatus;
 use App\Enums\AddonPricingModel;
 use App\Enums\AddonUnitStatus;
+use App\Enums\DriverApprovalStatus;
 use App\Enums\FeePer;
+use App\Enums\LicenseSide;
 use App\Enums\LocationFeeType;
 use App\Enums\LocationType;
 use App\Enums\VehicleCostType;
 use App\Enums\VehicleStatus;
 use App\Models\Addon;
 use App\Models\BusinessHour;
+use App\Models\Customer;
 use App\Models\DeliveryZone;
+use App\Models\Driver;
 use App\Models\Fee;
 use App\Models\Location;
+use App\Models\NumberSequence;
+use App\Models\Reservation;
 use App\Models\Setting;
 use App\Models\TaxRate;
 use App\Models\Vehicle;
@@ -23,6 +30,7 @@ use App\Models\VehicleClass;
 use App\Models\ZipCode;
 use App\Support\Images\WebpImage;
 use Illuminate\Database\Seeder;
+use Intervention\Image\ImageManager;
 use RuntimeException;
 
 /**
@@ -44,6 +52,54 @@ class DemoSeeder extends Seeder
         $this->fleet();
         $this->extras();
         $this->samplePolicies();
+        $this->sampleCustomers();
+    }
+
+    /**
+     * Fictional customers with paid bookings and drivers waiting for approval (example.com
+     * addresses, drawn "SAMPLE" license cards). Runs once: skipped when sample customers exist.
+     */
+    private function sampleCustomers(): void
+    {
+        if (Customer::where('email', 'priya.n@example.com')->exists()) {
+            return;
+        }
+        $classes = VehicleClass::pluck('id', 'slug');
+        $vault = app(LicenseVault::class);
+        $people = [
+            ['Priya', 'Natarajan', 'priya.n@example.com', '(850) 555-0187', 'suv', 0, DriverApprovalStatus::Pending, '1994-03-12'],
+            ['Marcus', 'Lee', 'marcus.lee@example.com', '(850) 555-0119', 'full-size-suv', 2, DriverApprovalStatus::Pending, '1987-11-02'],
+            ['Dana', 'Whitfield', 'dana.w@example.com', '(850) 555-0163', 'sedan', 5, DriverApprovalStatus::Approved, '1979-06-25'],
+        ];
+        foreach ($people as $i => [$first, $last, $email, $phone, $slug, $inDays, $status, $dob]) {
+            $customer = Customer::create(['first_name' => $first, 'last_name' => $last, 'email' => $email, 'phone' => $phone,
+                'city' => 'Fort Walton Beach', 'state' => 'FL', 'zip' => '32548', 'notes' => $i === 0 ? 'Asked for a child seat by phone. Wants an early pickup if the car is ready.' : null]);
+            $pickup = now()->addDays($inDays)->setTime(13, 30);
+            $reservation = Reservation::factory()->create([
+                'number' => 'CR-'.NumberSequence::take('reservation', null, 10001), 'customer_id' => $customer->id,
+                'vehicle_class_id' => $classes[$slug] ?? $classes->first(), 'pickup_at' => $pickup, 'return_at' => $pickup->copy()->addDays(4),
+                'total_cents' => 62300, 'paid_cents' => 62300, 'confirmed_at' => now()->subDay(),
+            ]);
+            $driver = Driver::create(['customer_id' => $customer->id, 'first_name' => $first, 'last_name' => $last, 'email' => $email,
+                'date_of_birth' => $dob, 'license_state' => 'Florida', 'license_expires_on' => now()->addYears(3)->toDateString(),
+                'approval_status' => $status, 'reviewed_at' => $status === DriverApprovalStatus::Approved ? now()->subHours(3) : null]);
+            $reservation->drivers()->attach($driver->id, ['role' => 'primary', 'fee_cents' => 0]);
+            $vault->storeForDriver($this->sampleLicense("{$first} {$last}", $dob), $driver, LicenseSide::Front);
+        }
+    }
+
+    /** A drawn card clearly marked as a sample — never a real license. */
+    private function sampleLicense(string $name, string $dob): string
+    {
+        $img = ImageManager::gd()->create(1000, 630)->fill('#d6ecf0');
+        $img->drawRectangle(0, 0, fn ($r) => $r->size(1000, 90)->background('#071c3d'));
+        $img->drawRectangle(40, 140, fn ($r) => $r->size(260, 320)->background('#a0b4be'));
+        $img->text('SAMPLE ONLY - NOT A REAL LICENSE', 30, 55, fn ($f) => $f->color('#ffffff')->size(28));
+        foreach (['NAME: '.mb_strtoupper($name), 'DOB: '.$dob, 'STATE: FL (FICTIONAL)'] as $i => $line) {
+            $img->text($line, 340, 190 + $i * 60, fn ($f) => $f->color('#071c3d')->size(26));
+        }
+
+        return (string) $img->toJpeg(85);
     }
 
     /**

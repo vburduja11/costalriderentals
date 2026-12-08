@@ -3,6 +3,7 @@
 namespace App\Domain\Drivers;
 
 use App\Enums\LicenseSide;
+use App\Models\Driver;
 use App\Models\LicenseImage;
 use App\Models\ReservationHold;
 use Illuminate\Http\UploadedFile;
@@ -47,6 +48,19 @@ final class LicenseVault
         });
     }
 
+    /** Stores a photo straight onto a driver (staff uploads, demo data). */
+    public function storeForDriver(string $imageBytes, Driver $driver, LicenseSide $side): LicenseImage
+    {
+        $jpeg = $this->cleanBytes($imageBytes);
+        $path = self::DIRECTORY.'/'.Str::ulid()->toBase32().'.enc';
+        Storage::disk(self::DISK)->put($path, Crypt::encryptString($jpeg));
+
+        return LicenseImage::create([
+            'driver_id' => $driver->id, 'side' => $side, 'disk' => self::DISK, 'path' => $path, 'mime' => 'image/jpeg',
+            'size_bytes' => strlen($jpeg), 'sha256' => hash('sha256', $jpeg), 'uploaded_at' => now(),
+        ]);
+    }
+
     /** The decrypted JPEG bytes. Callers must check permission and log the view. */
     public function read(LicenseImage $image): string
     {
@@ -73,8 +87,13 @@ final class LicenseVault
 
     private function clean(UploadedFile $file): string
     {
+        return $this->cleanBytes((string) $file->get());
+    }
+
+    private function cleanBytes(string $bytes): string
+    {
         try {
-            $image = ImageManager::gd()->read((string) $file->get());
+            $image = ImageManager::gd()->read($bytes);
         } catch (Throwable) {
             throw new InvalidArgumentException('We couldn’t read that image. Please upload a JPG or PNG photo.');
         }

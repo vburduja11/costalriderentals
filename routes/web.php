@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\LicenseImageController;
 use App\Http\Controllers\Site\BookingConfirmation;
 use App\Http\Controllers\Site\FleetController;
 use App\Http\Controllers\Site\HomeController;
@@ -36,3 +37,7 @@ Route::get('/book/confirmation/{reservation:public_id}', BookingConfirmation::cl
     ->middleware('throttle:60,1')->name('book.confirmation');
 
 Route::post('/stripe/webhook', WebhookController::class)->middleware('throttle:600,1')->name('stripe.webhook');
+
+// Staff-only license photos: signed for 30 seconds, permission-checked and logged on every view.
+Route::get('/admin/license-images/{image}', LicenseImageController::class)
+    ->middleware(['signed', 'throttle:60,1'])->name('admin.license-image');
