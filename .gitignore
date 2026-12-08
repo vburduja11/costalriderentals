@@ -33,3 +33,13 @@ Thumbs.db
 /tests/Browser/Screenshots
 tests/e2e/screenshots/
 /storage/fonts
+
+# Playwright QA suite output (regenerate with npx playwright test)
+/test-results
+/playwright-report
+/tests/e2e/.auth
+/qa/screenshots
+/qa/pdfs
+/qa/emails
+/qa/findings
+/qa/results.json

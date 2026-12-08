@@ -1,0 +1,117 @@
+import { test, expect, type Page } from '@playwright/test';
+import { watch, record, shot, settle, layoutProblems, axe, deadLinks, expectNoProblems, type Problem } from './support/qa';
+
+// Every public page, at the viewport of the project (desktop 1440, iPad 1024×768, mobile 390):
+// full-page screenshot, console / network errors, dead links, layout, accessibility, and a
+// click on every button, tab and accordion to find ones that do nothing.
+const PAGES: [string, string][] = [
+  ['home', '/'],
+  ['cars', '/cars'],
+  ...['convertible', 'full-size-suv', 'jeep', 'minivan', 'sedan', 'suv'].map(s => [`car-${s}`, `/cars/${s}`] as [string, string]),
+  ['book-search', '/book'],
+  ['about', '/about'],
+  ['faq', '/faq'],
+  ['contact', '/contact'],
+  ['manage', '/manage'],
+  ['rental-terms', '/rental-terms'],
+  ['privacy-policy', '/privacy-policy'],
+  ['cancellation-policy', '/cancellation-policy'],
+];
+
+const checkedLinks = new Map<string, number>();
+
+for (const [name, path] of PAGES) {
+  test(`${name} page`, async ({ page }, info) => {
+    const w = watch(page);
+    const res = await page.goto(path);
+    expect(res?.status(), `${path} status`).toBeLessThan(400);
+    await settle(page);
+    await shot(page, `qa/screenshots/${info.project.name}/${name}.png`);
+
+    const problems: Problem[] = [...w.problems(), ...await layoutProblems(page), ...await axe(page), ...await deadLinks(page, checkedLinks)];
+    problems.push(...await deadControls(page, path));
+    problems.push(...w.problems());
+    record(info, 'website', name, problems);
+    expectNoProblems(problems, name);
+  });
+}
+
+test('404 page', async ({ page }, info) => {
+  const w = watch(page);
+  const res = await page.goto('/this-page-does-not-exist');
+  expect(res?.status()).toBe(404);
+  w.allow(/this-page-does-not-exist|status of 404/);
+  await shot(page, `qa/screenshots/${info.project.name}/404.png`);
+  // Open question (no 404 design in Figma or the spec): the framework's plain page has no way back to the site.
+  if (await page.getByRole('link').count() === 0) record(info, 'website', '404', [{ kind: 'open-question', detail: 'Unbranded 404 with no links back to the site' }]);
+  const problems = [...w.problems(), ...await layoutProblems(page), ...await axe(page)];
+  record(info, 'website', '404', problems);
+  expectNoProblems(problems, '404');
+});
+
+test('fleet filters show matching cars', async ({ page }, info) => {
+  const w = watch(page);
+  await page.goto('/cars');
+  const filters = page.locator('[data-test^="type-"]');
+  const count = await filters.count();
+  for (let i = 0; i < count; i++) {
+    const f = filters.nth(i);
+    if (!await f.isVisible()) continue;
+    const slug = (await f.getAttribute('data-test'))!.replace('type-', '');
+    await f.click();
+    await page.waitForTimeout(400);
+    await expect.soft(page.locator(`[data-test="result-${slug}"], [data-test="select-${slug}"], a[href$="/cars/${slug}"]`).first(), `filter ${slug}`).toBeVisible();
+  }
+  await shot(page, `qa/screenshots/${info.project.name}/cars-filtered.png`);
+  const problems = w.problems();
+  record(info, 'website', 'cars-filters', problems);
+  expectNoProblems(problems, 'cars filters');
+});
+
+test('mobile menu and header links', async ({ page }, info) => {
+  const w = watch(page);
+  await page.goto('/');
+  const toggle = page.getByRole('button', { name: /menu/i }).first();
+  if (await toggle.isVisible()) {
+    await toggle.click();
+    await page.waitForTimeout(300);
+    await shot(page, `qa/screenshots/${info.project.name}/menu-open.png`);
+    await expect(page.getByRole('link', { name: /cars|fleet/i }).first()).toBeVisible();
+  }
+  const problems = w.problems();
+  record(info, 'website', 'menu', problems);
+  expectNoProblems(problems, 'menu');
+});
+
+/**
+ * Clicks every visible button, tab and accordion summary that is not a form submit and
+ * reports the ones that change nothing (no navigation, no DOM change, no aria state change).
+ */
+async function deadControls(page: Page, path: string): Promise<Problem[]> {
+  const out: Problem[] = [];
+  const selector = 'button:not([type=submit]):not([disabled]), [role=tab], summary';
+  const total = await page.locator(selector).count();
+  for (let i = 0; i < Math.min(total, 25); i++) {
+    const el = page.locator(selector).nth(i);
+    if (!await el.isVisible().catch(() => false)) continue;
+    const label = ((await el.innerText().catch(() => '')) || (await el.getAttribute('aria-label')) || '').trim().slice(0, 50);
+    // Skip hidden-from-use controls and ones already in their pressed / selected state (clicking them is a no-op by design).
+    if (/stripe|cookie/i.test(label) || await el.evaluate(e => !!e.closest('[inert]') || e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-selected') === 'true')) continue;
+    const before = await fingerprint(page);
+    await el.click({ timeout: 3000 }).catch(() => {});
+    await page.waitForTimeout(350);
+    const after = await fingerprint(page);
+    if (before === after) out.push({ kind: 'dead-button', detail: `"${label || '(no label)'}" on ${path}` });
+    if (page.url() !== new URL(path, page.url()).href || after !== before) {
+      await page.goto(path);
+      await settle(page);
+    }
+  }
+  return out;
+}
+
+const fingerprint = (page: Page) => page.evaluate(() => {
+  const visible = [...document.querySelectorAll('body *')].filter(e => (e as HTMLElement).offsetParent !== null).length;
+  const aria = [...document.querySelectorAll('[aria-expanded],[aria-selected],[aria-pressed],details')].map(e => (e.getAttribute('aria-expanded') ?? '') + (e.getAttribute('aria-selected') ?? '') + (e.getAttribute('aria-pressed') ?? '') + ((e as HTMLDetailsElement).open ?? '')).join('');
+  return `${location.href}|${visible}|${aria}|${document.body.innerHTML.length}|${window.scrollY}`;
+});
