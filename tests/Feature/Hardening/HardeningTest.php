@@ -114,3 +114,11 @@ it('locks the shared counter iPad back to the login screen', function () {
     Livewire::test(Counter::class)->assertSee('Lock')->callAction('lock')->assertRedirect('/admin/login');
     expect(auth()->check())->toBeFalse();
 });
+
+it('lets car photos load when the site is opened on another address than APP_URL', function () {
+    config(['filesystems.disks.public.url' => 'http://localhost:8000/storage']);
+
+    $csp = (string) $this->get('http://127.0.0.1:8000/')->headers->get('Content-Security-Policy');
+
+    expect($csp)->toContain("img-src 'self' data: blob: https://*.stripe.com http://localhost:8000;");
+});
