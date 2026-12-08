@@ -35,9 +35,9 @@
     </div>
 
     <dl class="mt-4 space-y-2.5 rounded-xl bg-ink-50 p-3">
-        <div class="flex gap-2.5"><x-site.icon name="calendar" class="mt-0.5 size-4 text-teal-600" /><div><dt class="t-caption text-ink-500">Pickup</dt><dd class="t-label">{{ $hold->pickup_at->format('D, M j · g:i A') }}</dd></div></div>
-        <div class="flex gap-2.5"><x-site.icon name="calendar" class="mt-0.5 size-4 text-teal-600" /><div><dt class="t-caption text-ink-500">Return</dt><dd class="t-label">{{ $hold->return_at->format('D, M j · g:i A') }}</dd></div></div>
-        <div class="flex gap-2.5"><x-site.icon name="pin" class="mt-0.5 size-4 text-teal-600" /><div><dt class="t-caption text-ink-500">Pickup · Return</dt><dd class="t-label">{{ $pickupPlace }} → {{ $returnPlace }}</dd></div></div>
+        <div><dt class="relative pl-[26px] t-caption text-ink-500"><x-site.icon name="calendar" class="absolute top-0.5 left-0 size-4 text-teal-600" />Pickup</dt><dd class="pl-[26px] t-label">{{ $hold->pickup_at->format('D, M j · g:i A') }}</dd></div>
+        <div><dt class="relative pl-[26px] t-caption text-ink-500"><x-site.icon name="calendar" class="absolute top-0.5 left-0 size-4 text-teal-600" />Return</dt><dd class="pl-[26px] t-label">{{ $hold->return_at->format('D, M j · g:i A') }}</dd></div>
+        <div><dt class="relative pl-[26px] t-caption text-ink-500"><x-site.icon name="pin" class="absolute top-0.5 left-0 size-4 text-teal-600" />Pickup · Return</dt><dd class="pl-[26px] t-label">{{ $pickupPlace }} → {{ $returnPlace }}</dd></div>
     </dl>
 
     <p class="mt-3 flex items-center gap-2 rounded-lg bg-aqua-100 px-3 py-2 t-caption text-teal-700"
