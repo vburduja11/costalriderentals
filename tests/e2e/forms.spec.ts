@@ -64,7 +64,11 @@ test('manage my booking lookup and code', async ({ page }, info) => {
   await expect(page.getByText(/code is not right/)).toBeVisible();
   await shot(page, `qa/screenshots/${info.project.name}/form-manage-wrong-code.png`);
 
-  const code = mailSince(from).match(/Your[ _]code:[ _](\d{6})/)?.[1];
+  // The newest code emailed for this booking. A code sent earlier in the run is still valid,
+  // and the app rightly does not send another during the resend cooldown.
+  const recent = mailSince(Math.max(0, Math.min(from, logSize() - 50_000_000)));
+  const codes = [...recent.matchAll(/Subject: Your code: (\d{6})[\s\S]{0,1500}?open booking \*\*(CR-\d+)\*\*/g)].filter(m => m[2] === number);
+  const code = codes.at(-1)?.[1];
   expect(code, 'the code email is sent').toBeTruthy();
   await page.locator('[data-test=digit-0]').fill(code!);
   await page.locator('[data-test=verify]').click();

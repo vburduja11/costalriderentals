@@ -198,7 +198,9 @@ test('return the car, keep part of the deposit, refund part of the rental', asyn
 });
 
 test('pickup with money owed: owner override, never offered to staff', async ({ browser }) => {
-  const harper = php("echo App\\Models\\Reservation::whereHas('customer', fn ($q) => $q->where('email', 'qa.hotel@example.com'))->value('id');");
+  // A confirmed booking with a car, an approved driver and money still owed (earlier tests may pay some off).
+  const harper = php("echo App\\Models\\Reservation::where('status', 'confirmed')->where('balance_cents', '>', 0)->orderBy('id')->get()->first(fn ($r) => str_starts_with(App\\Domain\\Reservations\\ReservationProgress::for($r)->nextStep()['title'], 'Balance'))?->id;");
+  expect(harper, 'a booking whose next step is the balance').not.toBe('');
   const staff = await browser.newPage({ storageState: AUTH.staff });
   await staff.goto(`/admin/reservations/${harper}`);
   await expect(staff.getByText(/Balance .* due/).first()).toBeVisible();
