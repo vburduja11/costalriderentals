@@ -1,11 +1,11 @@
 @php $site = config('site'); @endphp
 {{-- Figma 43:1804 "01 · Hero (compact)" for phones. --}}
 <section class="bg-gradient-to-b from-[#c9ebfa] to-white px-6 pt-4 pb-4 lg:hidden" aria-labelledby="hero-m-title">
-    <h1 id="hero-m-title" class="text-center font-display text-[27px] leading-[30px] font-extrabold tracking-[-0.135px] text-teal-600 italic">Drive the Coast Your Way<span class="sr-only"> — Coastal Ride Rentals, car rentals in Fort Walton Beach and Destin</span></h1>
-    <div class="mt-3 h-[120px] overflow-hidden rounded-2xl">
-        <img src="{{ asset('images/site/hero-beach-768.webp') }}" alt="Rental cars parked on a white sand beach" class="size-full object-cover object-[center_72%]" fetchpriority="high" width="768" height="432">
+    <h1 id="hero-m-title" style="--enter-delay: 100ms" class="enter-up text-center font-display text-[27px] leading-[30px] font-extrabold tracking-[-0.135px] text-teal-600 italic">Drive the Coast Your Way<span class="sr-only"> — Coastal Ride Rentals, car rentals in Fort Walton Beach and Destin</span></h1>
+    <div style="--enter-delay: 200ms" class="enter-up mt-3 h-[120px] overflow-hidden rounded-2xl">
+        <img src="{{ asset('images/site/hero-beach-768.webp') }}" alt="Rental cars parked on a white sand beach" class="hero-settle size-full object-cover object-[center_72%]" fetchpriority="high" width="768" height="432">
     </div>
-    <form action="{{ route('book') }}" method="get" class="mt-3 grid grid-cols-2 gap-2.5 rounded-[18px] bg-white p-3 shadow-card-hover" aria-label="Search available vehicles">
+    <form action="{{ route('book') }}" method="get" style="--enter-delay: 350ms" class="enter-up mt-3 grid grid-cols-2 gap-2.5 rounded-[18px] bg-white p-3 shadow-card-hover" aria-label="Search available vehicles">
         @foreach ([['pickup_date', 'Pickup', $defaults['pickup']], ['return_date', 'Return', $defaults['return']]] as [$field, $label, $value])
             <label class="flex h-14 items-center gap-2 rounded-xl border border-ink-200 bg-ink-50 pr-2.5 pl-3">
                 <x-site.icon name="calendar" class="text-teal-600" />
@@ -40,13 +40,13 @@
     <picture>
         <source type="image/webp" srcset="{{ asset('images/site/hero-beach-768.webp') }} 768w, {{ asset('images/site/hero-beach-1280.webp') }} 1280w, {{ asset('images/site/hero-beach-1536.webp') }} 1536w" sizes="100vw">
         <img src="{{ asset('images/site/hero-beach-1280.webp') }}" alt="White sand beach with a pier and rental cars parked by the water" fetchpriority="high"
-             class="absolute inset-0 -z-20 size-full object-cover object-[center_62%]" width="1536" height="864">
+             class="hero-settle absolute inset-0 -z-20 size-full object-cover object-[center_62%]" width="1536" height="864">
     </picture>
     <img src="{{ asset('images/site/logo-haze.svg') }}" alt="" aria-hidden="true" class="pointer-events-none absolute top-[40px] left-1/2 -z-10 h-[380px] w-[1000px] max-w-none -translate-x-1/2">
     <div class="pointer-events-none absolute inset-x-0 top-[560px] -z-10 hidden h-[200px] bg-gradient-to-b from-transparent via-[#fbf3e4]/50 to-[#fbf3e4]/80 lg:block" aria-hidden="true"></div>
 
     {{-- Top bar --}}
-    <div class="relative mx-auto flex max-w-[1440px] items-start justify-between px-5 pt-4 lg:px-[110px] lg:pt-[22px]">
+    <div style="--enter-delay: 100ms" class="enter-down relative mx-auto flex max-w-[1440px] items-start justify-between px-5 pt-4 lg:px-[110px] lg:pt-[22px]">
         <x-site.logo class="hidden [filter:drop-shadow(0_0_10px_rgba(255,255,255,0.95))_drop-shadow(0_0_22px_rgba(255,255,255,0.7))] lg:inline-flex" size="h-[104px]" />
         <x-site.logo class="lg:hidden" />
 
@@ -83,7 +83,7 @@
     </div>
 
     {{-- Big logo: the client's full logo (resources/images/site/logo.png), tagline included. --}}
-    <div class="relative mx-auto mt-6 flex max-w-[1440px] flex-col items-center px-5 text-center lg:absolute lg:inset-x-0 lg:top-[58px] lg:mt-0">
+    <div style="--enter-delay: 200ms" class="enter-up relative mx-auto mt-6 flex max-w-[1440px] flex-col items-center px-5 text-center lg:absolute lg:inset-x-0 lg:top-[58px] lg:mt-0">
         <h1>
             <img src="{{ asset('images/site/logo-1100.webp') }}"
                  srcset="{{ asset('images/site/logo-720.webp') }} 720w, {{ asset('images/site/logo-1100.webp') }} 1100w, {{ asset('images/site/logo-1400.webp') }} 1400w"
@@ -94,7 +94,7 @@
     </div>
 
     {{-- Booking bar --}}
-    <div class="relative mx-auto mt-[180px] max-w-[1440px] px-4 sm:mt-[240px] lg:absolute lg:inset-x-0 lg:top-[574px] lg:mt-0 lg:px-[70px]">
+    <div style="--enter-delay: 500ms" class="enter-up relative mx-auto mt-[180px] max-w-[1440px] px-4 sm:mt-[240px] lg:absolute lg:inset-x-0 lg:top-[574px] lg:mt-0 lg:px-[70px]">
         <form action="{{ route('book') }}" method="get" class="grid gap-3 rounded-[26px] bg-white p-3 shadow-[0_24px_48px_-8px_rgba(7,28,61,0.18),0_4px_10px_rgba(7,28,61,0.08)] lg:grid-cols-[1fr_1fr_1fr_330px] lg:items-center lg:gap-[14px] lg:p-3"
               aria-label="Search available vehicles">
             @foreach ([['pickup_date', 'Pickup Date', $defaults['pickup']], ['return_date', 'Return Date', $defaults['return']]] as [$field, $label, $value])
@@ -126,7 +126,7 @@
         {{-- Trust row. "Delivery & Pickup Options" and "24/7 Customer Support" need client confirmation before launch (Figma note). --}}
         <ul class="mt-4 grid grid-cols-2 gap-y-3 rounded-2xl bg-white/85 px-3 py-3 backdrop-blur lg:mt-[10px] lg:flex lg:justify-center lg:rounded-none lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
             @foreach ([['key', 'Delivery &', 'Pickup Options'], ['shield', 'Clean & Reliable', 'Vehicles'], ['pin', 'Destin • Fort Walton Beach', 'and Surrounding Areas'], ['chat', '24/7 Customer Support', null]] as $i => [$icon, $l1, $l2])
-                <li @class(['flex items-center gap-3 px-2 lg:px-9', 'lg:border-l-2 lg:border-ink-300' => $i > 0])>
+                <li style="--enter-delay: {{ 650 + $i * 80 }}ms" @class(['enter-up flex items-center gap-3 px-2 lg:px-9', 'lg:border-l-2 lg:border-ink-300' => $i > 0])>
                     <x-site.icon :name="$icon" class="size-8 text-navy-900 lg:size-[46px]" stroke="1.5" />
                     <span class="font-display text-[14px] leading-[18px] font-bold text-navy-900 lg:text-[19px] lg:leading-[26px]">{{ $l1 }}@if($l2)<br>{{ $l2 }}@endif</span>
                 </li>

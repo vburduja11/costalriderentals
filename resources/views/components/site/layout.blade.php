@@ -26,6 +26,8 @@
     <meta property="og:image" content="{{ asset('images/site/hero-beach-1280.webp') }}">
     <meta name="theme-color" content="#071c3d">
     @fonts
+    {{-- Motion is on before first paint so revealed sections don't flash; if the script never runs, show everything. --}}
+    <script>document.documentElement.classList.add('motion');setTimeout(function(){if(!window.__motion)document.documentElement.classList.remove('motion')},2500)</script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
     {{ $head ?? '' }}

@@ -8,7 +8,7 @@
         <nav aria-label="Footer" class="flex flex-wrap gap-x-4 gap-y-2 t-label">
             <a href="{{ route('home') }}">Home</a><a href="{{ route('cars.index') }}">Rent a Car</a><a href="{{ route('about') }}">About Us</a><a href="{{ route('faq') }}">FAQ</a><a href="{{ route('contact') }}">Contact</a>
         </nav>
-        <p class="flex flex-wrap gap-x-3.5 t-caption text-ink-300"><span>Rental Terms</span><span>Privacy Policy</span><span>Cancellation Policy</span></p>
+        <nav aria-label="Policies" class="flex flex-wrap gap-x-3.5 gap-y-1 t-caption text-ink-300"><a href="{{ route('legal.terms') }}" class="hover:text-white">Rental Terms</a><a href="{{ route('legal.privacy') }}" class="hover:text-white">Privacy Policy</a><a href="{{ route('legal.cancellation') }}" class="hover:text-white">Cancellation Policy</a></nav>
         <div class="flex items-center gap-2">
             @forelse ($site['social'] as $network => $url)
                 <a href="{{ $url }}" rel="me noopener" target="_blank" class="grid size-[34px] place-items-center rounded-full border border-ink-300" aria-label="{{ ucfirst($network) }}"><x-site.icon name="link" class="size-4" /></a>
@@ -46,10 +46,9 @@
                 </div>
                 <div class="flex flex-col gap-3.5">
                     <p class="t-eyebrow text-aqua-400">Policies</p>
-                    {{-- Policy pages arrive with the agreement work; until then these stay as plain text. --}}
-                    <span class="t-small">Rental Terms</span>
-                    <span class="t-small">Privacy Policy</span>
-                    <span class="t-small">Cancellation Policy</span>
+                    <a class="t-small hover:text-aqua-400" href="{{ route('legal.terms') }}">Rental Terms</a>
+                    <a class="t-small hover:text-aqua-400" href="{{ route('legal.privacy') }}">Privacy Policy</a>
+                    <a class="t-small hover:text-aqua-400" href="{{ route('legal.cancellation') }}">Cancellation Policy</a>
                 </div>
                 <address class="col-span-2 flex flex-col gap-4 not-italic sm:col-span-1">
                     <p class="t-eyebrow text-aqua-400">Visit or Contact</p>

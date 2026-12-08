@@ -210,6 +210,12 @@
                         </div>
                     @endif
 
+                    {{-- While dates, places or filters reload: a car drives down the road instead of a spinner. --}}
+                    <div wire:loading.delay.flex wire:target="$refresh, pickupPlaceId, returnPlaceId, pickupDate, pickupTime, returnDate, returnTime, toggleType, clearFilters, passengers"
+                         class="mt-4 hidden flex-col items-center gap-1.5" role="status">
+                        <div class="road-loader"><span class="lane"></span><x-site.road-car /></div>
+                        <p class="t-caption text-ink-500">Finding cars for your dates…</p>
+                    </div>
                     <div class="mt-3 grid gap-3 sm:mt-5 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3" wire:loading.class="opacity-60">
                         @forelse ($this->shown as $row)
                             @php $c = $row['class']; $free = $row['free']; $photo = $c->photoUrl(); @endphp

@@ -5,7 +5,7 @@
     $year = $vehicle->showcase?->year;
 @endphp
 {{-- Figma "Vehicle Card" (8:156) from sm up; "Vehicle Card / Compact" (42:1824) on phones. Hover: aqua border + raised shadow. --}}
-<article {{ $attributes->merge(['class' => 'group relative flex flex-col overflow-hidden rounded-[18px] border border-ink-200 bg-white shadow-card transition hover:border-aqua-400 hover:shadow-card-hover focus-within:border-aqua-400 sm:rounded-[20px]']) }}>
+<article {{ $attributes->merge(['class' => 'vehicle-card group relative flex flex-col overflow-hidden rounded-[18px] border border-ink-200 bg-white shadow-card transition hover:border-aqua-400 hover:shadow-card-hover focus-within:border-aqua-400 sm:rounded-[20px]']) }}>
     <div class="relative h-[150px] overflow-hidden bg-aqua-100 sm:h-auto sm:aspect-[400/248]">
         @if ($photo)
             <img src="{{ $photo }}" alt="{{ $vehicle->displayTitle() }} — {{ $vehicle->name }}" class="size-full object-cover" @unless($eager) loading="lazy" @endunless decoding="async">

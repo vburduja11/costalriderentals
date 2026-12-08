@@ -27,6 +27,9 @@ Route::get('/cars/{slug}', [FleetController::class, 'show'])->name('cars.show');
 Route::get('/about', [PageController::class, 'about'])->name('about');
 Route::get('/faq', [PageController::class, 'faq'])->name('faq');
 Route::get('/contact', [PageController::class, 'contact'])->name('contact');
+Route::get('/rental-terms', [PageController::class, 'terms'])->name('legal.terms');
+Route::get('/privacy-policy', [PageController::class, 'privacy'])->name('legal.privacy');
+Route::get('/cancellation-policy', [PageController::class, 'cancellation'])->name('legal.cancellation');
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('/robots.txt', fn () => response("User-agent: *\nDisallow: /admin\nDisallow: /book/\n\nSitemap: ".route('sitemap')."\n", 200, ['Content-Type' => 'text/plain']))->name('robots');
 

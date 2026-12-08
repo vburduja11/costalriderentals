@@ -13,7 +13,7 @@
                 <div class="flex max-w-[640px] flex-col gap-4">
                     <x-site.eyebrow>Explore our fleet</x-site.eyebrow>
                     <div class="flex items-start justify-between gap-4">
-                        <h2 id="fleet-title" class="t-h2 max-w-[280px] lg:max-w-none">Find Your Perfect Coastal Ride</h2>
+                        <h2 id="fleet-title" data-reveal class="t-h2 max-w-[280px] lg:max-w-none">Find Your Perfect Coastal Ride</h2>
                         <a href="{{ route('cars.index') }}" class="mt-2 flex shrink-0 items-center gap-1 t-label text-teal-700 lg:hidden">See all <x-site.icon name="chevron-right" class="size-4" /></a>
                     </div>
                     <p class="t-small text-ink-500 lg:hidden">Explore a rental that fits your Emerald Coast plans.</p>
@@ -26,7 +26,7 @@
                     @endforeach
                 </div>
             </div>
-            <div class="-mx-5 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:mx-0 sm:mt-12 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-8 sm:overflow-visible sm:px-0 lg:grid-cols-3">
+            <div data-reveal-group class="-mx-5 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:mx-0 sm:mt-12 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-8 sm:overflow-visible sm:px-0 lg:grid-cols-3">
                 @forelse ($classes as $c)
                     <x-site.vehicle-card :vehicle="$c" x-show="type === 'all' || type === '{{ $c->slug }}'" class="w-[260px] shrink-0 snap-start sm:w-auto" />
                 @empty
@@ -67,7 +67,7 @@
             </div>
             <div class="flex flex-1 flex-col items-start gap-6">
                 <x-site.eyebrow>Explore the Emerald Coast</x-site.eyebrow>
-                <h2 id="about-title" class="t-h2">Your Emerald Coast Adventure Starts Here</h2>
+                <h2 id="about-title" data-reveal class="t-h2">Your Emerald Coast Adventure Starts Here</h2>
                 <p class="t-body-lg text-ink-500">Sugar-white sand, emerald water and easy coastal drives. Coastal Ride Rentals helps visitors and local customers get around Fort Walton Beach, Destin and the surrounding area with straightforward, convenient vehicle rentals.</p>
                 <ul class="flex w-full flex-col gap-4">
                     @foreach ([['pin', 'Local to Fort Walton Beach', "Our rental office is at {$site['address_line1']}."], ['car', 'Vehicles for every plan', 'Beach days, family visits, business trips or a weekend on the coast.'], ['phone', 'Talk to a real person', "Call or text {$site['phone']} with questions about your rental."]] as [$icon, $title, $text])
@@ -90,14 +90,18 @@
         <div class="site-container flex flex-col gap-4 lg:items-center lg:gap-16">
             <div class="flex flex-col gap-4 lg:items-center lg:text-center">
                 <x-site.eyebrow>How it works</x-site.eyebrow>
-                <h2 id="how-title" class="t-h2">Renting Made Simple</h2>
+                <h2 id="how-title" data-reveal class="t-h2">Renting Made Simple</h2>
                 <p class="hidden max-w-[640px] t-body-lg text-ink-500 lg:block">Three easy steps from browsing to the open coastal road.</p>
             </div>
-            <ol class="relative grid w-full grid-cols-3 gap-2 lg:gap-[84px]">
-                <img src="{{ asset('images/site/dashed-connector.svg') }}" alt="" aria-hidden="true" class="absolute top-[43px] left-[15%] hidden h-0.5 w-[70%] lg:block">
+            <ol class="relative grid w-full grid-cols-3 gap-2 lg:gap-[84px]" data-reveal-once>
+                {{-- The road draws left to right and a car drives it to the last step (Motion spec). --}}
+                <div aria-hidden="true" class="absolute top-[43px] left-[15%] hidden h-0.5 w-[70%] lg:block">
+                    <img src="{{ asset('images/site/dashed-connector.svg') }}" alt="" class="how-road size-full">
+                    <x-site.road-car class="how-car absolute -top-[21px]" />
+                </div>
                 @foreach ([['car', 'Choose Your Ride', 'Browse available vehicles and pick the one that fits your trip.'], ['calendar', 'Reserve Your Dates', 'Select your pickup and return dates and reserve online in minutes.'], ['key', 'Hit the Road', 'Complete the pickup process, grab your keys and enjoy the coast.']] as $i => [$icon, $title, $text])
                     <li class="relative flex flex-col items-center gap-2 rounded-2xl border border-ink-200 bg-white px-2 py-4 text-center lg:gap-4 lg:border-0 lg:bg-transparent lg:p-0">
-                        <span class="relative grid size-11 place-items-center rounded-full bg-aqua-100 text-teal-600 lg:size-[88px] lg:border-2 lg:border-aqua-400 lg:bg-white lg:text-navy-900 lg:shadow-[0_12px_16px_rgba(7,28,61,0.07),0_2px_3px_rgba(7,28,61,0.06)]">
+                        <span style="--i: {{ $i }}" class="how-step-disc relative grid size-11 place-items-center rounded-full bg-aqua-100 text-teal-600 lg:size-[88px] lg:border-2 lg:border-aqua-400 lg:bg-white lg:text-navy-900 lg:shadow-[0_12px_16px_rgba(7,28,61,0.07),0_2px_3px_rgba(7,28,61,0.06)]">
                             <x-site.icon :name="$icon" class="size-[22px] lg:size-9 {{ $i === 0 ? '' : 'lg:text-teal-600' }}" />
                             <span class="absolute -top-1.5 left-[58px] hidden size-8 place-items-center rounded-full bg-navy-900 t-label text-white lg:grid">{{ $i + 1 }}</span>
                         </span>
@@ -116,11 +120,11 @@
             <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                 <div class="flex flex-col gap-4">
                     <x-site.eyebrow>Why Coastal Ride Rentals</x-site.eyebrow>
-                    <h2 id="why-title" class="t-h2">Local Service. Coastal Freedom.</h2>
+                    <h2 id="why-title" data-reveal class="t-h2">Local Service. Coastal Freedom.</h2>
                 </div>
                 <p class="hidden t-body-lg text-ink-500 lg:block lg:w-[460px]">A local rental company that knows the Emerald Coast — and keeps renting simple, friendly and straightforward.</p>
             </div>
-            <div class="mt-4 grid grid-cols-2 gap-3 lg:mt-14 lg:grid-cols-4 lg:gap-8">
+            <div class="mt-4 grid grid-cols-2 gap-3 lg:mt-14 lg:grid-cols-4 lg:gap-8" data-reveal-group>
                 @foreach ([['key', 'Convenient Pickup Options', 'Pick up from our Fort Walton Beach location on Beal Parkway. Ask us about the pickup arrangement that works for your trip.', 'Fort Walton Beach location'], ['shield', 'Clean & Reliable Vehicles', 'Each vehicle is inspected and cleaned between rentals, so you can start your trip with confidence.', 'Inspected between rentals'], ['pin', 'Serving the Emerald Coast', 'Rentals for visitors and locals across Fort Walton Beach, Destin and the surrounding areas.', 'Fort Walton Beach & Destin'], ['chat', 'Friendly Local Assistance', "Questions before or during your rental? Call or text our local team at {$site['phone']}.", 'Call or text our team']] as [$icon, $title, $text, $short])
                     <div class="flex flex-col gap-3 rounded-2xl border border-ink-200 bg-ink-50 p-4 lg:gap-4 lg:rounded-[20px] lg:bg-white lg:px-7 lg:py-8 lg:shadow-[0_12px_16px_rgba(7,28,61,0.07),0_2px_3px_rgba(7,28,61,0.06)]">
                         <span class="grid size-10 place-items-center rounded-xl bg-aqua-100 text-teal-600 lg:size-14 lg:rounded-2xl"><x-site.icon :name="$icon" class="size-5 lg:size-7" /></span>
@@ -141,7 +145,7 @@
             <div class="flex items-end justify-between gap-6">
                 <div class="flex flex-col gap-4">
                     <x-site.eyebrow>Customer experience</x-site.eyebrow>
-                    <h2 id="stories-title" class="t-h2">Stories From the Coast</h2>
+                    <h2 id="stories-title" data-reveal class="t-h2">Stories From the Coast</h2>
                 </div>
                 <div class="hidden gap-3 lg:flex">
                     <button type="button" class="grid size-12 place-items-center rounded-full border border-ink-200 bg-white text-navy-900 disabled:bg-ink-50 disabled:text-ink-300" :disabled="page === 0" @click="go(page - 1)" aria-label="Previous stories"><x-site.icon name="chevron-left" class="size-[22px]" /></button>
@@ -177,7 +181,7 @@
         <div class="site-container flex flex-col gap-3 lg:flex-row lg:gap-20">
             <div class="flex flex-col items-start gap-5 lg:sticky lg:top-28 lg:w-[368px] lg:shrink-0 lg:self-start">
                 <x-site.eyebrow>Good to know</x-site.eyebrow>
-                <h2 id="faq-title" class="t-h2">Frequently Asked Questions</h2>
+                <h2 id="faq-title" data-reveal class="t-h2">Frequently Asked Questions</h2>
                 <p class="hidden t-body-lg text-ink-500 lg:block">Still have questions? Our local team is happy to help.</p>
                 <a href="{{ route('faq') }}" class="btn-outline hidden lg:inline-flex">See all questions <x-site.icon name="arrow-right" /></a>
                 @if ($faqHasPending)
