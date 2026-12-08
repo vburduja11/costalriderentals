@@ -167,7 +167,7 @@ it('walks the workspace through its next steps', function () {
 
     $r->drivers()->each(fn ($d) => $d->update(['approval_status' => DriverApprovalStatus::Approved]));
     $r->update(['balance_cents' => 5000]);
-    expect($step())->toMatchArray(['action' => 'pay-link', 'title' => 'Collect the balance']);
+    expect($step())->toMatchArray(['action' => 'pay-link', 'title' => 'Balance $50.00 due']);
 
     $r->update(['balance_cents' => 0]);
     expect($step())->toMatchArray(['action' => 'sign', 'title' => 'Have Jordan sign the rental agreement']);

@@ -264,7 +264,8 @@ function readyForPickup(array $fleet, User $clerk): Reservation
     $reservation = confirmedBooking($fleet);
     $vehicle = Vehicle::query()->where('vehicle_class_id', $reservation->vehicle_class_id)->firstOrFail();
     $vehicle->update(['odometer' => 27_100]);
-    $reservation->update(['vehicle_id' => $vehicle->id]);
+    // Paid in full: the pickup is blocked while money is owed.
+    $reservation->update(['vehicle_id' => $vehicle->id, 'paid_cents' => $reservation->total_cents, 'balance_cents' => 0]);
     $reservation->drivers()->each(fn ($d) => $d->update(['approval_status' => DriverApprovalStatus::Approved]));
     $agreement = app(PrepareAgreement::class)->run($reservation, $clerk);
     app(SignAgreement::class)->run($agreement, fullCapture(), SignatureChannel::IpadCounter, $clerk);

@@ -11,6 +11,7 @@ use App\Filament\Resources\Inspections\InspectionResource;
 use App\Filament\Resources\Reservations\ReservationResource;
 use App\Models\Reservation;
 use App\Models\User;
+use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -78,6 +79,12 @@ class Dashboard extends BaseDashboard
                 $type = $r->status === ReservationStatus::CheckedOut ? InspectionType::Return : InspectionType::Pickup;
                 if ($r->vehicle_id === null) {
                     Notification::make()->warning()->title('Assign a car first')->body('Open the booking and pick the car.')->send();
+
+                    return redirect(ReservationResource::getUrl('view', ['record' => $r]));
+                }
+                if ($type === InspectionType::Pickup && $r->pickupBalanceBlock() !== null) {
+                    Notification::make()->warning()->title('Balance '.Money::format($r->balance_cents).' due')
+                        ->body('Take the payment on the booking before the car goes out.')->send();
 
                     return redirect(ReservationResource::getUrl('view', ['record' => $r]));
                 }

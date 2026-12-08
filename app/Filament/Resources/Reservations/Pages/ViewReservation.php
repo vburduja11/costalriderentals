@@ -7,6 +7,7 @@ use App\Domain\Agreements\Actions\SendAgreementForSignature;
 use App\Domain\Booking\LineKind;
 use App\Domain\Delivery\Actions\UpdateDeliveryJob;
 use App\Domain\Documents\MoneyDocuments;
+use App\Domain\Inspections\Actions\OverridePickupBalance;
 use App\Domain\Inspections\Actions\ScheduleInspection;
 use App\Domain\Manage\Actions\CancelBooking;
 use App\Domain\Manage\Actions\ChangeBooking;
@@ -24,6 +25,7 @@ use App\Enums\InspectionType;
 use App\Enums\PaymentStatus;
 use App\Enums\ReservationStatus;
 use App\Enums\StaffPermission;
+use App\Enums\StaffRole;
 use App\Filament\Forms\MoneyInput;
 use App\Filament\Resources\Agreements\AgreementResource;
 use App\Filament\Resources\Customers\CustomerResource;
@@ -258,7 +260,46 @@ class ViewReservation extends Page
 
     public function checkOutAction(): Action
     {
-        return $this->inspectionAction('checkOut', 'Start check-out', InspectionType::Pickup, ReservationStatus::Confirmed)->icon(Heroicon::OutlinedKey);
+        // Money owed: the modal says so and offers the ways to pay; there is no way through for staff.
+        $block = fn () => $this->record->refresh()->pickupBalanceBlock();
+
+        return $this->inspectionAction('checkOut', 'Start check-out', InspectionType::Pickup, ReservationStatus::Confirmed)->icon(Heroicon::OutlinedKey)
+            ->modalHidden(fn () => $block() === null)
+            ->modalIcon(Heroicon::OutlinedBanknotes)
+            ->modalHeading(fn () => 'Balance '.Money::format($this->record->balance_cents).' due')
+            ->modalDescription($block)
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel('Close')
+            ->extraModalFooterActions(fn () => [$this->payHereAction(), $this->payLinkAction()]);
+    }
+
+    /** Owner only: let the car go out with money owed. The reason goes on the booking and in the log. */
+    public function overridePickupAction(): Action
+    {
+        return Action::make('overridePickup')->label('Start pickup anyway')->icon(Heroicon::OutlinedShieldExclamation)->size(Size::Large)
+            ->extraAttributes(['class' => 'crr-btn crr-btn--secondary'])
+            ->color('warning')
+            ->visible(fn () => $this->staff()->hasRole(StaffRole::Owner->value)
+                && $this->record->status === ReservationStatus::Confirmed && $this->record->pickupBalanceBlock() !== null)
+            ->modalHeading(fn () => 'Start the pickup with '.Money::format($this->record->balance_cents).' owed?')
+            ->modalDescription('Only the owner can do this. Your name, the time, the amount owed and the reason are saved on the booking.')
+            ->schema([Textarea::make('reason')->label('Reason')->required()->minLength(3)->maxLength(500)->rows(3)])
+            ->modalSubmitActionLabel('Start pickup anyway')
+            ->action(function (array $data, Action $action) {
+                try {
+                    app(OverridePickupBalance::class)->run($this->record, $this->staff(), (string) $data['reason']);
+                } catch (ValidationException $e) {
+                    Notification::make()->danger()->title((string) collect($e->errors())->flatten()->first())->send();
+                    $action->halt();
+                }
+                if ($this->record->vehicle_id === null) {
+                    Notification::make()->warning()->title('Override saved. Assign a car to start the pickup.')->send();
+
+                    return null;
+                }
+
+                return redirect(InspectionResource::getUrl('run', ['record' => app(ScheduleInspection::class)->run($this->record->refresh(), InspectionType::Pickup)]));
+            });
     }
 
     public function checkInAction(): Action
@@ -272,6 +313,10 @@ class ViewReservation extends Page
             ->extraAttributes(['class' => 'crr-btn crr-btn--accent'])
             ->visible(fn () => $this->record->status === $status && ! $this->record->inspection($type)?->isCompleted())
             ->action(function (Action $action) use ($type) {
+                if ($type === InspectionType::Pickup && ($block = $this->record->refresh()->pickupBalanceBlock()) !== null) {
+                    Notification::make()->danger()->title($block)->send();
+                    $action->halt();
+                }
                 if ($this->record->vehicle_id === null) {
                     Notification::make()->danger()->title('Assign a car to this booking first.')->send();
                     $action->halt();

@@ -44,7 +44,7 @@
                 @switch($next['action'])
                     @case('assign') {{ $this->assignAction }} @break
                     @case('driver') {{ $this->driverAction }} @break
-                    @case('pay-link') {{ $this->payLinkAction }} {{ $this->payHereAction }} @break
+                    @case('pay-link') {{ $this->payLinkAction }} {{ $this->payHereAction }} {{ $this->overridePickupAction }} @break
                     @case('sign') {{ $this->signAction }} {{ $this->sendSignLinkAction }} @break
                     @case('check-out') {{ $this->checkOutAction }} @break
                     @case('check-in') {{ $this->checkInAction }} @break
@@ -146,6 +146,14 @@
                 <a href="{{ \App\Filament\Resources\Customers\CustomerResource::getUrl('view', ['record' => $c]) }}"><x-filament::icon icon="heroicon-o-user" />Customer & licenses</a>
             @endif
         </nav>
+
+        @if ($r->pickup_override_at)
+            <section class="crr-ws-card crr-ws-card--wide crr-ws-override" data-test="pickup-override">
+                <header class="crr-ws-card__head"><span class="crr-ws-card__icon"><x-filament::icon icon="heroicon-o-shield-exclamation" /></span>
+                    <h3>Pickup allowed with {{ \App\Support\Money::format((int) $r->pickup_override_owed_cents) }} owed</h3></header>
+                <p class="crr-ws-note">By {{ $r->pickupOverrider?->name ?? 'the owner' }} · {{ $r->pickup_override_at->tz(config('app.timezone'))->format('M j, g:i A') }} — “{{ $r->pickup_override_reason }}”</p>
+            </section>
+        @endif
 
         @if ($r->internal_notes || $r->customer_notes || $r->cancellation_reason)
             <section class="crr-ws-card crr-ws-card--wide">

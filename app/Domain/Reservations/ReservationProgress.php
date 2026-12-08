@@ -96,8 +96,8 @@ final class ReservationProgress
                 'body' => $pending->approval_status === DriverApprovalStatus::NeedsNewPhoto
                     ? 'We asked for a new photo. Check the license by hand at the counter if they bring it.'
                     : 'Compare the license photos (or the card in hand) with the booking, then approve.'],
-            $r->status === ReservationStatus::Confirmed && $r->balance_cents > 0 => ['action' => 'pay-link', 'tone' => 'warning',
-                'title' => 'Collect the balance', 'body' => "{$name} still owes ".Money::format($r->balance_cents).'. Send a pay link, or open it on the iPad for them to pay now.'],
+            $r->status === ReservationStatus::Confirmed && $r->pickupBalanceBlock() !== null => ['action' => 'pay-link', 'tone' => 'warning',
+                'title' => 'Balance '.Money::format($r->balance_cents).' due', 'body' => "{$name} must pay before the car goes out. Send a pay link, or open it on the iPad for them to pay now."],
             $r->status === ReservationStatus::Confirmed && ! $this->agreementSigned() => ['action' => 'sign', 'tone' => 'warning',
                 'title' => "Have {$name} sign the rental agreement",
                 'body' => ($agreement?->opened_at !== null ? 'They opened it but did not finish. ' : '').'Hand them the iPad to sign, then do the pickup inspection.'],

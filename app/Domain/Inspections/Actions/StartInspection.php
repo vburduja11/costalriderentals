@@ -50,6 +50,9 @@ final class StartInspection
         if ($reservation->vehicle_id === null) {
             $fail('Assign a car to this booking first.');
         }
+        if ($type === InspectionType::Pickup && ($block = $reservation->pickupBalanceBlock()) !== null) {
+            $fail($block); // owner override: OverridePickupBalance
+        }
         if ($type === InspectionType::Return && ! $reservation->inspection(InspectionType::Pickup)?->isCompleted()) {
             $fail('The pickup inspection was never finished, so there is nothing to compare with.');
         }

@@ -8,6 +8,7 @@ use App\Enums\PaymentPlan;
 use App\Enums\ReservationSource;
 use App\Enums\ReservationStatus;
 use App\Observers\ReservationObserver;
+use App\Support\Money;
 use Database\Factories\ReservationFactory;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
@@ -80,6 +81,11 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property Carbon $created_at
  * @property Carbon|null $checked_out_at
  * @property Carbon|null $checked_in_at
+ * @property int|null $pickup_override_by
+ * @property Carbon|null $pickup_override_at
+ * @property int|null $pickup_override_owed_cents
+ * @property string|null $pickup_override_reason
+ * @property-read User|null $pickupOverrider
  */
 #[ObservedBy(ReservationObserver::class)]
 class Reservation extends Model
@@ -103,6 +109,8 @@ class Reservation extends Model
             'pickup_at' => 'datetime',
             'return_at' => 'datetime',
             'checked_out_at' => 'datetime',
+            'pickup_override_at' => 'datetime',
+            'pickup_override_owed_cents' => 'integer',
             'checked_in_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'pickup_address' => 'array',
@@ -120,6 +128,28 @@ class Reservation extends Model
             'balance_cents' => 'integer',
             'deposit_cents' => 'integer',
         ];
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function pickupOverrider(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'pickup_override_by');
+    }
+
+    /** The owner let the car go out with money owed, and the balance has not grown since. */
+    public function pickupOverrideCovers(): bool
+    {
+        return $this->pickup_override_at !== null && $this->balance_cents <= (int) $this->pickup_override_owed_cents;
+    }
+
+    /** What stops the keys going out for money: null when the pickup may start. */
+    public function pickupBalanceBlock(): ?string
+    {
+        if ($this->balance_cents <= 0 || $this->pickupOverrideCovers()) {
+            return null;
+        }
+
+        return 'Balance '.Money::format($this->balance_cents).' due. Take the payment before the car goes out.';
     }
 
     /** @return BelongsTo<Customer, $this> */
