@@ -11,6 +11,10 @@ The car was handed over. The PDF includes the pickup photos, mileage and fuel.
 The car is back. This final copy adds the return photos, mileage and fuel.
 @endif
 Keep this email for your records. The same PDF is under Agreements in the admin.
+
+<x-mail::button :url="\App\Filament\Resources\Reservations\ReservationResource::getUrl('view', ['record' => $reservation])">
+Open booking #{{ $reservation->number }}
+</x-mail::button>
 @else
 # Your rental agreement
 

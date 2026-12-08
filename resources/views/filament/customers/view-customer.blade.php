@@ -178,6 +178,29 @@
                     <p class="crr-empty">No trips yet.</p>
                 @endforelse
             </section>
+
+            {{-- Payments across all of the customer's bookings --}}
+            @php
+                $customerPayments = \App\Models\Payment::query()->with('reservation')->whereIn('reservation_id', $trips->pluck('id'))
+                    ->where('purpose', '!=', \App\Enums\PaymentPurpose::DepositHold)->latest('id')->limit(12)->get();
+            @endphp
+            <section class="crr-card" data-test="customer-payments">
+                <header class="crr-card__head">
+                    <span class="crr-icon-tile crr-icon-tile--trip crr-icon-tile--sm"><x-filament::icon icon="heroicon-o-credit-card" /></span>
+                    <h2 class="crr-card__title">Payments</h2>
+                </header>
+                @forelse ($customerPayments as $pay)
+                    <div class="crr-trip">
+                        <div>
+                            <p class="crr-checks__title">{{ $pay->isCash() ? 'Cash' : ($pay->cardLabel() ?? 'Card') }} · <x-booking-link :reservation="$pay->reservation" /></p>
+                            <p class="crr-checks__sub">{{ ($pay->paid_at ?? $pay->created_at)->format('M j, Y') }} · {{ \App\Support\Money::format($pay->captured_cents ?: $pay->amount_cents) }}@if ($pay->refunded_cents > 0) · {{ \App\Support\Money::format($pay->refunded_cents) }} refunded @endif</p>
+                        </div>
+                        <x-status-badge :tone="$pay->voided_at ? 'neutral' : ($pay->status === \App\Enums\PaymentStatus::Succeeded ? 'success' : 'warning')">{{ $pay->voided_at ? 'Voided' : $pay->status->label() }}</x-status-badge>
+                    </div>
+                @empty
+                    <p class="crr-empty">No payments yet.</p>
+                @endforelse
+            </section>
         </div>
 
         <div class="crr-list">

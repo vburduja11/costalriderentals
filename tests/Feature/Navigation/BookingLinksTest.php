@@ -13,8 +13,10 @@ use App\Filament\Resources\Inspections\InspectionResource;
 use App\Filament\Resources\Payments\PaymentResource;
 use App\Filament\Resources\Reservations\ReservationResource;
 use App\Filament\Resources\Vehicles\VehicleResource;
+use App\Mail\AgreementCopy;
 use App\Models\Reservation;
 use App\Models\User;
+use App\Support\Money;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -88,4 +90,19 @@ it('gives the "decide the refund" notice after an online cancellation a button t
     $note = $this->owner->notifications()->latest()->firstOrFail();
     expect($note->data['title'])->toContain('decide the refund')
         ->and(collect($note->data['actions'])->pluck('url'))->toContain($this->booking);
+});
+
+it('lists the customer’s payments on the customer page, each linked to its booking', function () {
+    $this->actingAs($this->clerk)->get(CustomerResource::getUrl('view', ['record' => $this->reservation->customer]))
+        ->assertOk()
+        ->assertSee(['Payments', '•••• 4242'])
+        ->assertSee(Money::format($this->reservation->payments()->firstOrFail()->amount_cents))
+        ->assertSee($this->booking, false);
+});
+
+it('links the office copy email to the booking, and keeps admin links out of the renter’s copy', function () {
+    $agreement = $this->reservation->currentAgreement();
+
+    expect((new AgreementCopy($agreement->id, office: true))->render())->toContain($this->booking)
+        ->and((new AgreementCopy($agreement->id))->render())->not->toContain('/admin/');
 });
