@@ -4,9 +4,11 @@ namespace App\Console\Commands;
 
 use App\Enums\StaffRole;
 use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 /**
@@ -54,8 +56,14 @@ class CreateStaff extends Command
             return self::FAILURE;
         }
 
-        $user = User::create(['name' => $name, 'email' => $email, 'password' => $password]);
-        $user->assignRole($role->value);
+        // All or nothing: a failure part-way must not leave a login without a role.
+        DB::transaction(function () use ($name, $email, $password, $role) {
+            // Roles are fixed by the spec, so make sure they exist (safe to re-run).
+            (new RolesAndPermissionsSeeder)->run();
+
+            User::create(['name' => $name, 'email' => $email, 'password' => $password])
+                ->assignRole($role->value);
+        });
 
         $this->info("{$role->label()} account created for {$email}.");
         $this->line('At first login they will be asked to set up multi-factor (authenticator app).');
