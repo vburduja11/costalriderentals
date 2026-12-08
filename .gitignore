@@ -31,3 +31,4 @@ Thumbs.db
 
 # Pest browser test screenshots
 /tests/Browser/Screenshots
+tests/e2e/screenshots/

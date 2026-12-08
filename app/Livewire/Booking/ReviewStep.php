@@ -10,7 +10,7 @@ use App\Models\ReservationHold;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
 
-/** Booking step 4 — review and rental requirements (Figma 84:3404). Payment is Phase 5. */
+/** Booking step 4 — review and rental requirements (Figma 84:3404). */
 class ReviewStep extends Component
 {
     use ContinuesHold;
@@ -41,7 +41,7 @@ class ReviewStep extends Component
         $this->validate(['acknowledged' => ['accepted']], ['acknowledged.accepted' => 'Please confirm you have read the rental requirements.']);
 
         $this->hold->update(['details' => [...($this->hold->details ?? []), 'acknowledged_at' => now()->toIso8601String()]]);
-        $this->ready = true;
+        $this->redirectRoute('book.payment', ['hold' => $this->hold->public_id]);
     }
 
     public function render(): View

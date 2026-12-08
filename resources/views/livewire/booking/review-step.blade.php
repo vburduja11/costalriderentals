@@ -61,14 +61,7 @@
 
         <div>
             <x-site.booking-summary :hold="$hold" :quote="$this->quote">
-                @if ($ready)
-                    <div class="mt-4 rounded-xl border border-success-700/30 bg-success-100 p-3 t-small text-navy-900" role="status" data-test="ready">
-                        <p class="font-semibold text-success-700">Your trip is ready for payment.</p>
-                        <p>Online payment opens in the next update. To book now, call or text {{ config('site.phone') }}.</p>
-                    </div>
-                @else
-                    <button type="button" wire:click="proceed" class="btn-primary mt-4 w-full" data-test="continue">Continue to payment <x-site.icon name="arrow-right" /></button>
-                @endif
+                <button type="button" wire:click="proceed" class="btn-primary mt-4 w-full" data-test="continue">Continue to payment <x-site.icon name="arrow-right" /></button>
             </x-site.booking-summary>
         </div>
     </div>

@@ -36,7 +36,7 @@ it('needs the requirements acknowledged before payment', function () {
         ->call('proceed')->assertHasErrors(['acknowledged'])
         ->set('acknowledged', true)->call('proceed')
         ->assertHasNoErrors()
-        ->assertSee('Your trip is ready for payment.');
+        ->assertRedirect(route('book.payment', $this->hold));
 
     expect($this->hold->refresh()->details['acknowledged_at'])->not->toBeNull();
 });

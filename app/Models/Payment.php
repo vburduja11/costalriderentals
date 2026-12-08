@@ -1,0 +1,85 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\PaymentPurpose;
+use App\Enums\PaymentStatus;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
+
+/**
+ * One Stripe PaymentIntent (spec I3). Never holds a full card number.
+ *
+ * @property int $id
+ * @property int $reservation_id
+ * @property int|null $customer_id
+ * @property PaymentPurpose $purpose
+ * @property string|null $stripe_payment_intent_id
+ * @property string|null $stripe_payment_method_id
+ * @property string|null $stripe_charge_id
+ * @property string|null $card_brand
+ * @property string|null $card_last4
+ * @property int|null $card_exp_month
+ * @property int|null $card_exp_year
+ * @property string|null $card_funding
+ * @property int $amount_cents
+ * @property int $captured_cents
+ * @property int $refunded_cents
+ * @property string $capture_method
+ * @property PaymentStatus $status
+ * @property Carbon|null $capture_before
+ * @property bool $extended_authorization
+ * @property string|null $failure_code
+ * @property string|null $failure_message
+ * @property string|null $receipt_number
+ * @property Carbon|null $paid_at
+ * @property string $idempotency_key
+ * @property-read Reservation $reservation
+ * @property-read Customer|null $customer
+ */
+class Payment extends Model
+{
+    use LogsActivity;
+
+    protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return [
+            'purpose' => PaymentPurpose::class,
+            'status' => PaymentStatus::class,
+            'amount_cents' => 'integer',
+            'captured_cents' => 'integer',
+            'refunded_cents' => 'integer',
+            'capture_before' => 'datetime',
+            'paid_at' => 'datetime',
+            'extended_authorization' => 'boolean',
+        ];
+    }
+
+    /** @return BelongsTo<Reservation, $this> */
+    public function reservation(): BelongsTo
+    {
+        return $this->belongsTo(Reservation::class);
+    }
+
+    /** @return BelongsTo<Customer, $this> */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    public function cardLabel(): ?string
+    {
+        return $this->card_last4 === null ? null : ucfirst($this->card_brand ?? 'Card').' •••• '.$this->card_last4;
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()->logOnly(['status', 'amount_cents', 'captured_cents', 'refunded_cents', 'receipt_number'])
+            ->logOnlyDirty()->dontLogEmptyChanges();
+    }
+}

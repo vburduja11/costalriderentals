@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Domain\Payments\Gateway\PaymentGateway;
+use App\Domain\Payments\Gateway\StripePaymentGateway;
 use App\Domain\Settings\Actions\ReopenManagedSetting;
 use App\Domain\Settings\Policy;
 use App\Enums\StaffPermission;
@@ -24,6 +26,20 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(Policy::class);
+
+        $this->app->singleton(PaymentGateway::class, function () {
+            $secret = config('services.stripe.secret');
+            // Test keys only until the launch phase switches this on deliberately.
+            if (is_string($secret) && str_starts_with($secret, 'sk_live_') && ! config('services.stripe.allow_live')) {
+                throw new \LogicException('Live Stripe keys are not allowed yet. Use test keys (sk_test_…).');
+            }
+
+            return new StripePaymentGateway(
+                is_string($secret) ? $secret : null,
+                is_string($key = config('services.stripe.key')) ? $key : null,
+                (string) config('services.stripe.api_version'),
+            );
+        });
     }
 
     public function boot(): void

@@ -2,15 +2,18 @@
 
 namespace App\Models;
 
+use App\Enums\PaymentPlan;
 use App\Enums\ReservationSource;
 use App\Enums\ReservationStatus;
 use Database\Factories\ReservationFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
@@ -29,6 +32,27 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property Carbon $pickup_at
  * @property Carbon $return_at
  * @property ReservationSource $source
+ * @property int $tax_cents
+ * @property int $total_cents
+ * @property int $paid_cents
+ * @property int $refunded_cents
+ * @property int $balance_cents
+ * @property int $deposit_cents
+ * @property PaymentPlan|null $payment_plan
+ * @property Carbon|null $payment_expires_at
+ * @property Carbon|null $confirmed_at
+ * @property Carbon|null $cancelled_at
+ * @property string|null $cancellation_reason
+ * @property string|null $internal_notes
+ * @property array<string, mixed>|null $checkout_details renter and drivers as typed online (encrypted)
+ * @property bool $sms_opt_in
+ * @property-read Customer|null $customer
+ * @property-read VehicleClass $vehicleClass
+ * @property-read Location|null $pickupPlace
+ * @property-read Location|null $returnPlace
+ * @property-read Collection<int, Payment> $payments
+ * @property-read Collection<int, ReservationLine> $lines
+ * @property-read Collection<int, ReservationAddon> $addons
  */
 class Reservation extends Model
 {
@@ -56,6 +80,16 @@ class Reservation extends Model
             'pickup_address' => 'array',
             'return_address' => 'array',
             'policy_snapshot' => 'array',
+            'payment_plan' => PaymentPlan::class,
+            'payment_expires_at' => 'datetime',
+            'confirmed_at' => 'datetime',
+            'checkout_details' => 'encrypted:array',
+            'sms_opt_in' => 'boolean',
+            'total_cents' => 'integer',
+            'tax_cents' => 'integer',
+            'paid_cents' => 'integer',
+            'balance_cents' => 'integer',
+            'deposit_cents' => 'integer',
         ];
     }
 
@@ -75,6 +109,36 @@ class Reservation extends Model
     public function vehicle(): BelongsTo
     {
         return $this->belongsTo(Vehicle::class);
+    }
+
+    /** @return BelongsTo<Location, $this> */
+    public function pickupPlace(): BelongsTo
+    {
+        return $this->belongsTo(Location::class, 'pickup_location_id');
+    }
+
+    /** @return BelongsTo<Location, $this> */
+    public function returnPlace(): BelongsTo
+    {
+        return $this->belongsTo(Location::class, 'return_location_id');
+    }
+
+    /** @return HasMany<ReservationLine, $this> */
+    public function lines(): HasMany
+    {
+        return $this->hasMany(ReservationLine::class)->orderBy('sort');
+    }
+
+    /** @return HasMany<Payment, $this> */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    /** @return HasOne<ReservationHold, $this> */
+    public function hold(): HasOne
+    {
+        return $this->hasOne(ReservationHold::class);
     }
 
     /** @return HasMany<ReservationAddon, $this> */
@@ -99,6 +163,6 @@ class Reservation extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->logUnguarded()->logOnlyDirty()->dontLogEmptyChanges()
-            ->logExcept(['policy_snapshot']);
+            ->logExcept(['policy_snapshot', 'checkout_details']);
     }
 }

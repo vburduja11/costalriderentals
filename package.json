@@ -4,7 +4,8 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "e2e": "node tests/e2e/booking-flow.cjs"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.3.5",

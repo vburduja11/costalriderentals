@@ -2,14 +2,22 @@
 
 namespace Database\Seeders;
 
+use App\Domain\Settings\Policy;
+use App\Domain\Settings\SettingStatus;
+use App\Enums\AddonPricingModel;
 use App\Enums\AddonUnitStatus;
+use App\Enums\FeePer;
 use App\Enums\LocationFeeType;
 use App\Enums\LocationType;
 use App\Enums\VehicleCostType;
 use App\Enums\VehicleStatus;
 use App\Models\Addon;
+use App\Models\BusinessHour;
 use App\Models\DeliveryZone;
+use App\Models\Fee;
 use App\Models\Location;
+use App\Models\Setting;
+use App\Models\TaxRate;
 use App\Models\Vehicle;
 use App\Models\VehicleClass;
 use App\Models\ZipCode;
@@ -19,8 +27,8 @@ use RuntimeException;
 
 /**
  * Fictional sample fleet, extras and places for local work and demos. Never run in
- * production. Policy values (deposits, extras prices, delivery fees, hours) stay
- * empty: they are the owner's to decide. Daily rates are sample numbers.
+ * production. Policy values get sample answers marked "Needs client approval" so the
+ * whole flow can be tried; the owner's real values replace them in the admin.
  *
  *   php artisan db:seed --class=DemoSeeder
  */
@@ -35,6 +43,73 @@ class DemoSeeder extends Seeder
         $this->places();
         $this->fleet();
         $this->extras();
+        $this->samplePolicies();
+    }
+
+    /**
+     * Sample answers to every business rule so the whole booking and payment flow
+     * can be tried. Each stays "Needs client approval"; production gets the owner's
+     * real values in the admin. Values already set are never overwritten.
+     */
+    private function samplePolicies(): void
+    {
+        $values = [
+            'drivers.min_age' => 21,
+            'drivers.under_25_surcharge_enabled' => true, 'drivers.under_25_surcharge' => 1500, 'drivers.under_25_surcharge_per' => 'day',
+            'drivers.additional_driver_fee' => 1000, 'drivers.additional_driver_fee_per' => 'day', 'drivers.max_additional_drivers' => 2,
+            'drivers.license_image_retention_days' => 90,
+            'drivers.approval_deadline_hours' => 24,
+            'drivers.unapproved_at_pickup' => 'A driver who is not approved by pickup cannot drive. The booking stays open for the approved drivers.',
+            'drivers.rejected_driver_refund' => 'full',
+            'money.deposit_timing' => 'at_pickup', 'money.long_rental_deposit' => 'renew_hold', 'money.deposit_release_hours' => 48,
+            'money.payment_options' => ['card', 'debit', 'apple_pay', 'google_pay'],
+            'money.booking_payment_plans' => ['full', 'part'], 'money.booking_part_percent' => 25,
+            'money.insurance_requirement' => 'Renters need personal auto insurance that covers rental cars, or must buy coverage at the counter.',
+            'trip.miles_per_day' => 200, 'trip.overage_fee_per_mile' => 25,
+            'trip.fuel_rule' => 'return_same_level', 'trip.refuel_fee_per_eighth' => 1500,
+            'trip.late_grace_minutes' => 30, 'trip.late_fee' => 1500, 'trip.late_fee_per' => 'hour',
+            'trip.damage_cleaning_wording' => 'Damage beyond normal wear and excessive sand or smoke cleaning are charged with photos and a receipt.',
+            'trip.cleaning_fee' => 7500,
+            'trip.prohibited_uses' => 'No smoking, no off-road or beach driving, no towing, no ride-share or delivery work, no driving outside Florida.',
+            'trip.after_hours_returns' => false,
+            'trip.min_rental_days' => 1, 'trip.max_rental_days' => 30, 'trip.turnaround_buffer_minutes' => 60,
+            'booking.free_cancellation_hours' => 48, 'booking.late_cancellation_refund_percent' => 50,
+            'booking.cancellation_wording' => 'Free cancellation up to 48 hours before pickup. After that, 50% of the rental is refunded.',
+            'booking.agreement_signing' => 'either',
+            'booking.delivery_notice_hours' => 24, 'booking.delivery_window_minutes' => 60, 'booking.delivery_hours' => '8:00 AM – 6:00 PM',
+            'booking.delivery_after_hours_fee' => 2500, 'booking.delivery_late_change_fee' => 2500, 'booking.delivery_wait_minutes' => 15,
+            'business.email' => 'bookings@example.com',
+            'system.counter_staff_can_refund' => false,
+        ];
+        foreach ($values as $key => $value) {
+            Setting::where('key', $key)->whereNull('value')->update(['value' => json_encode($value), 'status' => SettingStatus::NeedsClientApproval]);
+        }
+
+        // Rules kept on their own screens: deposits, extras prices, taxes and fees, delivery prices, hours.
+        foreach (['sedan' => 20000, 'suv' => 25000, 'minivan' => 25000, 'full-size-suv' => 30000, 'convertible' => 30000, 'jeep' => 30000] as $slug => $cents) {
+            VehicleClass::where('slug', $slug)->whereNull('deposit_cents')->update(['deposit_cents' => $cents]);
+        }
+        foreach (['infant-car-seat' => [1200, AddonPricingModel::PerDay], 'booster-seat' => [900, AddonPricingModel::PerDay], 'beach-umbrella' => [2500, AddonPricingModel::PerTrip],
+            'beach-chairs-pair' => [2000, AddonPricingModel::PerTrip], 'cooler' => [1500, AddonPricingModel::PerTrip]] as $slug => [$cents, $model]) {
+            Addon::where('slug', $slug)->whereNull('price_cents')->update(['price_cents' => $cents, 'pricing_model' => $model]);
+        }
+        if (! TaxRate::exists()) {
+            TaxRate::create(['name' => 'Sample sales tax', 'rate_bps' => 700, 'applies_to' => null, 'is_active' => true]);
+        }
+        Fee::firstOrCreate(['key' => 'rental_surcharge_per_day'], ['label' => 'Rental surcharge', 'amount_cents' => 200, 'per' => FeePer::Day, 'taxable' => false, 'is_active' => true]);
+        foreach (['Zone 1' => 2500, 'Zone 2' => 4000, 'Zone 3' => 6000] as $zone => $cents) {
+            DeliveryZone::where('name', $zone)->whereNull('delivery_fee_cents')->update(['delivery_fee_cents' => $cents, 'collection_fee_cents' => $cents]);
+        }
+        Location::where('type', LocationType::Airport)->whereNull('delivery_fee_cents')->update(['delivery_fee_cents' => 3500, 'collection_fee_cents' => 3500]);
+        if (! BusinessHour::exists()) {
+            foreach (range(0, 6) as $day) {
+                BusinessHour::create(['weekday' => $day, 'opens_at' => $day === 0 ? '10:00' : '08:00', 'closes_at' => $day === 0 ? '16:00' : '18:00', 'is_closed' => false]);
+            }
+        }
+        foreach (['money.deposit_amounts', 'money.taxes_and_fees', 'booking.addon_prices', 'booking.delivery_zones', 'trip.pickup_return_hours'] as $key) {
+            Setting::where('key', $key)->where('status', '!=', SettingStatus::Approved)->update(['status' => SettingStatus::NeedsClientApproval]);
+        }
+        Policy::flush();
     }
 
     private function places(): void

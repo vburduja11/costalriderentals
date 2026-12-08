@@ -61,10 +61,11 @@ it('shows business hours', function () {
         ->screenshot(fullPage: true, filename: 'phase2-hours');
 });
 
-it('shows taxes and fees, empty until the owner decides', function () {
+it('shows taxes and fees with the demo sample values', function () {
     visit('/admin/settings/taxes')
         ->resize(1600, 1000)
-        ->assertSee('No taxes yet')
+        ->assertSee('Sample sales tax')
+        ->assertSee('Rental surcharge')
         ->assertNoJavaScriptErrors()
         ->screenshot(fullPage: true, filename: 'phase3-taxes');
 });

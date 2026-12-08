@@ -26,6 +26,9 @@ final class PriceQuoter
     /** @var list<string> */
     private array $pending = [];
 
+    /** @var list<string> values not set at all: the trip can't be charged until they are */
+    private array $missing = [];
+
     public function __construct(
         private readonly Policy $policy,
         private readonly DeliveryFeeCalculator $delivery,
@@ -35,6 +38,7 @@ final class PriceQuoter
     {
         $this->lines = [];
         $this->pending = [];
+        $this->missing = [];
 
         $grace = $this->policy->value('trip.late_grace_minutes');
         $days = BillableDays::for($request->window, is_numeric($grace) ? (int) $grace : 0);
@@ -47,7 +51,7 @@ final class PriceQuoter
         $this->fees($days);
         $this->taxes();
 
-        return new Quote($days, $this->lines, array_values(array_unique($this->pending)));
+        return new Quote($days, $this->lines, array_values(array_unique($this->pending)), array_values(array_unique($this->missing)));
     }
 
     private function rental(QuoteRequest $request, int $days): void
@@ -87,7 +91,7 @@ final class PriceQuoter
 
             if ($addon->price_cents === null || $addon->pricing_model === null) {
                 $this->lines[] = new QuoteLine(LineKind::Addon, $description, null, $addon->taxable, SettingStatus::PriceToBeConfirmed, $qty, addonId: $addon->id);
-                $this->pending[] = "{$addon->name}: price to be confirmed.";
+                $this->missing("{$addon->name}: price to be confirmed.");
 
                 continue;
             }
@@ -134,7 +138,7 @@ final class PriceQuoter
                 DeliveryFeeStatus::NeedsAddress => 'Add the address to see the '.mb_strtolower($word).' fee.',
             };
             if ($note !== null) {
-                $this->pending[] = $note;
+                $this->missing($note);
             }
         }
     }
@@ -152,7 +156,7 @@ final class PriceQuoter
 
         if (! is_numeric($fee) || ! in_array($per, ['day', 'trip'], true)) {
             $this->lines[] = new QuoteLine(LineKind::AdditionalDriver, $description, null, true, SettingStatus::PriceToBeConfirmed, $request->additionalDrivers);
-            $this->pending[] = 'Additional driver fee is not set yet.';
+            $this->missing('Additional driver fee is not set yet.');
 
             return;
         }
@@ -178,7 +182,7 @@ final class PriceQuoter
 
         if ($enabled !== true || ! is_numeric($fee) || ! in_array($per, ['day', 'trip'], true)) {
             $this->lines[] = new QuoteLine(LineKind::Underage, 'Driver under 25', null, true, SettingStatus::NeedsClientApproval);
-            $this->pending[] = 'Under-25 surcharge is not decided yet.';
+            $this->missing('Under-25 surcharge is not decided yet.');
 
             return;
         }
@@ -206,7 +210,7 @@ final class PriceQuoter
     {
         $rates = TaxRate::where('is_active', true)->orderBy('sort')->orderBy('id')->get();
         if ($rates->isEmpty()) {
-            $this->pending[] = 'Taxes and fees are not set yet.';
+            $this->missing('Taxes and fees are not set yet.');
 
             return;
         }
@@ -225,6 +229,12 @@ final class PriceQuoter
             $this->lines[] = new QuoteLine(LineKind::Tax, "{$rate->name} ({$rate->percentLabel()})", $amount, false, $status, unitCents: $base);
             $this->needsApproval($status, 'Taxes and fees need the owner’s approval.');
         }
+    }
+
+    private function missing(string $message): void
+    {
+        $this->pending[] = $message;
+        $this->missing[] = $message;
     }
 
     private function needsApproval(SettingStatus $status, string $message): void

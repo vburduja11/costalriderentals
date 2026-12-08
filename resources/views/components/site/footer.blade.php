@@ -2,7 +2,7 @@
 <footer id="contact" class="border-t border-navy-700 bg-navy-900 pt-8 pb-8 text-white lg:pt-20">
     {{-- Figma 45:2130 "Footer (compact)" on phones --}}
     <div class="flex flex-col gap-4 px-6 lg:hidden">
-        <x-site.logo dark />
+        <x-site.logo dark size="h-20" />
         <p class="flex gap-2 t-small"><x-site.icon name="pin" class="mt-0.5 size-4 text-aqua-400" />{{ $site['address_line1'] }}, {{ $site['address_city'] }}, {{ $site['address_region'] }} {{ $site['address_zip'] }}</p>
         <a href="tel:{{ $site['phone_e164'] }}" class="flex gap-2 t-small"><x-site.icon name="phone" class="mt-0.5 size-4 text-aqua-400" />{{ $site['phone'] }} · Call or Text</a>
         <nav aria-label="Footer" class="flex flex-wrap gap-x-4 gap-y-2 t-label">
@@ -22,7 +22,7 @@
     <div class="site-container hidden lg:block">
         <div class="flex flex-col gap-12 lg:flex-row lg:gap-16">
             <div class="flex flex-col gap-5 lg:w-[360px] lg:shrink-0">
-                <x-site.logo dark />
+                <x-site.logo dark size="h-20" />
                 <p class="t-small text-ink-300">Coastal Ride Rentals — local car rentals for Fort Walton Beach, Destin and Florida’s Emerald Coast.</p>
                 <div class="flex items-center gap-2.5">
                     @forelse ($site['social'] as $network => $url)

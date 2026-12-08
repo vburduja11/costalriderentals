@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\Site\BookingConfirmation;
 use App\Http\Controllers\Site\FleetController;
 use App\Http\Controllers\Site\HomeController;
 use App\Http\Controllers\Site\SitemapController;
+use App\Http\Controllers\Stripe\WebhookController;
 use App\Livewire\Booking\DriversStep;
 use App\Livewire\Booking\ExtrasStep;
+use App\Livewire\Booking\PaymentStep;
 use App\Livewire\Booking\ReviewStep;
 use App\Livewire\Booking\SearchStep;
 use Illuminate\Support\Facades\Route;
@@ -21,4 +24,11 @@ Route::middleware('throttle:60,1')->prefix('/book/{hold:public_id}')->group(func
     Route::get('/extras', ExtrasStep::class)->name('book.extras');
     Route::get('/drivers', DriversStep::class)->name('book.drivers');
     Route::get('/review', ReviewStep::class)->name('book.review');
+    Route::get('/payment', PaymentStep::class)->name('book.payment');
 });
+
+// Stripe returns the customer here; the page checks the payment with Stripe itself.
+Route::get('/book/confirmation/{reservation:public_id}', BookingConfirmation::class)
+    ->middleware('throttle:60,1')->name('book.confirmation');
+
+Route::post('/stripe/webhook', WebhookController::class)->middleware('throttle:600,1')->name('stripe.webhook');

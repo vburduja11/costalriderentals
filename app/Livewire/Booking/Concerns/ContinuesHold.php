@@ -4,6 +4,9 @@ namespace App\Livewire\Booking\Concerns;
 
 use App\Domain\Booking\HoldQuote;
 use App\Domain\Booking\Quote;
+use App\Domain\Payments\Actions\ReopenHold;
+use App\Enums\ReservationStatus;
+use App\Models\Reservation;
 use App\Models\ReservationHold;
 use Livewire\Attributes\Computed;
 
@@ -32,6 +35,18 @@ trait ContinuesHold
         abort_unless(is_array($held) && in_array($hold->public_id, $held, true), 404);
 
         $this->hold = $hold->load(['vehicleClass.showcase.photos', 'pickupPlace', 'returnPlace']);
+
+        // Back from the payment step: a paid booking goes to its confirmation, an unpaid one reopens.
+        if ($hold->reservation_id !== null) {
+            $reservation = Reservation::find($hold->reservation_id);
+            if ($reservation !== null && in_array($reservation->status, [ReservationStatus::Confirmed, ReservationStatus::CheckedOut], true)) {
+                $this->redirectRoute('book.confirmation', ['reservation' => $reservation->public_id]);
+
+                return false;
+            }
+            app(ReopenHold::class)->run($hold);
+            $hold->refresh();
+        }
 
         if (! $hold->isLive()) {
             $this->backToSearch();

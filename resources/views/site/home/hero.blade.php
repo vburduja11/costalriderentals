@@ -47,11 +47,7 @@
 
     {{-- Top bar --}}
     <div class="relative mx-auto flex max-w-[1440px] items-start justify-between px-5 pt-4 lg:px-[110px] lg:pt-[22px]">
-        <a href="{{ route('home') }}" class="relative hidden flex-col items-center lg:flex" aria-label="Coastal Ride Rentals — home">
-            <img src="{{ asset('images/site/swoosh-small.svg') }}" alt="" aria-hidden="true" class="h-[34px] w-[200px]">
-            <span class="-mt-3 font-logo text-[46px] leading-[50px] font-bold text-navy-900 italic">Coastal Ride</span>
-            <span class="flex items-center gap-2 font-display text-[15px] font-extrabold tracking-[4px] text-navy-900"><span class="h-0.5 w-6 bg-teal-600"></span>RENTALS<span class="h-0.5 w-6 bg-teal-600"></span></span>
-        </a>
+        <x-site.logo class="hidden [filter:drop-shadow(0_0_10px_rgba(255,255,255,0.95))_drop-shadow(0_0_22px_rgba(255,255,255,0.7))] lg:inline-flex" size="h-[104px]" />
         <x-site.logo class="lg:hidden" />
 
         <nav aria-label="Main" class="mt-1 hidden items-center gap-1 xl:flex">
@@ -86,17 +82,15 @@
         </div>
     </div>
 
-    {{-- Big logo + tagline --}}
-    <div class="relative mx-auto mt-6 flex max-w-[1440px] flex-col items-center px-5 text-center lg:absolute lg:inset-x-0 lg:top-[66px] lg:mt-0">
-        <img src="{{ asset('images/site/swoosh-hero.svg') }}" alt="" aria-hidden="true" class="h-[34px] w-[270px] lg:h-[57px] lg:w-[459px]">
-        <h1 class="-mt-2 lg:-mt-4">
-            <span class="block font-logo text-[64px] leading-[68px] font-bold text-navy-900 italic sm:text-[88px] sm:leading-[92px] lg:text-[124px] lg:leading-[128px]">Coastal Ride</span>
-            <span class="mt-1 flex items-center justify-center gap-4 font-display text-[24px] leading-[30px] font-bold tracking-[10px] text-navy-900 lg:gap-6 lg:text-[44px] lg:leading-[52px] lg:tracking-[19.8px]">
-                <span class="h-[3px] w-12 bg-teal-600 lg:w-[140px]" aria-hidden="true"></span>RENTALS<span class="h-[3px] w-12 bg-teal-600 lg:w-[140px]" aria-hidden="true"></span>
-            </span>
+    {{-- Big logo: the client's full logo (resources/images/site/logo.png), tagline included. --}}
+    <div class="relative mx-auto mt-6 flex max-w-[1440px] flex-col items-center px-5 text-center lg:absolute lg:inset-x-0 lg:top-[58px] lg:mt-0">
+        <h1>
+            <img src="{{ asset('images/site/logo-1100.webp') }}"
+                 srcset="{{ asset('images/site/logo-720.webp') }} 720w, {{ asset('images/site/logo-1100.webp') }} 1100w, {{ asset('images/site/logo-1400.webp') }} 1400w"
+                 sizes="(min-width: 1024px) 560px, 90vw" width="1774" height="887" fetchpriority="high"
+                 alt="Coastal Ride Rentals — Drive the Coast Your Way" class="mx-auto h-auto w-[min(90vw,420px)] lg:w-[560px] [filter:drop-shadow(0_0_18px_rgba(255,255,255,0.75))]">
             <span class="sr-only"> — car rentals in Fort Walton Beach and Destin, Florida</span>
         </h1>
-        <p class="mt-2 font-display text-[26px] leading-[32px] font-extrabold text-teal-600 italic lg:text-[42px] lg:leading-[52px]">Drive the Coast Your Way</p>
     </div>
 
     {{-- Booking bar --}}

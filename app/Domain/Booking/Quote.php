@@ -12,11 +12,13 @@ final readonly class Quote
     /**
      * @param  list<QuoteLine>  $lines
      * @param  list<string>  $pending  plain words for what is still open
+     * @param  list<string>  $missing  the part of $pending that is not set at all
      */
     public function __construct(
         public int $billableDays,
         public array $lines,
         private array $pending,
+        private array $missing = [],
     ) {}
 
     public function line(LineKind $kind): ?QuoteLine
@@ -46,6 +48,30 @@ final readonly class Quote
     public function pending(): array
     {
         return $this->pending;
+    }
+
+    /** @return list<string> */
+    public function missing(): array
+    {
+        return $this->missing;
+    }
+
+    /**
+     * Every line has a price, so the total can be charged. Values that are set but
+     * not approved yet still count (test mode; the launch check blocks live keys).
+     */
+    public function isChargeable(): bool
+    {
+        if ($this->missing !== []) {
+            return false;
+        }
+        foreach ($this->lines as $line) {
+            if ($line->amountCents === null) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public function isFinal(): bool

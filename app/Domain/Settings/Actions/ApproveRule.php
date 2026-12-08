@@ -67,7 +67,9 @@ final class ApproveRule
         }
 
         foreach ($d->requiredWhen as $otherKey => $expected) {
-            if ($this->policy->value($otherKey) !== $expected) {
+            $actual = $this->policy->value($otherKey);
+            $matches = is_array($actual) ? in_array($expected, $actual, true) : $actual === $expected;
+            if (! $matches) {
                 return false;
             }
         }

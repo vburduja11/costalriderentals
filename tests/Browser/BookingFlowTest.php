@@ -50,9 +50,17 @@ function bookToReview(mixed $page, string $shots, string $search): mixed
         ->screenshot(fullPage: true, filename: "{$shots}-step4");
 }
 
-it('books on desktop up to the review step', function () {
-    bookToReview(visit('/')->resize(1440, 900), 'phase4-desktop', 'search-desktop');
+it('books on desktop up to the payment step', function () {
+    bookToReview(visit('/')->resize(1440, 900), 'phase4-desktop', 'search-desktop')
+        ->check('@acknowledge')
+        ->click('@continue')
+        ->assertSee('Secure payment')
+        ->assertSee('How would you like to pay?')
+        ->assertSee('Pay in full now');
 });
+
+// The card payment itself (Stripe iframe, 4242 test card, confirmation) is checked by
+// tests/e2e/booking-flow.cjs with Playwright against the running app: npm run e2e.
 
 it('books on a phone up to the review step', function () {
     bookToReview(visit('/')->resize(390, 844), 'phase4-mobile', 'search-phone');

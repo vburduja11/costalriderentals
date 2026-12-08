@@ -1,4 +1,4 @@
-@props(['hold', 'quote', 'editVehicle' => true])
+@props(['hold', 'quote', 'editVehicle' => true, 'dueNow' => null, 'heldUntil' => null])
 @php
     use App\Domain\Booking\LineKind;
     use App\Support\Money;
@@ -16,6 +16,8 @@
     $returnPlace = $hold->return_location_id ? ($hold->returnPlace?->name ?? 'Our office') : 'Same as pickup';
     $deposit = $class->deposit_cents;
     $pending = $quote->pending();
+    $heldUntil ??= $hold->expires_at;
+    $dueNow ??= $quote->totalCents();
 @endphp
 {{-- Figma "Reservation Summary". Sticky on desktop; on mobile it sits under the form. --}}
 <aside {{ $attributes->merge(['class' => 'rounded-[20px] border border-ink-200 bg-white p-5 shadow-card lg:sticky lg:top-24']) }} aria-labelledby="summary-title">
@@ -39,10 +41,10 @@
     </dl>
 
     <p class="mt-3 flex items-center gap-2 rounded-lg bg-aqua-100 px-3 py-2 t-caption text-teal-700"
-       x-data="{ left: {{ max(0, (int) now()->diffInSeconds($hold->expires_at, false)) }}, get label() { const m = Math.floor(this.left / 60), s = this.left % 60; return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'); } }"
+       x-data="{ left: {{ max(0, (int) now()->diffInSeconds($heldUntil, false)) }}, get label() { const m = Math.floor(this.left / 60), s = this.left % 60; return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'); } }"
        x-init="const t = setInterval(() => { if (--left <= 0) { clearInterval(t); window.location.reload(); } }, 1000)"
        role="timer" aria-live="off">
-        <x-site.icon name="clock" class="size-4" />Vehicle held for you · <span x-text="label">{{ $hold->minutesLeft() }} min</span> left
+        <x-site.icon name="clock" class="size-4" />Vehicle held for you · <span x-text="label">{{ max(0, (int) ceil(now()->diffInSeconds($heldUntil, false) / 60)) }} min</span> left
     </p>
 
     <div class="mt-4 space-y-3">
@@ -75,7 +77,8 @@
 
     <div class="mt-3 space-y-1.5 rounded-xl bg-sand-100 p-3 text-[13px] leading-[18px]">
         <p class="flex justify-between font-semibold text-teal-700"><span>Refundable security deposit</span><span>{{ $deposit === null ? 'To be confirmed' : Money::format($deposit) }}</span></p>
-        <p class="flex justify-between font-semibold"><span>Due now</span><span>{{ Money::format($quote->totalCents()) }}</span></p>
+        <p class="flex justify-between font-semibold"><span>Due now</span><span data-test="summary-due-now">{{ Money::format($dueNow) }}</span></p>
+        @if ($dueNow < $quote->totalCents())<p class="flex justify-between text-ink-500"><span>Balance before pickup</span><span>{{ Money::format($quote->totalCents() - $dueNow) }}</span></p>@endif
         <p class="pt-1 t-caption text-navy-900">Deposit is separate from rental charges and is released or refunded after return, per policy.</p>
     </div>
 

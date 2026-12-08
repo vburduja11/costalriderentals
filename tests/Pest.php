@@ -2,6 +2,8 @@
 
 use App\Domain\Booking\Actions\PlaceHold;
 use App\Domain\Booking\TripWindow;
+use App\Domain\Payments\Gateway\FakePaymentGateway;
+use App\Domain\Payments\Gateway\PaymentGateway;
 use App\Domain\Settings\SettingStatus;
 use App\Enums\AddonPricingModel;
 use App\Enums\LocationFeeType;
@@ -11,6 +13,7 @@ use App\Models\AddonUnit;
 use App\Models\Location;
 use App\Models\ReservationHold;
 use App\Models\Setting;
+use App\Models\TaxRate;
 use App\Models\Vehicle;
 use App\Models\VehicleClass;
 use App\Models\ZipCode;
@@ -18,6 +21,7 @@ use Carbon\CarbonImmutable;
 use Database\Seeders\SettingsSeeder;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /*
@@ -99,4 +103,63 @@ function ownedHold(VehicleClass $class, array $attributes = []): ReservationHold
     session(['booking.holds' => [$hold->public_id]]);
 
     return $hold->refresh();
+}
+
+/** Swap Stripe for the in-memory gateway (spec I9). */
+function fakeGateway(): FakePaymentGateway
+{
+    $gateway = new FakePaymentGateway;
+    app()->instance(PaymentGateway::class, $gateway);
+
+    return $gateway;
+}
+
+/**
+ * The siteFleet minivan trip after step 4: renter entered, requirements
+ * acknowledged, a 6% sample tax so the total can be charged, and both
+ * payment plans offered (part = 25%). Minivan 3 days $387 + tax $23.22 = $410.22.
+ */
+function readyToPay(array $fleet): ReservationHold
+{
+    TaxRate::create(['name' => 'Sample sales tax', 'rate_bps' => 600, 'applies_to' => null, 'is_active' => true]);
+    setPolicy(['money.booking_payment_plans' => ['full', 'part'], 'money.booking_part_percent' => 25]);
+    $fleet['minivan']->update(['deposit_cents' => 25000]);
+
+    return ownedHold($fleet['minivan'], [
+        'addons' => null,
+        'details' => [
+            'renter' => [
+                'full_name' => 'Jordan Sample', 'dob' => '1990-04-02', 'email' => 'jordan@example.com', 'phone' => '(850) 555-0100',
+                'address_line1' => '123 Example Street', 'city' => 'Fort Walton Beach', 'region' => 'Florida', 'zip' => '32548',
+                'license_region' => 'Florida, United States', 'license_expires' => '2030-01-01',
+            ],
+            'drivers' => [], 'consent' => true, 'age_confirmed' => true, 'acknowledged_at' => '2027-06-01T09:00:00-05:00',
+        ],
+    ]);
+}
+
+/**
+ * Post a Stripe event to the webhook, signed the way Stripe signs it.
+ *
+ * @param  array<string, mixed>  $object  the data.object
+ */
+function stripeWebhook(string $type, array $object, ?string $eventId = null, ?string $secret = null): TestResponse
+{
+    $secret ??= (string) config('services.stripe.webhook_secret');
+    $payload = json_encode([
+        'id' => $eventId ?? 'evt_test_'.bin2hex(random_bytes(6)),
+        'object' => 'event',
+        'type' => $type,
+        'api_version' => config('services.stripe.api_version'),
+        'livemode' => false,
+        'created' => time(),
+        'data' => ['object' => $object],
+    ], JSON_THROW_ON_ERROR);
+    $time = time();
+    $signature = hash_hmac('sha256', "{$time}.{$payload}", $secret);
+
+    return test()->call('POST', '/stripe/webhook', [], [], [], [
+        'CONTENT_TYPE' => 'application/json',
+        'HTTP_STRIPE_SIGNATURE' => "t={$time},v1={$signature}",
+    ], $payload);
 }
