@@ -120,3 +120,43 @@ export async function deadLinks(page: Page, checked: Map<string, number>): Promi
 export function expectNoProblems(problems: Problem[], what: string) {
   expect.soft(problems, `${what}: ${problems.map(p => `${p.kind} ${p.detail}`).join(' ; ')}`).toEqual([]);
 }
+
+import { execFileSync } from 'node:child_process';
+import { readFileSync, statSync } from 'node:fs';
+import { QA_DB_ENV } from './env';
+
+/** Runs PHP inside the app against the QA database and returns what it echoes. */
+export function php(code: string): string {
+  return execFileSync('php', ['artisan', 'tinker', '--execute', code], { env: { ...process.env, ...QA_DB_ENV } }).toString().trim();
+}
+
+const LOG = 'storage/logs/laravel.log';
+/** Mail goes to the log in the QA run: read what was written after `from` (a byte offset). */
+export const logSize = () => { try { return statSync(LOG).size; } catch { return 0; } };
+export function mailSince(from: number): string {
+  const all = readFileSync(LOG);
+  return all.subarray(Math.min(from, all.length)).toString('utf8');
+}
+
+/** Stripe's card field, inside its iframe. */
+export async function fillCard(page: Page, number: string) {
+  const frame = page.frameLocator('iframe[title="Secure payment input frame"]').first();
+  await frame.locator('[name="number"]').fill(number, { timeout: 45_000 });
+  await frame.locator('[name="expiry"]').fill('12 / 34');
+  await frame.locator('[name="cvc"]').fill('123');
+  const zip = frame.locator('[name="postalCode"]');
+  if (await zip.count()) await zip.fill('32548');
+}
+
+/** Stripe's test 3-D Secure challenge: press "Complete". */
+export async function complete3ds(page: Page) {
+  const deadline = Date.now() + 45_000;
+  while (Date.now() < deadline) {
+    for (const f of page.frames()) {
+      const btn = f.locator('#test-source-authorize-3ds, button:has-text("Complete")');
+      if (await btn.count().catch(() => 0)) { await btn.first().click(); return; }
+    }
+    await page.waitForTimeout(500);
+  }
+  throw new Error('No 3-D Secure challenge appeared');
+}
