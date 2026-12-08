@@ -31,7 +31,7 @@
                                 sync() { $wire.code = this.digits.join(''); },
                                 put(i, e) { const v = e.target.value.replace(/\D/g, ''); if (v.length > 1) { v.slice(0, 6).split('').forEach((d, j) => this.digits[j] = d); this.sync(); this.$refs['d' + Math.min(5, v.length - 1)].focus(); return; } this.digits[i] = v; this.sync(); if (v && i < 5) this.$refs['d' + (i + 1)].focus(); },
                                 back(i, e) { if (! this.digits[i] && i > 0) this.$refs['d' + (i - 1)].focus(); } }"
-                      x-init="$refs.d0.focus(); setInterval(() => { if (wait > 0) wait-- }, 1000)"
+                      x-init="setInterval(() => { if (wait > 0) wait-- }, 1000); $nextTick(() => $refs.d0.focus())"
                       x-on:code-reset.window="digits = ['', '', '', '', '', '']">
                     <p class="t-eyebrow text-teal-600">Code sent</p>
                     <h1 class="mt-4 t-h3">Enter the 6-digit code</h1>
