@@ -56,15 +56,15 @@ Route::post('/stripe/webhook', WebhookController::class)->middleware('throttle:6
 
 // Staff-only license photos: signed for 30 seconds, permission-checked and logged on every view.
 Route::get('/admin/license-images/{image}', LicenseImageController::class)
-    ->middleware(['signed', 'throttle:60,1'])->name('admin.license-image');
+    ->middleware(['signed', 'throttle:license-images'])->name('admin.license-image');
 
 // Staff PDFs: signed for 10 minutes and permission-checked.
 Route::get('/admin/documents/{document:public_id}', DocumentController::class)
-    ->middleware(['signed', 'throttle:60,1'])->name('admin.document');
+    ->middleware(['signed', 'throttle:documents'])->name('admin.document');
 Route::get('/admin/document-for/{type}/{id}', DocumentForController::class)
-    ->whereNumber('id')->middleware(['signed', 'throttle:60,1'])->name('admin.document.for');
+    ->whereNumber('id')->middleware(['signed', 'throttle:documents'])->name('admin.document.for');
 Route::get('/admin/inspection-photos/{photo}', InspectionPhotoController::class)
-    ->middleware(['signed', 'throttle:240,1'])->name('admin.inspection-photo');
+    ->middleware(['signed', 'throttle:inspection-photos'])->name('admin.inspection-photo');
 
 // The renter's own copies and online signing: signed links only (no accounts).
 Route::get('/documents/{document:public_id}', CustomerDocumentController::class)

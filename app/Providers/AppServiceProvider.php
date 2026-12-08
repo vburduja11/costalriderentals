@@ -18,11 +18,14 @@ use App\Models\Location;
 use App\Models\TaxRate;
 use App\Models\User;
 use App\Models\VehicleClass;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -48,6 +51,13 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Each kind of staff file gets its own allowance. Plain throttle:N,1 keeps one counter per user
+        // across every route, so viewing hub thumbnails and PDFs used up the inspection photo uploads.
+        foreach (['license-images' => 60, 'documents' => 60, 'inspection-photos' => 240, 'uploads' => 60] as $name => $perMinute) {
+            RateLimiter::for($name, fn (Request $request) => Limit::perMinute($perMinute)->by($name.'|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
+        }
+        config(['livewire.temporary_file_upload.middleware' => 'throttle:uploads']);
+
         // Role matrix (spec I4): counter staff may handle deposits and refunds
         // only once the owner has approved the setting that allows it.
         Gate::after(function (User $user, string $ability, ?bool $result) {
