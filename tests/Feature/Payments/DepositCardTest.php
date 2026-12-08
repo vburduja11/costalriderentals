@@ -151,3 +151,25 @@ it('tells staff when Stripe refuses the hold for a reason that is not the card',
     'account features' => ['This account is not eligible for the requested card features.', 'Stripe refused the hold because of the account setup, not the card.'],
     'real decline' => ['Your card was declined.', 'The card declined the hold.'],
 ]);
+
+it('tells staff when Stripe can not start the deposit card form, and leaves the deposit as it was', function () {
+    $before = $this->reservation->activeDeposit();
+    $this->gateway->failCreates = 'Keys for idempotent requests can only be used with the same parameters.';
+
+    expect(fn () => app(StartDepositCard::class)->run($this->reservation, $this->clerk))
+        ->toThrow(ValidationException::class, 'Stripe could not open the card form');
+    expect(Payment::where('is_deposit_card', true)->count())->toBe(0)
+        ->and(Deposit::where('reservation_id', $this->reservation->id)->count())->toBe($before ? 1 : 0)
+        ->and($this->reservation->activeDeposit()?->status)->toBe($before?->status);
+});
+
+it('shows the Stripe problem on the booking page instead of an error page', function () {
+    $this->actingAs($this->clerk);
+    $this->gateway->failCreates = 'Stripe is having a moment.';
+    $this->reservation->customer->update(['stripe_customer_id' => null]); // the first call to Stripe fails
+
+    Livewire::test(ViewReservation::class, ['record' => $this->reservation->id])
+        ->callAction('depositCard')
+        ->assertNotified('Stripe could not open the card form: Stripe is having a moment. Try again in a minute.');
+    expect(Payment::where('is_deposit_card', true)->count())->toBe(0);
+});

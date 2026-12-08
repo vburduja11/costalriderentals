@@ -27,6 +27,9 @@ final class FakePaymentGateway implements PaymentGateway
 
     public int $customersCreated = 0;
 
+    /** Test switch: Stripe answers every create call with this error (a Stripe outage or a bad request). */
+    public ?string $failCreates = null;
+
     public function publishableKey(): string
     {
         return 'pk_test_fake';
@@ -36,6 +39,9 @@ final class FakePaymentGateway implements PaymentGateway
     {
         if ($existingId !== null) {
             return $existingId;
+        }
+        if ($this->failCreates !== null) {
+            throw new PaymentGatewayException($this->failCreates, 400);
         }
         if (! isset($this->keys[$idempotencyKey])) {
             $this->customersCreated++;
@@ -47,6 +53,9 @@ final class FakePaymentGateway implements PaymentGateway
 
     public function createIntent(IntentRequest $request): IntentData
     {
+        if ($this->failCreates !== null) {
+            throw new PaymentGatewayException($this->failCreates, 400);
+        }
         if (isset($this->keys[$request->idempotencyKey])) {
             return $this->intents[$this->keys[$request->idempotencyKey]];
         }
