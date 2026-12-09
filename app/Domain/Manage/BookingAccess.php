@@ -48,7 +48,12 @@ final class BookingAccess
     /** Seconds until another code may be sent; 0 when it may. */
     public function waitSeconds(Reservation $reservation): int
     {
+        // Only a code still waiting to be used holds back a new one: once it is used (say on another
+        // device), the renter would otherwise be told "code sent" and get nothing for a minute.
         $last = BookingAccessCode::where('reservation_id', $reservation->id)->latest('id')->first();
+        if ($last !== null && ($last->used_at !== null || $last->expires_at <= now())) {
+            return 0;
+        }
 
         return $last === null ? 0 : max(0, self::RESEND_SECONDS - (int) $last->created_at->diffInSeconds(now()));
     }

@@ -180,3 +180,22 @@ it('tells the renter when Stripe can not start the payment for a change', functi
         ->assertHasErrors(['change' => 'We could not start the payment just now. Please try again in a minute, or call us.'])
         ->assertNotDispatched('manage-pay');
 });
+
+it('sends a fresh code at once when the last one was already used, but not while one is still waiting', function () {
+    $access = app(BookingAccess::class);
+    $access->sendCode($this->reservation);
+    $first = Mail::sent(ManageBookingCode::class)->last()->code;
+
+    // Still waiting to be used: no second email within the minute.
+    $access->sendCode($this->reservation);
+    expect(Mail::sent(ManageBookingCode::class))->toHaveCount(1)
+        ->and($access->waitSeconds($this->reservation))->toBeGreaterThan(0);
+
+    // Used on one device; on another device, straight away, the renter asks again and gets a working code.
+    expect($access->verify($this->reservation, $first))->toBeTrue()
+        ->and($access->waitSeconds($this->reservation))->toBe(0);
+    $access->sendCode($this->reservation);
+    $second = Mail::sent(ManageBookingCode::class)->last()->code;
+    expect(Mail::sent(ManageBookingCode::class))->toHaveCount(2)
+        ->and($access->verify($this->reservation, $second))->toBeTrue();
+});
