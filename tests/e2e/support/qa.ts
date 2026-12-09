@@ -144,6 +144,8 @@ export function php(code: string): string {
 const LOG = 'storage/logs/laravel.log';
 /** Mail goes to the log in the QA run: read what was written after `from` (a byte offset). */
 export const logSize = () => { try { return statSync(LOG).size; } catch { return 0; } };
+/** Where this run's mail starts in the log (written by global.setup). */
+export const runLogStart = () => { try { return Number(readFileSync('qa/findings/.log-start', 'utf8')) || 0; } catch { return 0; } };
 export function mailSince(from: number): string {
   const all = readFileSync(LOG);
   return all.subarray(Math.min(from, all.length)).toString('utf8');

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { watch, record, shot, expectNoProblems, php, logSize, mailSince } from './support/qa';
+import { watch, record, shot, expectNoProblems, php, logSize, mailSince, runLogStart } from './support/qa';
 
 // Forms: empty, invalid, then valid input, with the validation message each shows.
 test('contact form', async ({ page }, info) => {
@@ -66,7 +66,7 @@ test('manage my booking lookup and code', async ({ page }, info) => {
 
   // The newest code emailed for this booking. A code sent earlier in the run is still valid,
   // and the app rightly does not send another during the resend cooldown.
-  const recent = mailSince(Math.max(0, Math.min(from, logSize() - 50_000_000)));
+  const recent = mailSince(Math.min(from, runLogStart())); // any code sent for it this run
   const codes = [...recent.matchAll(/Subject: Your code: (\d{6})[\s\S]{0,1500}?open booking \*\*(CR-\d+)\*\*/g)].filter(m => m[2] === number);
   const code = codes.at(-1)?.[1];
   expect(code, 'the code email is sent').toBeTruthy();

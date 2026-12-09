@@ -68,6 +68,7 @@ export default defineConfig({
     { name: 'ipad', use: ipad, dependencies: ['setup'], testMatch: /site\.spec\.ts/ },
     { name: 'mobile', use: mobile, dependencies: ['setup'], testMatch: /(site|booking)\.spec\.ts/ },
     { name: 'admin-desktop', use: desktop, dependencies: ['setup'], testMatch: /admin(-flows)?\.spec\.ts/ },
+    { name: 'navigation', use: desktop, dependencies: ['setup'], testMatch: /navigation\.spec\.ts/ },
     { name: 'admin-ipad', use: ipad, dependencies: ['setup'], testMatch: /admin\.spec\.ts/ },
     { name: 'documents', use: desktop, dependencies: ['setup'], testMatch: /documents\.spec\.ts/ },
   ],
