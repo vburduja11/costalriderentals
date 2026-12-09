@@ -43,3 +43,6 @@ tests/e2e/screenshots/
 /qa/emails
 /qa/findings
 /qa/results.json
+/qa/figma
+/qa/navigation
+/qa/dbg.png

@@ -1,0 +1,12 @@
+== pint
+{"tool":"pint","result":"passed"}== phpstan
+{"tool":"phpstan","result":"passed","errors":0}
+
+== build
+✓ built in 424ms
+== route:list
+89 routes
+== composer audit
+No security vulnerability advisories found.
+== npm audit
+found 0 vulnerabilities
